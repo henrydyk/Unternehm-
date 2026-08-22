@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeadFinder – Firmen ohne Website finden</title>
+<style>
+  :root{
+    --bg:#f5f6fa; --surface:#ffffff; --surface-2:#f0f1f6; --border:#e2e4ee;
+    --text:#1c1f2b; --text-dim:#5c6070; --accent:#4f46e5; --accent-2:#7c3aed;
+    --good:#16a34a; --warn:#d97706; --bad:#dc2626; --radius:14px;
+    --shadow:0 1px 3px rgba(20,20,40,.06), 0 8px 24px rgba(20,20,40,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12131c; --surface:#1a1c28; --surface-2:#20222f; --border:#2b2e3f;
+      --text:#eef0f8; --text-dim:#9297ab; --accent:#818cf8; --accent-2:#a78bfa;
+      --shadow:0 1px 3px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  header{padding:28px 20px 10px;text-align:center}
+  header h1{margin:0 0 6px;font-size:1.7rem;font-weight:800;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{margin:0;color:var(--text-dim);font-size:.95rem}
+  .wrap{max-width:980px;margin:0 auto;padding:0 16px 60px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px;margin-top:18px}
+  .card h2{margin:0 0 4px;font-size:1.05rem}
+  .card .sub{color:var(--text-dim);font-size:.85rem;margin-bottom:14px}
+  details.card summary{cursor:pointer;font-weight:700;font-size:1.05rem;list-style:none}
+  details.card summary::-webkit-details-marker{display:none}
+  details.card summary::after{content:"▸";float:right;color:var(--text-dim);transition:.15s}
+  details[open].card summary::after{content:"▾"}
+  label{display:block;font-size:.82rem;font-weight:600;color:var(--text-dim);margin:12px 0 5px}
+  label:first-child{margin-top:0}
+  input[type=text],input[type=number],input[type=password],select,textarea{
+    width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface-2);color:var(--text);font-size:.92rem;font-family:inherit}
+  textarea{resize:vertical;min-height:70px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  @media (max-width:640px){.row,.row3{grid-template-columns:1fr}}
+  button{cursor:pointer;border:none;border-radius:10px;font-weight:700;font-size:.9rem;
+    padding:11px 18px;font-family:inherit}
+  .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;width:100%;margin-top:16px}
+  .btn-primary:disabled{opacity:.55;cursor:not-allowed}
+  .btn-secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+  .btn-small{padding:7px 12px;font-size:.8rem;border-radius:8px}
+  .btn-danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+  .hint{font-size:.78rem;color:var(--text-dim);margin-top:6px;line-height:1.5}
+  .hint a{color:var(--accent)}
+  #status-msg{margin-top:14px;font-size:.88rem;padding:10px 12px;border-radius:10px;display:none}
+  #status-msg.show{display:block}
+  #status-msg.info{background:#eef2ff;color:#3730a3}
+  #status-msg.error{background:#fee2e2;color:#991b1b}
+  #status-msg.ok{background:#dcfce7;color:#166534}
+  @media (prefers-color-scheme: dark){
+    #status-msg.info{background:#1e2049;color:#c7d2fe}
+    #status-msg.error{background:#3f1414;color:#fca5a5}
+    #status-msg.ok{background:#0f2e1c;color:#86efac}
+  }
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+  @media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--surface-2);border-radius:10px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:1.4rem}
+  .stat span{font-size:.72rem;color:var(--text-dim)}
+  .leads{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+  .lead{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .lead-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .lead-name{font-weight:700;font-size:1rem}
+  .lead-addr{color:var(--text-dim);font-size:.82rem;margin-top:2px}
+  .badge{display:inline-block;font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:999px;
+    background:#dcfce7;color:#166534;white-space:nowrap}
+  @media (prefers-color-scheme: dark){.badge{background:#0f2e1c;color:#86efac}}
+  .rating{font-size:.82rem;color:var(--text-dim);margin-top:6px}
+  .lead-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .lead-actions a, .lead-actions button{text-decoration:none;font-size:.8rem;padding:8px 12px;
+    border-radius:8px;font-weight:700}
+  .a-call{background:var(--good);color:#fff}
+  .a-sms{background:var(--accent);color:#fff}
+  .a-maps{background:var(--surface);border:1px solid var(--border);color:var(--text)}
+  .lead-meta{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center}
+  .lead-meta select{width:auto;padding:6px 10px;font-size:.8rem}
+  .lead-meta textarea{margin-top:8px;width:100%;font-size:.8rem}
+  .empty{color:var(--text-dim);font-size:.88rem;text-align:center;padding:20px 0}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  .filters button{background:var(--surface-2);border:1px solid var(--border);color:var(--text-dim)}
+  .filters button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  footer{text-align:center;color:var(--text-dim);font-size:.75rem;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>LeadFinder</h1>
+  <p>Firmen mit ein paar Bewertungen, aber noch ohne eigene Website – bereit für dein 190&nbsp;€-Website-Angebot</p>
+</header>
+
+<div class="wrap">
+
+  <details class="card" id="setup-card">
+    <summary>⚙️ Einrichtung: Google API-Key</summary>
+    <div style="margin-top:14px">
+      <label>Google Places API-Key</label>
+      <input type="password" id="api-key" placeholder="AIza...">
+      <div class="hint">
+        Du brauchst einen kostenlosen Google-Account. Gehe zu
+        <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> →
+        neues Projekt anlegen → „APIs &amp; Dienste" → „Places API (New)" aktivieren → „Anmeldedaten" → API-Key erstellen.
+        Schränke den Key danach am besten auf die „Places API (New)" ein.<br>
+        Google gibt jeden Monat ein Startguthaben – für den Einstieg mit ein paar Suchen im Monat reicht das meist aus.
+        Behalte die Kosten trotzdem in der Cloud Console im Blick. Der Key wird <b>nur in deinem Browser</b> gespeichert
+        (localStorage) und nirgendwo sonst hin geschickt außer direkt an Google.
+      </div>
+      <button class="btn-secondary btn-small" style="margin-top:10px" id="save-key">Key speichern</button>
+      <span id="key-saved-msg" class="hint" style="display:none;color:var(--good)">✓ gespeichert</span>
+    </div>
+  </details>
+
+  <div class="card">
+    <h2>🔍 Firmen suchen</h2>
+    <div class="sub">Sucht Unternehmen einer Branche in einem Ort und filtert automatisch auf: hat Bewertungen im gewünschten Bereich, hat Telefonnummer, hat <b>keine</b> eigene Website.</div>
+
+    <label>Ort / PLZ / Stadtteil</label>
+    <input type="text" id="q-ort" placeholder="z.B. Musterstadt oder 12345 Musterstadt">
+
+    <div class="row">
+      <div>
+        <label>Branche</label>
+        <select id="q-branche">
+          <option value="">— auswählen —</option>
+          <option>Friseursalon</option>
+          <option>Nagelstudio</option>
+          <option>Kosmetikstudio</option>
+          <option>Restaurant</option>
+          <option>Imbiss</option>
+          <option>Bäckerei</option>
+          <option>Café</option>
+          <option>Handwerksbetrieb</option>
+          <option>Elektriker</option>
+          <option>Maler und Lackierer</option>
+          <option>Sanitär Heizung Klima</option>
+          <option>Kfz-Werkstatt</option>
+          <option>Gärtner Landschaftsbau</option>
+          <option>Umzugsunternehmen</option>
+          <option>Reinigungsservice</option>
+          <option>Physiotherapie</option>
+          <option>Fitnessstudio</option>
+          <option>Fotograf</option>
+          <option>Änderungsschneiderei</option>
+          <option>Blumenladen</option>
+          <option>Tierpension</option>
+          <option value="__custom">Eigene Eingabe …</option>
+        </select>
+      </div>
+      <div id="custom-branche-wrap" style="display:none">
+        <label>Eigene Branche</label>
+        <input type="text" id="q-branche-custom" placeholder="z.B. Töpferei">
+      </div>
+    </div>
+
+    <div class="row3">
+      <div>
+        <label>Min. Bewertungen</label>
+        <input type="number" id="q-min" value="3" min="0">
+      </div>
+      <div>
+        <label>Max. Bewertungen</label>
+        <input type="number" id="q-max" value="25" min="1">
+      </div>
+      <div>
+        <label>Ergebnisseiten (à 20)</label>
+        <select id="q-pages">
+          <option value="1">1 (schnell)</option>
+          <option value="2" selected>2</option>
+          <option value="3">3 (max.)</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="search-btn">Suche starten</button>
+    <div id="status-msg"></div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <div>
+        <h2 style="margin:0">📋 Meine Leads</h2>
+        <div class="sub" style="margin:2px 0 0">Alle gefundenen Firmen, lokal gespeichert. Status pflegen, anrufen, SMS schreiben.</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-secondary btn-small" id="export-csv">CSV exportieren</button>
+        <button class="btn-danger btn-small" id="clear-leads">Alle löschen</button>
+      </div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="filters" id="status-filters" style="margin-top:16px"></div>
+
+    <div class="leads" id="leads-list"></div>
+  </div>
+
+  <details class="card">
+    <summary>✉️ Nachrichtenvorlage (für SMS / Anruf-Leitfaden)</summary>
+    <div style="margin-top:14px">
+      <div class="hint" style="margin-bottom:10px">
+        Diese Vorlage wird beim Klick auf „SMS" pro Lead automatisch mit dem Firmennamen befüllt.
+        <code>{{name}}</code> wird ersetzt.
+      </div>
+      <textarea id="pitch-template" style="min-height:130px"></textarea>
+      <button class="btn-secondary btn-small" id="save-template" style="margin-top:10px">Vorlage speichern</button>
+      <span id="template-saved-msg" class="hint" style="display:none;color:var(--good)">✓ gespeichert</span>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>⚖️ Rechtlicher Hinweis</summary>
+    <div class="hint" style="margin-top:10px;font-size:.85rem;line-height:1.6">
+      Dieses Tool findet nur öffentlich sichtbare Firmendaten (Name, Adresse, Bewertungen, Telefonnummer) über die
+      Google-Places-Suche – es sammelt keine E-Mail-Adressen und verschickt nichts automatisch.
+      In Deutschland gilt: unaufgeforderte Werbung per SMS oder E-Mail ohne vorherige Zustimmung ist laut UWG
+      grundsätzlich unzulässig. Ein <b>Telefonanruf</b> bei einem Unternehmen (B2B) ist deutlich unkritischer,
+      wenn ein sachliches Interesse vermutet werden kann. Am sichersten: ruf an, stell dich kurz persönlich vor
+      und frag, ob Interesse an einer Website besteht. Nutze SMS nur als kurze, persönlich formulierte Nachricht
+      nach einem Erstkontakt – nicht als Massenversand. Diese Hinweise ersetzen keine Rechtsberatung.
+    </div>
+  </details>
+
+</div>
+
+<footer>LeadFinder – läuft komplett lokal in deinem Browser. Keine Daten werden an einen Server außer Google geschickt.</footer>
+
+<script>
+const LS_KEY_API = 'lf_api_key';
+const LS_KEY_LEADS = 'lf_leads';
+const LS_KEY_TEMPLATE = 'lf_template';
+
+const DEFAULT_TEMPLATE = `Hallo {{name}}, ich bin ein lokaler Webdesigner aus der Region (16 Jahre) und habe gesehen, dass Sie noch keine eigene Website haben. Ich baue Ihnen eine professionelle Website für 190€ – schnell, unkompliziert und ohne versteckte Kosten. Hätten Sie kurz Zeit für ein Telefonat?`;
+
+const $ = (s) => document.querySelector(s);
+
+// ---------- storage helpers ----------
+function loadLeads(){ try { return JSON.parse(localStorage.getItem(LS_KEY_LEADS) || '{}'); } catch { return {}; } }
+function saveLeadsToStorage(obj){ localStorage.setItem(LS_KEY_LEADS, JSON.stringify(obj)); }
+function loadApiKey(){ return localStorage.getItem(LS_KEY_API) || ''; }
+function loadTemplate(){ return localStorage.getItem(LS_KEY_TEMPLATE) || DEFAULT_TEMPLATE; }
+
+let leads = loadLeads();
+let activeFilter = 'alle';
+
+// ---------- setup ----------
+$('#api-key').value = loadApiKey();
+$('#pitch-template').value = loadTemplate();
+
+$('#save-key').addEventListener('click', () => {
+  localStorage.setItem(LS_KEY_API, $('#api-key').value.trim());
+  flashMsg('#key-saved-msg');
+});
+$('#save-template').addEventListener('click', () => {
+  localStorage.setItem(LS_KEY_TEMPLATE, $('#pitch-template').value);
+  flashMsg('#template-saved-msg');
+});
+function flashMsg(sel){
+  const el = $(sel);
+  el.style.display = 'inline';
+  setTimeout(() => el.style.display = 'none', 2000);
+}
+
+$('#q-branche').addEventListener('change', (e) => {
+  $('#custom-branche-wrap').style.display = e.target.value === '__custom' ? 'block' : 'none';
+});
+
+// ---------- status message box ----------
+function showStatus(text, type){
+  const el = $('#status-msg');
+  el.textContent = text;
+  el.className = 'show ' + type;
+}
+function hideStatus(){
+  $('#status-msg').className = '';
+}
+
+// ---------- Places API (New) search ----------
+async function searchPlacesPage(query, apiKey, pageToken){
+  const body = { textQuery: query, languageCode: 'de', maxResultCount: 20 };
+  if (pageToken) body.pageToken = pageToken;
+  const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': apiKey,
+      'X-Goog-FieldMask': [
+        'places.id','places.displayName','places.formattedAddress',
+        'places.rating','places.userRatingCount','places.websiteUri',
+        'places.nationalPhoneNumber','places.internationalPhoneNumber',
+        'places.googleMapsUri','nextPageToken'
+      ].join(',')
+    },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok){
+    let msg = `HTTP ${res.status}`;
+    try { const j = await res.json(); if (j.error && j.error.message) msg = j.error.message; } catch {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+async function runSearch(){
+  const apiKey = loadApiKey();
+  if (!apiKey){
+    showStatus('Bitte zuerst oben unter „Einrichtung" deinen Google API-Key eintragen und speichern.', 'error');
+    $('#setup-card').open = true;
+    return;
+  }
+  const ort = $('#q-ort').value.trim();
+  let branche = $('#q-branche').value;
+  if (branche === '__custom') branche = $('#q-branche-custom').value.trim();
+  if (!ort || !branche){
+    showStatus('Bitte Ort und Branche angeben.', 'error');
+    return;
+  }
+  const min = parseInt($('#q-min').value, 10) || 0;
+  const max = parseInt($('#q-max').value, 10) || 999999;
+  const maxPages = parseInt($('#q-pages').value, 10) || 1;
+  const query = `${branche} in ${ort}`;
+
+  const btn = $('#search-btn');
+  btn.disabled = true;
+  showStatus(`Suche läuft: "${query}" …`, 'info');
+
+  try {
+    let pageToken = null;
+    let allPlaces = [];
+    for (let page = 0; page < maxPages; page++){
+      const data = await searchPlacesPage(query, apiKey, pageToken);
+      const places = data.places || [];
+      allPlaces = allPlaces.concat(places);
+      pageToken = data.nextPageToken;
+      if (!pageToken) break;
+      if (page < maxPages - 1) await sleep(2000);
+    }
+
+    let newCount = 0, matchCount = 0;
+    for (const p of allPlaces){
+      const reviews = p.userRatingCount || 0;
+      const hasWebsite = !!p.websiteUri;
+      const phone = p.nationalPhoneNumber || p.internationalPhoneNumber || '';
+      if (hasWebsite || !phone) continue;
+      if (reviews < min || reviews > max) continue;
+      matchCount++;
+      const id = p.id;
+      if (!leads[id]){
+        newCount++;
+        leads[id] = {
+          id,
+          name: p.displayName ? p.displayName.text : '(ohne Namen)',
+          address: p.formattedAddress || '',
+          rating: p.rating || null,
+          reviews,
+          phone,
+          mapsUrl: p.googleMapsUri || '',
+          status: 'neu',
+          note: '',
+          foundAt: new Date().toISOString(),
+          query
+        };
+      }
+    }
+    saveLeadsToStorage(leads);
+    renderLeads();
+    showStatus(`Fertig: ${allPlaces.length} Firmen geprüft, ${matchCount} passend, ${newCount} neu gespeichert.`, 'ok');
+  } catch (err){
+    showStatus('Fehler bei der Suche: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+$('#search-btn').addEventListener('click', runSearch);
+
+// ---------- rendering leads ----------
+const STATUS_LABELS = {
+  neu: 'Neu', kontaktiert: 'Kontaktiert', interessiert: 'Interessiert',
+  verkauft: 'Verkauft 🎉', kein_interesse: 'Kein Interesse'
+};
+
+function renderStats(){
+  const all = Object.values(leads);
+  const counts = { neu:0, kontaktiert:0, interessiert:0, verkauft:0, kein_interesse:0 };
+  all.forEach(l => counts[l.status] = (counts[l.status]||0)+1);
+  const revenue = counts.verkauft * 190;
+  $('#stats').innerHTML = `
+    <div class="stat"><b>${all.length}</b><span>Leads gesamt</span></div>
+    <div class="stat"><b>${counts.kontaktiert + counts.interessiert}</b><span>In Kontakt</span></div>
+    <div class="stat"><b>${counts.verkauft}</b><span>Verkauft</span></div>
+    <div class="stat"><b>${revenue}€</b><span>Umsatz (à 190€)</span></div>
+  `;
+}
+
+function renderFilters(){
+  const opts = [['alle','Alle'], ['neu','Neu'], ['kontaktiert','Kontaktiert'],
+    ['interessiert','Interessiert'], ['verkauft','Verkauft'], ['kein_interesse','Kein Interesse']];
+  $('#status-filters').innerHTML = opts.map(([k,label]) =>
+    `<button class="btn-small ${activeFilter===k?'active':''}" data-filter="${k}">${label}</button>`
+  ).join('');
+  $('#status-filters').querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => { activeFilter = b.dataset.filter; renderLeads(); });
+  });
+}
+
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderLeads(){
+  renderStats();
+  renderFilters();
+  const list = $('#leads-list');
+  let items = Object.values(leads).sort((a,b) => (b.foundAt||'').localeCompare(a.foundAt||''));
+  if (activeFilter !== 'alle') items = items.filter(l => l.status === activeFilter);
+
+  if (items.length === 0){
+    list.innerHTML = `<div class="empty">Noch keine Leads in dieser Ansicht. Starte oben eine Suche.</div>`;
+    return;
+  }
+
+  const template = loadTemplate();
+
+  list.innerHTML = items.map(l => {
+    const msg = template.replace(/\{\{name\}\}/g, l.name);
+    const smsHref = `sms:${l.phone.replace(/\s+/g,'')}?body=${encodeURIComponent(msg)}`;
+    const telHref = `tel:${l.phone.replace(/\s+/g,'')}`;
+    const ratingStr = l.rating ? `⭐ ${l.rating.toFixed(1)} · ${l.reviews} Bewertungen` : `${l.reviews} Bewertungen`;
+    return `
+    <div class="lead" data-id="${l.id}">
+      <div class="lead-top">
+        <div>
+          <div class="lead-name">${escapeHtml(l.name)}</div>
+          <div class="lead-addr">${escapeHtml(l.address)}</div>
+          <div class="rating">${ratingStr}</div>
+        </div>
+        <span class="badge">Keine Website ✓</span>
+      </div>
+      <div class="lead-actions">
+        <a class="a-call" href="${telHref}">📞 Anrufen (${escapeHtml(l.phone)})</a>
+        <a class="a-sms" href="${smsHref}">💬 SMS senden</a>
+        ${l.mapsUrl ? `<a class="a-maps" href="${l.mapsUrl}" target="_blank" rel="noopener">📍 Maps</a>` : ''}
+      </div>
+      <div class="lead-meta">
+        <select data-role="status">
+          ${Object.entries(STATUS_LABELS).map(([k,label]) =>
+            `<option value="${k}" ${l.status===k?'selected':''}>${label}</option>`).join('')}
+        </select>
+        <button class="btn-danger btn-small" data-role="delete">Entfernen</button>
+      </div>
+      <textarea data-role="note" placeholder="Notiz …">${escapeHtml(l.note)}</textarea>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('.lead').forEach(el => {
+    const id = el.dataset.id;
+    el.querySelector('[data-role="status"]').addEventListener('change', (e) => {
+      leads[id].status = e.target.value;
+      saveLeadsToStorage(leads);
+      renderStats();
+    });
+    el.querySelector('[data-role="note"]').addEventListener('input', (e) => {
+      leads[id].note = e.target.value;
+      saveLeadsToStorage(leads);
+    });
+    el.querySelector('[data-role="delete"]').addEventListener('click', () => {
+      delete leads[id];
+      saveLeadsToStorage(leads);
+      renderLeads();
+    });
+  });
+}
+
+// ---------- export / clear ----------
+$('#export-csv').addEventListener('click', () => {
+  const rows = [['Name','Adresse','Bewertung','Anzahl Bewertungen','Telefon','Status','Notiz','Maps Link','Gefunden']];
+  Object.values(leads).forEach(l => {
+    rows.push([l.name, l.address, l.rating||'', l.reviews, l.phone, STATUS_LABELS[l.status]||l.status, l.note, l.mapsUrl, l.foundAt]);
+  });
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `leads_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+$('#clear-leads').addEventListener('click', () => {
+  if (confirm('Wirklich alle gespeicherten Leads löschen? Das kann nicht rückgängig gemacht werden.')){
+    leads = {};
+    saveLeadsToStorage(leads);
+    renderLeads();
+  }
+});
+
+renderLeads();
+</script>
+</body>
+</html>
