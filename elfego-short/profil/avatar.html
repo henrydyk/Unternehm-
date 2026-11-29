@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}#a{width:1024px;height:1024px}</style></head>
+<body><div id="a"></div><script type="module">
+import { charSVG, ELFEGO } from './chars.js';
+const head = charSVG({ ...ELFEGO, mouth: 'grit', brows: 'angry', armL: [-150,-190], armR: [150,-190], hatSize: 1.12, star: true })
+  .replace('width="640" height="780" viewBox="-320 -750 640 780"', 'width="1024" height="1024" viewBox="-290 -760 580 580"');
+document.getElementById('a').innerHTML = `
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+ <defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a7a"/><stop offset="0.45" stop-color="#d8506a"/><stop offset="0.8" stop-color="#ff9a4a"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#fff2b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffb04a" stop-opacity="0"/></radialGradient>
+ </defs>
+ <rect width="1024" height="1024" fill="url(#sky)"/>
+ <circle cx="512" cy="620" r="470" fill="url(#glow)"/>
+ <g stroke="#111" stroke-width="8" stroke-linejoin="round">
+  <path d="M0 800 L60 700 L180 700 L230 760 L330 640 L430 640 L470 720 L600 720 L660 650 L780 650 L850 740 L940 700 L1024 760 L1024 1024 L0 1024 Z" fill="#6a2a5a"/>
+  <path d="M0 880 L120 820 L260 850 L400 800 L540 860 L700 810 L860 860 L1024 820 L1024 1024 L0 1024 Z" fill="#2a1a3a"/>
+ </g>
+ <g fill="#fff" opacity=".85"><circle cx="110" cy="90" r="4"/><circle cx="300" cy="150" r="3"/><circle cx="820" cy="110" r="4"/><circle cx="920" cy="230" r="3"/><circle cx="650" cy="60" r="3"/><circle cx="180" cy="260" r="3"/></g>
+ <g transform="translate(0,40)">${head}</g>
+</svg>`;
+window.__ready = true;
+</script></body></html>
