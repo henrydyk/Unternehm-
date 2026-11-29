@@ -1,0 +1,123 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
+Style: W,Inter,100,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,10,4,5,40,40,0,1
+
+[Events]
+Format: Layer,Start,End,Style,Name,Effect,Text
+Dialogue: 0,0:00:00.08,0:00:00.30,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}A {\c&H00E5FF&}MOB{\c&HFFFFFF&}
+Dialogue: 0,0:00:00.30,0:00:00.88,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OF COWBOYS
+Dialogue: 0,0:00:00.88,0:00:01.60,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OPENED {\c&H00E5FF&}FIRE{\c&HFFFFFF&}
+Dialogue: 0,0:00:01.60,0:00:02.06,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ON ONE
+Dialogue: 0,0:00:02.06,0:00:03.40,W,,,{\pos(540,1400)\fs80\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}NINETEEN-YEAR-OLD.{\c&HFFFFFF&}
+Dialogue: 0,0:00:03.40,0:00:03.66,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}FOR MORE
+Dialogue: 0,0:00:03.66,0:00:03.92,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THAN A
+Dialogue: 0,0:00:03.92,0:00:04.60,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}DAY.
+Dialogue: 0,0:00:04.60,0:00:05.10,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}NOTHING{\c&HFFFFFF&} SHOULD
+Dialogue: 0,0:00:05.10,0:00:05.48,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HAVE SAVED
+Dialogue: 0,0:00:05.48,0:00:06.08,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HIM.
+Dialogue: 0,0:00:06.08,0:00:06.52,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}EXCEPT A
+Dialogue: 0,0:00:06.52,0:00:07.12,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}TINY {\c&H00E5FF&}MUD{\c&HFFFFFF&}
+Dialogue: 0,0:00:07.12,0:00:07.86,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}HUT.{\c&HFFFFFF&}
+Dialogue: 0,0:00:07.86,0:00:08.62,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}NEW MEXICO,
+Dialogue: 0,0:00:08.62,0:00:10.12,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}1884.{\c&HFFFFFF&}
+Dialogue: 0,0:00:10.16,0:00:10.62,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}YOUNG ELFEGO
+Dialogue: 0,0:00:10.62,0:00:11.38,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BACA,
+Dialogue: 0,0:00:11.38,0:00:11.53,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}A
+Dialogue: 0,0:00:11.44,0:00:11.96,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SELF-APPOINTED
+Dialogue: 0,0:00:11.96,0:00:13.00,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}DEPUTY,
+Dialogue: 0,0:00:13.00,0:00:13.44,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ARRESTS A
+Dialogue: 0,0:00:13.44,0:00:14.00,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}DRUNK COWBOY
+Dialogue: 0,0:00:14.00,0:00:14.64,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}FOR SHOOTING
+Dialogue: 0,0:00:14.64,0:00:14.96,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}UP A
+Dialogue: 0,0:00:14.96,0:00:15.94,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SALOON.
+Dialogue: 0,0:00:15.94,0:00:16.42,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE COWBOY'S
+Dialogue: 0,0:00:16.42,0:00:16.92,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}FRIENDS TURN
+Dialogue: 0,0:00:16.92,0:00:17.90,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ON HIM.
+Dialogue: 0,0:00:17.90,0:00:18.32,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}DOZENS{\c&HFFFFFF&} CHASE
+Dialogue: 0,0:00:18.32,0:00:19.10,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BACA DOWN,
+Dialogue: 0,0:00:19.10,0:00:19.36,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND HE
+Dialogue: 0,0:00:19.36,0:00:19.86,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}DUCKS INTO
+Dialogue: 0,0:00:19.86,0:00:20.16,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}A LITTLE
+Dialogue: 0,0:00:20.16,0:00:20.71,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}HUT.{\c&HFFFFFF&}
+Dialogue: 0,0:00:20.71,0:00:21.05,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THEY SURROUND
+Dialogue: 0,0:00:21.05,0:00:21.65,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IT.
+Dialogue: 0,0:00:21.65,0:00:21.89,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THEN THEY
+Dialogue: 0,0:00:21.89,0:00:23.09,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OPEN {\c&H00E5FF&}FIRE.{\c&HFFFFFF&}
+Dialogue: 0,0:00:23.09,0:00:23.57,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HOUR AFTER
+Dialogue: 0,0:00:23.57,0:00:23.99,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HOUR,
+Dialogue: 0,0:00:23.99,0:00:24.51,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HUNDREDS OF
+Dialogue: 0,0:00:24.51,0:00:24.71,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BULLETS,
+Dialogue: 0,0:00:24.71,0:00:25.21,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}MAYBE
+Dialogue: 0,0:00:25.21,0:00:25.57,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THOUSANDS,
+Dialogue: 0,0:00:25.57,0:00:26.29,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SLAM INTO
+Dialogue: 0,0:00:26.29,0:00:27.59,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THAT HOUSE.
+Dialogue: 0,0:00:27.59,0:00:27.89,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OUTSIDE,
+Dialogue: 0,0:00:27.89,0:00:28.35,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}EVERYONE IS
+Dialogue: 0,0:00:28.35,0:00:28.71,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SURE THE
+Dialogue: 0,0:00:28.71,0:00:29.07,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}KID IS
+Dialogue: 0,0:00:29.07,0:00:29.64,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}DEAD.{\c&HFFFFFF&}
+Dialogue: 0,0:00:29.64,0:00:29.96,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BUT BACA
+Dialogue: 0,0:00:29.96,0:00:30.40,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}KNEW SOMETHING
+Dialogue: 0,0:00:30.40,0:00:31.64,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THEY DIDN'T.
+Dialogue: 0,0:00:31.64,0:00:31.86,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}MUD{\c&HFFFFFF&} AND
+Dialogue: 0,0:00:31.86,0:00:32.32,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}PACKED EARTH
+Dialogue: 0,0:00:32.32,0:00:32.76,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SOAK UP
+Dialogue: 0,0:00:32.76,0:00:33.36,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BULLETS BETTER
+Dialogue: 0,0:00:33.36,0:00:33.78,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THAN YOU'D
+Dialogue: 0,0:00:33.78,0:00:34.48,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THINK.
+Dialogue: 0,0:00:34.48,0:00:34.63,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND,
+Dialogue: 0,0:00:34.58,0:00:34.84,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SO THE
+Dialogue: 0,0:00:34.84,0:00:35.78,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}STORY GOES,
+Dialogue: 0,0:00:35.78,0:00:36.20,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HE STAYED
+Dialogue: 0,0:00:36.20,0:00:36.72,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}FLAT{\c&HFFFFFF&} ON
+Dialogue: 0,0:00:36.72,0:00:37.40,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE {\c&H00E5FF&}FLOOR,{\c&HFFFFFF&}
+Dialogue: 0,0:00:37.40,0:00:37.62,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WHILE THE
+Dialogue: 0,0:00:37.62,0:00:38.26,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}COWBOYS KEPT
+Dialogue: 0,0:00:38.26,0:00:38.82,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AIMING AT
+Dialogue: 0,0:00:38.82,0:00:39.06,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}STANDING
+Dialogue: 0,0:00:39.06,0:00:39.76,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HEIGHT.
+Dialogue: 0,0:00:39.76,0:00:40.12,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WHENEVER A
+Dialogue: 0,0:00:40.12,0:00:40.68,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}COWBOY CREPT
+Dialogue: 0,0:00:40.68,0:00:41.66,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}TOO CLOSE,
+Dialogue: 0,0:00:41.66,0:00:42.18,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BACA FIRED
+Dialogue: 0,0:00:42.18,0:00:43.02,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BACK.
+Dialogue: 0,0:00:43.02,0:00:43.48,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ACCOUNTS SAY
+Dialogue: 0,0:00:43.48,0:00:43.84,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HE KILLED
+Dialogue: 0,0:00:43.84,0:00:44.40,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}FOUR{\c&HFFFFFF&} AND
+Dialogue: 0,0:00:44.40,0:00:45.62,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WOUNDED {\c&H00E5FF&}EIGHT.{\c&HFFFFFF&}
+Dialogue: 0,0:00:45.62,0:00:45.78,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BY THE
+Dialogue: 0,0:00:45.78,0:00:46.34,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SECOND DAY,
+Dialogue: 0,0:00:46.34,0:00:46.62,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE {\c&H00E5FF&}MOB{\c&HFFFFFF&}
+Dialogue: 0,0:00:46.62,0:00:47.36,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WAS EXHAUSTED,
+Dialogue: 0,0:00:47.36,0:00:47.96,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND OUT
+Dialogue: 0,0:00:47.96,0:00:48.68,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OF NERVE.
+Dialogue: 0,0:00:48.68,0:00:48.84,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IN THE
+Dialogue: 0,0:00:48.84,0:00:49.30,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}END,
+Dialogue: 0,0:00:49.30,0:00:49.66,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BACA WALKED
+Dialogue: 0,0:00:49.66,0:00:50.02,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OUT AND
+Dialogue: 0,0:00:50.02,0:00:50.48,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}GAVE HIMSELF
+Dialogue: 0,0:00:50.48,0:00:51.34,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}UP.
+Dialogue: 0,0:00:51.34,0:00:52.00,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BY {\c&H00E5FF&}LEGEND,{\c&HFFFFFF&}
+Dialogue: 0,0:00:52.00,0:00:52.42,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}NOT ONE
+Dialogue: 0,0:00:52.42,0:00:52.92,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BULLET HAD
+Dialogue: 0,0:00:52.92,0:00:53.72,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HIT HIM.
+Dialogue: 0,0:00:53.72,0:00:53.98,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE DOOR
+Dialogue: 0,0:00:53.98,0:00:54.66,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ALONE WAS
+Dialogue: 0,0:00:54.66,0:00:54.98,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SAID TO
+Dialogue: 0,0:00:54.98,0:00:55.50,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HAVE HUNDREDS
+Dialogue: 0,0:00:55.50,0:00:56.52,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OF HOLES.
+Dialogue: 0,0:00:56.52,0:00:56.72,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HE WAS
+Dialogue: 0,0:00:56.72,0:00:57.18,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}TRIED FOR
+Dialogue: 0,0:00:57.18,0:00:57.42,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}MURDER,
+Dialogue: 0,0:00:57.42,0:00:57.94,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND FOUND
+Dialogue: 0,0:00:57.94,0:00:59.44,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}NOT {\c&H00E5FF&}GUILTY.{\c&HFFFFFF&}
+Dialogue: 0,0:00:59.50,0:00:59.86,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SOMETIMES THE
+Dialogue: 0,0:00:59.86,0:01:00.38,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BEST ARMOR
+Dialogue: 0,0:01:00.38,0:01:00.94,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IS JUST
+Dialogue: 0,0:01:00.94,0:01:01.52,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}MUD.{\c&HFFFFFF&}

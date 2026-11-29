@@ -31,7 +31,7 @@ Hinweis zur Story-Idee: Der "Hidden Physics"-Winkel (Lehmwände) ist die schwäc
 
 | Clip | Zeit | Narration |
 |------|------|-----------|
-| 1 | 0:00 – 0:05 | Dozens of armed cowboys. One nineteen-year-old. One tiny mud hut. And more than a day of non-stop gunfire. |
+| 1 | 0:00 – 0:08 | A mob of cowboys opened fire on one nineteen-year-old. For more than a day. Nothing should have saved him. Except a tiny mud hut. |
 | 2 | 0:05 – 0:15 | New Mexico, 1884. Young Elfego Baca, a self-appointed deputy, arrests a drunk cowboy for shooting up a saloon. The cowboy's friends turn on him. Dozens chase Baca down, and he ducks into a little hut. |
 | 3 | 0:15 – 0:23 | They surround it. Then they open fire. Hour after hour, hundreds of bullets, maybe thousands, slam into that house. Outside, everyone is sure the kid is dead. |
 | 4 | 0:23 – 0:35 | But Baca knew something they didn't. Mud and packed earth soak up bullets better than you'd think. And, so the story goes, he stayed flat on the floor, while the cowboys kept aiming at standing height. |
