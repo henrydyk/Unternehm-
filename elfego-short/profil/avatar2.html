@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}</style></head>
+<body><div id="a" style="width:1024px;height:1024px"></div><script type="module">
+import { charSVG, ELFEGO } from './chars.js';
+const v = parseInt(new URLSearchParams(location.search).get('v') || '1');
+const V = {
+  1: { c: { ...ELFEGO, hat: '#151515', band: '#c8282b', mouth: 'grit', brows: 'angry', bandana: '#c8282b', hatSize: 1.12, star: false }, bg: ['#ffb02e', '#ff6a1a'], ray: '#ffd24a' },
+  2: { c: { ...ELFEGO, hat: '#8a5a2a', band: '#3a2412', mouth: 'grit', brows: 'angry', mustache: '#2a1a10', hatSize: 1.12, skin: '#e8b080' }, bg: ['#3a5ad0', '#14206a'], ray: '#4a6ae0' },
+  3: { c: { ...ELFEGO, hat: '#1b1b1b', band: '#d9b54a', mouth: 'smile', brows: 'angry', mustache: '#c43a1a', hatSize: 1.12, sweat: false }, bg: ['#d8445a', '#5a1a6a'], ray: '#e8607a' },
+}[v];
+const head = charSVG(V.c).replace('width="640" height="780" viewBox="-320 -750 640 780"', 'width="1024" height="1024" viewBox="-215 -735 430 430"');
+let rays = ''; const n = 18;
+for (let i = 0; i < n; i += 2) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, R = 1500; rays += `<polygon points="512,512 ${512 + Math.cos(a0) * R},${512 + Math.sin(a0) * R} ${512 + Math.cos(a1) * R},${512 + Math.sin(a1) * R}" fill="${V.ray}" opacity=".55"/>`; }
+document.getElementById('a').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><radialGradient id="g" cx="50%" cy="50%" r="75%"><stop offset="0" stop-color="${V.bg[0]}"/><stop offset="1" stop-color="${V.bg[1]}"/></radialGradient></defs>
+<rect width="1024" height="1024" fill="url(#g)"/>${rays}${head}</svg>`;
+window.__ready = true;
+</script></body></html>
