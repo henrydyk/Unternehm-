@@ -1,0 +1,119 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
+Style: W,Inter,104,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,11,4,5,40,40,0,1
+
+[Events]
+Format: Layer,Start,End,Style,Name,Effect,Text
+Dialogue: 0,0:00:00.10,0:00:00.71,W,,,{\pos(540,1290)}{\c&H00E5FF&}DOZENS{\c&HFFFFFF&} OF
+Dialogue: 0,0:00:00.67,0:00:01.90,W,,,{\pos(540,1290)}ARMED COWBOYS.
+Dialogue: 0,0:00:01.86,0:00:03.46,W,,,{\pos(540,1290)}{\fs80}ONE NINETEEN-YEAR-OLD.
+Dialogue: 0,0:00:03.42,0:00:03.99,W,,,{\pos(540,1290)}ONE TINY
+Dialogue: 0,0:00:03.95,0:00:04.89,W,,,{\pos(540,1290)}{\c&H00E5FF&}MUD{\c&HFFFFFF&} HUT.
+Dialogue: 0,0:00:04.85,0:00:05.41,W,,,{\pos(540,1290)}AND MORE
+Dialogue: 0,0:00:05.37,0:00:05.84,W,,,{\pos(540,1290)}THAN A
+Dialogue: 0,0:00:05.80,0:00:06.27,W,,,{\pos(540,1290)}DAY OF
+Dialogue: 0,0:00:06.23,0:00:06.74,W,,,{\pos(540,1290)}NON-STOP
+Dialogue: 0,0:00:06.70,0:00:07.59,W,,,{\pos(540,1290)}GUNFIRE.
+Dialogue: 0,0:00:07.95,0:00:08.89,W,,,{\pos(540,1290)}NEW MEXICO,
+Dialogue: 0,0:00:08.85,0:00:09.64,W,,,{\pos(540,1290)}1884.
+Dialogue: 0,0:00:09.60,0:00:10.39,W,,,{\pos(540,1290)}YOUNG ELFEGO
+Dialogue: 0,0:00:10.35,0:00:10.94,W,,,{\pos(540,1290)}BACA,
+Dialogue: 0,0:00:10.90,0:00:11.89,W,,,{\pos(540,1290)}{\fs80}A SELF-APPOINTED
+Dialogue: 0,0:00:11.85,0:00:12.54,W,,,{\pos(540,1290)}DEPUTY,
+Dialogue: 0,0:00:12.50,0:00:13.14,W,,,{\pos(540,1290)}ARRESTS A
+Dialogue: 0,0:00:13.10,0:00:13.89,W,,,{\pos(540,1290)}DRUNK COWBOY
+Dialogue: 0,0:00:13.85,0:00:14.64,W,,,{\pos(540,1290)}FOR SHOOTING
+Dialogue: 0,0:00:14.60,0:00:14.99,W,,,{\pos(540,1290)}UP A
+Dialogue: 0,0:00:14.95,0:00:15.84,W,,,{\pos(540,1290)}SALOON.
+Dialogue: 0,0:00:15.80,0:00:16.59,W,,,{\pos(540,1290)}THE COWBOY'S
+Dialogue: 0,0:00:16.55,0:00:17.34,W,,,{\pos(540,1290)}FRIENDS TURN
+Dialogue: 0,0:00:17.30,0:00:18.24,W,,,{\pos(540,1290)}ON HIM.
+Dialogue: 0,0:00:18.20,0:00:18.99,W,,,{\pos(540,1290)}{\c&H00E5FF&}DOZENS{\c&HFFFFFF&} CHASE
+Dialogue: 0,0:00:18.95,0:00:19.84,W,,,{\pos(540,1290)}BACA DOWN,
+Dialogue: 0,0:00:19.80,0:00:20.29,W,,,{\pos(540,1290)}AND HE
+Dialogue: 0,0:00:20.25,0:00:20.94,W,,,{\pos(540,1290)}DUCKS INTO
+Dialogue: 0,0:00:20.90,0:00:21.49,W,,,{\pos(540,1290)}A LITTLE
+Dialogue: 0,0:00:21.45,0:00:22.19,W,,,{\pos(540,1290)}HUT.
+Dialogue: 0,0:00:22.55,0:00:23.26,W,,,{\pos(540,1290)}THEY SURROUND
+Dialogue: 0,0:00:23.22,0:00:23.80,W,,,{\pos(540,1290)}IT.
+Dialogue: 0,0:00:23.76,0:00:24.30,W,,,{\pos(540,1290)}THEN THEY
+Dialogue: 0,0:00:24.26,0:00:25.17,W,,,{\pos(540,1290)}OPEN FIRE.
+Dialogue: 0,0:00:25.13,0:00:25.71,W,,,{\pos(540,1290)}HOUR AFTER
+Dialogue: 0,0:00:25.67,0:00:26.17,W,,,{\pos(540,1290)}HOUR,
+Dialogue: 0,0:00:26.13,0:00:26.58,W,,,{\pos(540,1290)}HUNDREDS
+Dialogue: 0,0:00:26.54,0:00:27.33,W,,,{\pos(540,1290)}OF BULLETS,
+Dialogue: 0,0:00:27.29,0:00:28.29,W,,,{\pos(540,1290)}{\fs80}MAYBE THOUSANDS,
+Dialogue: 0,0:00:28.25,0:00:28.79,W,,,{\pos(540,1290)}SLAM INTO
+Dialogue: 0,0:00:28.75,0:00:29.70,W,,,{\pos(540,1290)}THAT HOUSE.
+Dialogue: 0,0:00:29.66,0:00:30.28,W,,,{\pos(540,1290)}OUTSIDE,
+Dialogue: 0,0:00:30.24,0:00:30.70,W,,,{\pos(540,1290)}EVERYONE
+Dialogue: 0,0:00:30.66,0:00:31.11,W,,,{\pos(540,1290)}IS SURE
+Dialogue: 0,0:00:31.07,0:00:31.53,W,,,{\pos(540,1290)}THE KID
+Dialogue: 0,0:00:31.49,0:00:32.32,W,,,{\pos(540,1290)}IS DEAD.
+Dialogue: 0,0:00:32.68,0:00:33.16,W,,,{\pos(540,1290)}BUT BACA
+Dialogue: 0,0:00:33.12,0:00:33.85,W,,,{\pos(540,1290)}KNEW SOMETHING
+Dialogue: 0,0:00:33.81,0:00:34.78,W,,,{\pos(540,1290)}THEY DIDN'T.
+Dialogue: 0,0:00:34.74,0:00:35.19,W,,,{\pos(540,1290)}{\c&H00E5FF&}MUD{\c&HFFFFFF&} AND
+Dialogue: 0,0:00:35.15,0:00:35.80,W,,,{\pos(540,1290)}PACKED EARTH
+Dialogue: 0,0:00:35.76,0:00:36.20,W,,,{\pos(540,1290)}SOAK UP
+Dialogue: 0,0:00:36.16,0:00:36.89,W,,,{\pos(540,1290)}BULLETS BETTER
+Dialogue: 0,0:00:36.85,0:00:37.42,W,,,{\pos(540,1290)}THAN YOU'D
+Dialogue: 0,0:00:37.38,0:00:38.06,W,,,{\pos(540,1290)}THINK.
+Dialogue: 0,0:00:38.02,0:00:38.47,W,,,{\pos(540,1290)}AND,
+Dialogue: 0,0:00:38.43,0:00:38.83,W,,,{\pos(540,1290)}SO THE
+Dialogue: 0,0:00:38.79,0:00:39.56,W,,,{\pos(540,1290)}STORY GOES,
+Dialogue: 0,0:00:39.52,0:00:40.05,W,,,{\pos(540,1290)}HE STAYED
+Dialogue: 0,0:00:40.01,0:00:40.45,W,,,{\pos(540,1290)}{\c&H00E5FF&}FLAT{\c&HFFFFFF&} ON
+Dialogue: 0,0:00:40.41,0:00:41.14,W,,,{\pos(540,1290)}THE {\c&H00E5FF&}FLOOR,{\c&HFFFFFF&}
+Dialogue: 0,0:00:41.10,0:00:41.63,W,,,{\pos(540,1290)}WHILE THE
+Dialogue: 0,0:00:41.59,0:00:42.23,W,,,{\pos(540,1290)}COWBOYS KEPT
+Dialogue: 0,0:00:42.19,0:00:42.72,W,,,{\pos(540,1290)}AIMING AT
+Dialogue: 0,0:00:42.68,0:00:43.12,W,,,{\pos(540,1290)}STANDING
+Dialogue: 0,0:00:43.08,0:00:43.81,W,,,{\pos(540,1290)}HEIGHT.
+Dialogue: 0,0:00:44.17,0:00:44.64,W,,,{\pos(540,1290)}WHENEVER
+Dialogue: 0,0:00:44.60,0:00:45.12,W,,,{\pos(540,1290)}A COWBOY
+Dialogue: 0,0:00:45.08,0:00:45.64,W,,,{\pos(540,1290)}CREPT TOO
+Dialogue: 0,0:00:45.60,0:00:46.16,W,,,{\pos(540,1290)}CLOSE,
+Dialogue: 0,0:00:46.12,0:00:46.72,W,,,{\pos(540,1290)}BACA FIRED
+Dialogue: 0,0:00:46.68,0:00:47.37,W,,,{\pos(540,1290)}BACK.
+Dialogue: 0,0:00:47.33,0:00:47.81,W,,,{\pos(540,1290)}ACCOUNTS
+Dialogue: 0,0:00:47.77,0:00:48.20,W,,,{\pos(540,1290)}SAY HE
+Dialogue: 0,0:00:48.16,0:00:48.80,W,,,{\pos(540,1290)}KILLED {\c&H00E5FF&}FOUR{\c&HFFFFFF&}
+Dialogue: 0,0:00:48.76,0:00:49.41,W,,,{\pos(540,1290)}AND WOUNDED
+Dialogue: 0,0:00:49.37,0:00:50.10,W,,,{\pos(540,1290)}{\c&H00E5FF&}EIGHT.{\c&HFFFFFF&}
+Dialogue: 0,0:00:50.06,0:00:50.49,W,,,{\pos(540,1290)}BY THE
+Dialogue: 0,0:00:50.45,0:00:51.27,W,,,{\pos(540,1290)}SECOND DAY,
+Dialogue: 0,0:00:51.23,0:00:51.70,W,,,{\pos(540,1290)}THE MOB
+Dialogue: 0,0:00:51.66,0:00:52.61,W,,,{\pos(540,1290)}WAS EXHAUSTED,
+Dialogue: 0,0:00:52.57,0:00:53.05,W,,,{\pos(540,1290)}AND OUT
+Dialogue: 0,0:00:53.01,0:00:53.91,W,,,{\pos(540,1290)}OF NERVE.
+Dialogue: 0,0:00:54.27,0:00:54.69,W,,,{\pos(540,1290)}IN THE
+Dialogue: 0,0:00:54.65,0:00:55.12,W,,,{\pos(540,1290)}END,
+Dialogue: 0,0:00:55.08,0:00:55.71,W,,,{\pos(540,1290)}BACA WALKED
+Dialogue: 0,0:00:55.67,0:00:56.13,W,,,{\pos(540,1290)}OUT AND
+Dialogue: 0,0:00:56.09,0:00:56.77,W,,,{\pos(540,1290)}GAVE HIMSELF
+Dialogue: 0,0:00:56.73,0:00:57.32,W,,,{\pos(540,1290)}UP.
+Dialogue: 0,0:00:57.28,0:00:58.04,W,,,{\pos(540,1290)}BY {\c&H00E5FF&}LEGEND,{\c&HFFFFFF&}
+Dialogue: 0,0:00:58.00,0:00:58.46,W,,,{\pos(540,1290)}NOT ONE
+Dialogue: 0,0:00:58.42,0:00:59.01,W,,,{\pos(540,1290)}BULLET HAD
+Dialogue: 0,0:00:58.97,0:00:59.82,W,,,{\pos(540,1290)}HIT HIM.
+Dialogue: 0,0:00:59.78,0:01:00.28,W,,,{\pos(540,1290)}THE DOOR
+Dialogue: 0,0:01:00.24,0:01:00.79,W,,,{\pos(540,1290)}ALONE WAS
+Dialogue: 0,0:01:00.75,0:01:01.22,W,,,{\pos(540,1290)}SAID TO
+Dialogue: 0,0:01:01.18,0:01:01.89,W,,,{\pos(540,1290)}HAVE HUNDREDS
+Dialogue: 0,0:01:01.85,0:01:02.74,W,,,{\pos(540,1290)}OF HOLES.
+Dialogue: 0,0:01:02.70,0:01:03.12,W,,,{\pos(540,1290)}HE WAS
+Dialogue: 0,0:01:03.08,0:01:03.63,W,,,{\pos(540,1290)}TRIED FOR
+Dialogue: 0,0:01:03.59,0:01:04.18,W,,,{\pos(540,1290)}MURDER,
+Dialogue: 0,0:01:04.14,0:01:04.69,W,,,{\pos(540,1290)}AND FOUND
+Dialogue: 0,0:01:04.65,0:01:05.62,W,,,{\pos(540,1290)}NOT {\c&H00E5FF&}GUILTY.{\c&HFFFFFF&}
+Dialogue: 0,0:01:05.58,0:01:06.09,W,,,{\pos(540,1290)}SOMETIMES
+Dialogue: 0,0:01:06.05,0:01:06.55,W,,,{\pos(540,1290)}THE BEST
+Dialogue: 0,0:01:06.51,0:01:07.02,W,,,{\pos(540,1290)}ARMOR IS
+Dialogue: 0,0:01:06.98,0:01:07.87,W,,,{\pos(540,1290)}JUST {\c&H00E5FF&}MUD.{\c&HFFFFFF&}
