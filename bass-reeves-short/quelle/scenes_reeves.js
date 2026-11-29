@@ -23,7 +23,7 @@ function makePaper(text, sub) {
   x.fillStyle = '#efe0b8'; x.fillRect(0, 0, 256, 340); x.strokeStyle = '#6a4a22'; x.lineWidth = 8; x.strokeRect(6, 6, 244, 328);
   for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(120,80,30,${rr(.03, .12)})`; x.fillRect(rr(0, 256), rr(0, 340), rr(2, 14), rr(2, 8)); }
   x.fillStyle = '#7a1a1a'; let fz = 54; x.font = `bold ${fz}px Impact, Arial Black, sans-serif`; while (x.measureText(text).width > 215 && fz > 20) { fz -= 3; x.font = `bold ${fz}px Impact, Arial Black, sans-serif`; } x.textAlign = 'center'; x.fillText(text, 128, 100);
-  x.fillStyle = '#2a1a0a'; x.font = 'bold 34px Arial Black, sans-serif'; x.fillText(sub, 128, 160);
+  let sz = 34; x.font = `bold ${sz}px Arial Black, sans-serif`; while (x.measureText(sub).width > 215 && sz > 14) { sz -= 2; x.font = `bold ${sz}px Arial Black, sans-serif`; } x.fillStyle = '#2a1a0a'; x.fillText(sub, 128, 160);
   for (let i = 0; i < 6; i++) { x.fillStyle = '#4a3a22'; x.fillRect(34, 200 + i * 20, 188 - (i % 3) * 30, 6); }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.8), new THREE.MeshBasicMaterial({ map: ctex(c), side: THREE.DoubleSide, toneMapped: false })); return m;
 }
@@ -50,7 +50,7 @@ const scenes = {
     W.scene.add(makeRail(-45, 2.5, 4, 0), makeRail(-39, 2.5, 4, 0), makeRail(-33, 2.5, 4, 0), makeBarrel(-37.4, -2, 1.1), makeCrate(-36.4, -1.8, 1, .4));
     const crop = new THREE.MeshStandardMaterial({ color: '#7aa24a', roughness: 1 });
     for (let r = 0; r < 3; r++) for (let i = 0; i < 16; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(.22, .7, 6), crop); c.position.set(-50 + i * 1.3, .35, -9 - r * 1.6); W.scene.add(c); }
-    await addChar(W, YOUNG, -44, 1.6, { s: 1.0, anim: path([{ t: 0, x: -44, z: 1.6 }, { t: 12, x: -37, z: 1.6 }], 5, .06) });
+    await addChar(W, YOUNG, -41, 3, { s: 1.0, anim: path([{ t: 0, x: -41.2, z: -7 }, { t: 1.5, x: -41, z: 3.6 }], 9, .2) });
     // set B: hero
     const hero = await addChar(W, REEVES, 0, 0, { s: 1.25, anim: { type: 'idle', sway: 1.5, swayAmp: .02 } });
     // set C: father and son
@@ -58,11 +58,20 @@ const scenes = {
     await addChar(W, REEVES, 39.5, 1.8, { s: 1.1, anim: { type: 'idle', sway: 1.3, swayAmp: .02 } });
     await addChar(W, BENNIE, 40.5, 1.8, { s: 1.0, flip: true, anim: { type: 'idle', sway: 2.2, swayAmp: .03 } });
     for (const cx of [-40, 0, 40]) addDust(W, { n: 260, box: [10, 5, 8], center: [cx, 2.4, 3], color: 0xffe0a0, size: 0.1, opacity: .6 });
+    // flying wanted posters + tumbleweeds + star glint
+    const posters = []; for (let i = 0; i < 7; i++) { const p = makePaper('WANTED', 'DEAD OR ALIVE'); p.scale.setScalar(1.5); W.scene.add(p); posters.push(p); }
+    W.extras.push((t) => posters.forEach((p, i) => { p.position.set(-9 + ((t * 5.5 + i * 2.7) % 18), 1.4 + Math.sin(t * 2 + i) * 0.9 + (i % 3) * 0.5, 2.5 - (i % 4) * 0.9); p.rotation.set(0, 0, Math.sin(t * 3 + i) * 0.6 + t * 1.5); p.visible = t > 2.9 && t < 5.2; }));
+    const tws = [0, 1, 2].map((i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.45, 1), new THREE.MeshStandardMaterial({ color: '#a8824a', wireframe: true, roughness: 1 })); W.scene.add(m); return m; });
+    W.extras.push((t) => tws.forEach((m, i) => { m.position.set(-12 + ((t * 3.2 + i * 8) % 26), .45 + Math.abs(Math.sin(t * 5 + i)) * .3, 4 + i * 1.4); m.rotation.z = -t * 4; }));
+    const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xfff2b0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); W.scene.add(glint);
+    W.extras.push((t) => { const u = (t - 1.45) / 0.8; glint.visible = u >= 0 && u <= 1; if (glint.visible) { glint.position.set(0.02 + u * 0.28, 0.98 - u * 0.2, 0.3); glint.scale.setScalar(0.5 + 0.6 * Math.sin(u * Math.PI)); } });
     W.cams = [
-      { p0: [-41, 1.6, 8], l0: [-40, 1.8, 0], f0: 52, p1: [-39.5, 1.6, 6.5], l1: [-40, 1.8, 0], f1: 46 },
-      { p0: [0, 0.9, 9], l0: [0, 2.3, 0], f0: 56, p1: [0, 1.3, 6], l1: [0, 2.3, 0], f1: 46 },
-      { p0: [40, 1.8, 9], l0: [40, 2.0, 0], f0: 54, p1: [40.1, 1.8, 7.5], l1: [40, 2.0, 0], f1: 44 },
-      { p0: [0, 0.8, 7], l0: [0, 2.4, 0], f0: 50, p1: [0.6, 1.6, 5], l1: [0, 2.6, 0], f1: 40 },
+      { p0: [-41, 1.5, 9], l0: [-40.8, 1.6, -2], f0: 56, p1: [-41, 1.3, 5.5], l1: [-40.8, 1.6, -1], f1: 48 },
+      { p0: [0.22, 1.0, 2.4], l0: [0.14, 0.9, 0], f0: 30, p1: [0.17, 0.9, 1.7], l1: [0.14, 0.88, 0], f1: 22 },
+      { p0: [0, 0.8, 8], l0: [0, 2.3, 0], f0: 56, p1: [0, 1.2, 5.8], l1: [0, 2.3, 0], f1: 46 },
+      { p0: [-5, 0.9, 6], l0: [0, 2.0, 0], f0: 58, p1: [-3.2, 1.1, 5], l1: [0, 2.0, 0], f1: 52 },
+      { p0: [40, 1.7, 9], l0: [40, 2.0, 0], f0: 54, p1: [40.1, 1.8, 7.2], l1: [40, 2.0, 0], f1: 46 },
+      { p0: [40, 1.9, 5.2], l0: [40, 1.95, 0], f0: 38, p1: [40.05, 1.9, 4.2], l1: [40, 2.0, 0], f1: 28 },
     ];
     finish(W);
   },

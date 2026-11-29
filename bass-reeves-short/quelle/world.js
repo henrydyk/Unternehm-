@@ -512,7 +512,9 @@ export function renderFrame(W, t, cam) {
   const shake = Math.min(1, (W.activeFlashes || 0) / 3) * (cam.shake ?? 1) * 0.035 + (cam.hand ?? 0.006);
   px += (hh(Math.floor(t * 24) * 1.3) - 0.5) * shake * 2; py += (hh(Math.floor(t * 24) * 2.7) - 0.5) * shake * 2;
   c.position.set(px, py, pz);
-  c.fov = lerp(f0, f1); c.updateProjectionMatrix();
+  c.fov = lerp(f0, f1) * (1 - 0.16 * (cam.punch || 0)); c.updateProjectionMatrix();
+  if (!W.flashMesh) { W.flashMesh = new THREE.Mesh(new THREE.PlaneGeometry(4, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); W.flashMesh.position.set(0, 0, -0.3); W.flashMesh.renderOrder = 999; c.add(W.flashMesh); W.scene.add(c); }
+  W.flashMesh.material.opacity = cam.flash || 0; W.flashMesh.visible = (cam.flash || 0) > 0.001;
   c.lookAt(lerp(l0[0], l1[0]), lerp(l0[1], l1[1]), lerp(l0[2], l1[2]));
   animateWorld(W, t);   // chars face camera, animations at time t
   W.renderer.render(W.scene, c);
