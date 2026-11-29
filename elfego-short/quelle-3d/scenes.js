@@ -1,11 +1,14 @@
 import {
   THREE, createWorld, scatter, makeHut, makeBarrel, makeCrate, makeWagon, makeRail, makeSign, makeCactus,
-  addChar, charPoint, addFlash, addSmoke, addDust, addSplinters, addBullet, cowboy, ELFEGO, rr, rnd, reseed,
-  glowTex, radial, ctex, _pc, _canvas, finish,
+  addChar, charPoint, addFlash, addSmoke, addDust, addSplinters, addBullet, cowboy, ELFEGO, rr, rnd, reseed, addShooter, addFlame, animateWorld, renderFrame,
+  glowTex, radial, ctex, _pc, _canvas, finish, smokeTex,
 } from './world.js';
 
 const S = parseInt(new URLSearchParams(location.search).get('s') || '1', 10);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const FIRE = (window.FIRE && window.FIRE[S]) || {};
+const fireOf = (k, dflt = []) => (FIRE.shooters && FIRE.shooters[k]) || dflt;
+const path = (keys, f = 7, amp = 0.12, extra = {}) => ({ type: 'path', keys, f, amp, ...extra });
 
 function addTorch(W, x, z, intensity = 7) {
   const g = new THREE.Group(); g.position.set(x, W.hAt(x, z), z);
@@ -13,6 +16,7 @@ function addTorch(W, x, z, intensity = 7) {
   const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xff8a20, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); fl.position.y = 2.6; fl.scale.set(1.3, 1.9, 1); g.add(fl);
   const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffe08a, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); core.position.y = 2.55; core.scale.set(.5, .9, 1); g.add(core);
   const l = new THREE.PointLight(0xff8a30, intensity, 16, 1.5); l.position.y = 2.7; g.add(l);
+  addFlame(W, [fl, core], l, intensity);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xff7a20, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .35, fog: false })); halo.position.y = 2.7; halo.scale.setScalar(5); g.add(halo);
   W.scene.add(g);
 }
@@ -22,10 +26,11 @@ function addCampfire(W, x, z) {
   const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xff8a20, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); f.position.y = .8; f.scale.set(1.6, 2.2, 1); g.add(f);
   const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xfff0a0, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); c.position.y = .6; c.scale.set(.7, 1.1, 1); g.add(c);
   const l = new THREE.PointLight(0xff8a30, 9, 18, 1.5); l.position.y = 1; g.add(l);
+  addFlame(W, [f, c], l, 9);
   W.scene.add(g);
 }
 function addTumbleweed(W, x, z, s = .5) {
-  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), new THREE.MeshStandardMaterial({ color: '#a8824a', wireframe: true, roughness: 1 })); m.position.set(x, s, z); m.rotation.set(rr(0, 3), rr(0, 3), 0); W.scene.add(m);
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 1), new THREE.MeshStandardMaterial({ color: '#a8824a', wireframe: true, roughness: 1 })); m.position.set(x, s, z); m.rotation.set(rr(0, 3), rr(0, 3), 0); W.scene.add(m); return m;
 }
 
 const ring = (n, r, jitter = 1.2) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 + rr(-.1, .1); return [Math.cos(a) * (r + rr(-jitter, jitter)), Math.sin(a) * (r + rr(-jitter, jitter)) * 0.95]; });
@@ -44,7 +49,7 @@ const scenes = {
     // Elfego peeking from the window
     const win = hut.userData.window, fz = 4.5 / 2;
     const clip = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -(win.y - win.s / 2 + 0.04)), new THREE.Plane(new THREE.Vector3(0, -1, 0), win.y + win.s / 2 - 0.04)];
-    await addChar(W, { ...ELFEGO, mouth: 'worry', brows: 'worry', armL: [-90, -140], armR: [90, -140], sweat: true }, win.x, fz + 0.12, { s: 0.55, y: win.y - 0.95, clip, shadow: false, tint: new THREE.Color(0xffd8a0) });
+    await addChar(W, { ...ELFEGO, mouth: 'worry', brows: 'worry', armL: [-90, -140], armR: [90, -140], sweat: true }, win.x, fz + 0.12, { s: 0.55, y: win.y - 0.95, clip, shadow: false, tint: new THREE.Color(0xffd8a0), anim: { type: 'idle', sway: 7, swayAmp: .04 } });
     // torches + campfire around
     for (const [x, z] of [[-5.6, 3], [5.6, 3.5], [-6.5, -3], [6.5, -3]]) addTorch(W, x, z, 7);
     addCampfire(W, -2.8, 11);
@@ -52,13 +57,19 @@ const scenes = {
     const pts = Array.from({ length: 18 }, (_, k) => { const a = (k / 18) * 6.283 + rr(-.08, .08); return [Math.cos(a) * 4.3 + rr(-.5, .5), Math.sin(a) * 7.6 + rr(-.5, .5)]; }).sort((a, b) => a[1] - b[1]);
     let i = 0;
     for (const [x, z] of pts) {
-      await addChar(W, cowboy(i), x, z, { s: rr(0.95, 1.1), flip: x > 0.5 || (Math.abs(x) <= 0.5 && i % 2) , tint: new THREE.Color(i % 3 === 0 ? 0xc0a8a0 : 0x9aa6ec) }); i++;
+      await addChar(W, cowboy(i), x, z, { s: rr(0.95, 1.1), flip: x > 0.5 || (Math.abs(x) <= 0.5 && i % 2) , tint: new THREE.Color(i % 3 === 0 ? 0xc0a8a0 : 0x9aa6ec), anim: path([{ t: 0, x, z }, { t: 14, x: x * 0.8, z: z * 0.86 }], 3.5, 0.05) }); i++;
     }
     // a few at the back, bigger crowd on the sides
     for (const [x, z] of [[-9, -1], [-8.5, 4], [9, 0], [8.5, 5], [-11, -8], [11, -7]]) { await addChar(W, cowboy(i++), x, z, { s: 1.0, flip: x > 0 }); }
     for (const [x, z] of [[-3, 13], [3.5, 12], [-6, 8]]) addTumbleweed(W, x, z, .5);
     addDust(W, { n: 500, box: [16, 8, 14], center: [0, 4, 5], color: 0x9aa8ff, size: 0.1, opacity: .5 });
     addSmoke(W, V(-5.5, 2.4, 9.5), 4, .22, 0x9a90c0);
+    W.cams = [
+      { p0: [0, 6.4, 18.5], l0: [0, 2.6, 0], f0: 62, p1: [0, 5.0, 14.5], l1: [0, 2.6, 0], f1: 58 },
+      { p0: [-5, 1.3, 12.5], l0: [0, 1.8, 4], f0: 60, p1: [3, 1.4, 11], l1: [0, 1.9, 4], f1: 58 },
+      { p0: [1.8, 2.2, 6.8], l0: [1.1, 1.9, 2.3], f0: 42, p1: [1.4, 2.0, 5.4], l1: [1.1, 1.9, 2.3], f1: 30 },
+      { p0: [0, 1.6, 15], l0: [0, 3.2, 0], f0: 62, p1: [0, 9, 17], l1: [0, 2, 0], f1: 62 },
+    ];
     finish(W);
   },
 
@@ -86,16 +97,24 @@ const scenes = {
     W.scene.add(makeRail(-4.6, 6, 3.6, Math.PI / 2), makeRail(4.2, 8.5, 3.2, Math.PI / 2));
     W.scene.add(makeBarrel(-5, 1.4, 1.1), makeBarrel(-5.3, 2.6, 1), makeBarrel(5.2, -1.5, 1.1), makeCrate(5.0, -2.4, 1, .3), makeCrate(5.2, -2.4, .8, .5));
     W.scene.add(makeWagon(5.2, -8.5, 1.3));
-    for (const [x, z] of [[-3, -14], [2, -20]]) addTumbleweed(W, x, z, .6);
+    const tw = [[-3, -14], [2, -20]].map(([x, z]) => addTumbleweed(W, x, z, .6));
+    W.extras.push((t) => tw.forEach((m, j) => { m.position.x = -12 + ((t * 2.2 + j * 9) % 24); m.rotation.z = -t * 3 - j; m.rotation.x = t * 0.7; m.position.y = .6 + Math.abs(Math.sin(t * 5 + j)) * .25; }));
+    W.extras.push((t) => { sg.rotation.y = Math.PI / 2 + 0.1 + Math.sin(t * 1.6) * 0.07; });
     // mob
     const mob = [[-3.6, -2.8, 0], [-1.8, -4.5, 1], [2.0, -4.0, 2], [3.6, -2.4, 3], [0.2, -6.5, 4], [-4, -7, 5], [4, -7.5, 6], [-2.4, -9.5, 7], [2.8, -10, 8]];
-    for (const [x, z, k] of mob) await addChar(W, cowboy(k, { armL: [-155, -430], armR: [155, -430], rifle: null, mouth: 'shout', brows: 'angry' }), x, z, { s: 1.0, flip: k % 2 === 1, shadowDx: .5 });
-    await addChar(W, cowboy(2, { hat: '#8a6a3a', mustache: '#c43a1a', shirt: '#7aa0c8', armL: [-170, -440], armR: [170, -440], rifle: null, mouth: 'shout', brows: 'angry', bandana: null }), 0.3, -1.2, { s: 1.12, shadowDx: .5 });
+    for (const [x, z, k] of mob) await addChar(W, cowboy(k, { armL: [-155, -430], armR: [155, -430], rifle: null, mouth: 'shout', brows: 'angry' }), x, z, { s: 1.0, flip: k % 2 === 1, shadowDx: .5, anim: path([{ t: 0, x: x * 1.3, z: z - 9 }, { t: 3 + (k % 3) * 0.4, x, z }], 7, .22, { bob: 8, bobAmp: .06 }) });
+    await addChar(W, cowboy(2, { hat: '#8a6a3a', mustache: '#c43a1a', shirt: '#7aa0c8', armL: [-170, -440], armR: [170, -440], rifle: null, mouth: 'shout', brows: 'angry', bandana: null }), 0.3, -1.2, { s: 1.12, shadowDx: .5, anim: path([{ t: 0, x: 0.3, z: -8 }, { t: 2.6, x: 0.3, z: -1.2 }], 6, .25, { bob: 8, bobAmp: .06 }) });
     // drunk cowboy and Elfego
-    await addChar(W, cowboy(5, { skin: '#e8a080', mouth: 'drunk', brows: 'none', rifle: null, armL: [-90, -150], armR: [-20, -300], bandana: null, hat: '#7a4a2a', tilt: 12, hatTilt: 18 }), 1.05, 6.2, { s: 1.05, flip: true, shadowDx: .5 });
-    await addChar(W, { ...ELFEGO, mouth: 'grit', brows: 'angry', armL: [-120, -170], armR: [225, -330] }, -0.75, 7.6, { s: 1.12, shadowDx: .5 });
+    await addChar(W, cowboy(5, { skin: '#e8a080', mouth: 'drunk', brows: 'none', rifle: null, armL: [-90, -150], armR: [-20, -300], bandana: null, hat: '#7a4a2a', tilt: 12, hatTilt: 18 }), 1.05, 6.2, { s: 1.05, flip: true, shadowDx: .5, anim: path([{ t: 0, x: 1.25, z: 2.6 }, { t: 9, x: 1.05, z: 7.2 }], 4.5, .05, { sway: 3.2, swayAmp: .12 }) });
+    await addChar(W, { ...ELFEGO, mouth: 'grit', brows: 'angry', armL: [-120, -170], armR: [225, -330] }, -0.75, 7.6, { s: 1.12, shadowDx: .5, anim: path([{ t: 0, x: -0.4, z: 2.8 }, { t: 9, x: -0.75, z: 7.6 }], 5, .07) });
     addDust(W, { n: 600, box: [10, 6, 16], center: [0, 3, 0], color: 0xffd890, size: 0.11, opacity: .6 });
     for (const [x, y, z, sz] of [[-3, .8, 2, 6], [4, .8, -3, 7], [0, .6, -8, 9], [-1, .8, 8, 5]]) addSmoke(W, V(x, y, z), sz, .25, 0xf0c890);
+    W.cams = [
+      { p0: [0, 1.9, 13.5], l0: [0, 2.3, -5], f0: 56, p1: [0, 1.9, 10.5], l1: [0, 2.3, -4], f1: 52 },
+      { p0: [3.8, 1.6, 3], l0: [-0.5, 2.1, -7], f0: 55, p1: [1.8, 1.6, 3], l1: [0, 2.1, -7], f1: 55 },
+      { p0: [-2.4, 1.3, 12], l0: [0.2, 1.8, 6], f0: 46, p1: [1.6, 1.4, 11], l1: [0, 1.8, 6.5], f1: 42 },
+      { p0: [-5.5, 4.2, 8], l0: [0, 1.8, -4], f0: 58, p1: [-3, 3, 11], l1: [0, 1.8, -2], f1: 56 },
+    ];
     finish(W);
   },
 
@@ -110,17 +129,21 @@ const scenes = {
     scatter(W, { rocks: 80, cacti: 8, bushes: 30, clear: 12 });
     const hut = makeHut(W, { w: 5.6, h: 3.6, d: 4.6, color: '#c58f60', holes: 90, doorHoles: 26, windowGlow: true, glowI: 5, seed: 6 }); W.scene.add(hut);
     const shooters = [[-3.9, 3.4, 0, false, 1.0], [3.9, 3.0, 4, true, 1.0], [-2.3, 6.2, 1, false, 1.0], [2.5, 6.0, 5, true, 1.0], [-3.6, 8.8, 2, false, 1.05], [3.6, 9.0, 6, true, 1.05], [-1.0, 10.4, 3, false, 1.1], [1.2, 10.8, 7, true, 1.1], [-6.0, 1.5, 8, false, 1.0], [6.0, 1.2, 9, true, 1.0]];
+    let si = 0;
     for (const [x, z, k, flip, s] of shooters) {
-      const m = await addChar(W, cowboy(k, { mouth: 'grit', brows: 'angry' }), x, z, { s, flip, shadowDx: .4 });
-      const tip = charPoint(m, 285, -310);
-      addFlash(W, tip, 1.05 * s, 5);
-      addSmoke(W, tip.clone().add(V(flip ? -.5 : .5, .1, 0)), 1.5, .4, 0xe0d0c0);
-      if (k % 2 === 0) addBullet(W, tip, V(rr(-2.2, 2.2), rr(.8, 3.4), 2.4 + 0.02), 0xffe08a);
+      const m = await addChar(W, cowboy(k, { mouth: 'grit', brows: 'angry' }), x, z, { s, flip, shadowDx: .4, anim: { type: 'idle', sway: 5, swayAmp: .03 } });
+      addShooter(W, { mesh: m, ux: 285, uy: -310, times: fireOf(si), size: 1.05 * s, light: si < 3 ? 1 : 0, dir: flip ? -1 : 1 }); si++;
     }
+    W.extras.push((t) => { hut.position.x = (W.activeFlashes > 0 ? Math.sin(t * 90) * 0.012 : 0); });
     addSplinters(W, V(0, 2.2, 3.2), 70, 3.4);
     for (let i = 0; i < 7; i++) addSmoke(W, V(rr(-6, 6), rr(.4, 3), rr(3, 8)), rr(3, 6), .3, 0xcfb89a);
     addDust(W, { n: 700, box: [10, 6, 8], center: [0, 3, 5], color: 0xffcf8a, size: 0.12, opacity: .7 });
-    // hat tossed + sparks
+    W.cams = [
+      { p0: [0, 2.6, 15.5], l0: [0, 2.8, 0], f0: 76, p1: [0, 2.4, 12.5], l1: [0, 2.8, 0], f1: 70 },
+      { p0: [-2.2, 1.2, 11], l0: [-3.6, 1.7, 3.4], f0: 48, p1: [-1.6, 1.4, 10], l1: [-3.4, 1.8, 3.4], f1: 46 },
+      { p0: [5.5, 2.0, 10], l0: [0.5, 2.0, 3], f0: 55, p1: [3.5, 2.0, 9], l1: [-0.5, 2.0, 3], f1: 52 },
+      { p0: [0, 1.8, 8], l0: [-1.2, 1.5, 2.3], f0: 50, p1: [0.6, 2, 7], l1: [-1.2, 1.8, 2.3], f1: 44 },
+    ];
     finish(W);
   },
 
@@ -160,22 +183,46 @@ const scenes = {
     // Elfego lying inside
     await addChar(W, { ...ELFEGO, mouth: 'smile', brows: 'calm', armL: [-110, -170], armR: [110, -170] }, 2.9, 1.2, { s: 1.0, rotZ: Math.PI / 2 * 0.98, lift: -0.1, shadowW: 1.6, shadowDx: 0 });
     // shooters outside
-    const shooters = [[-2.7, 3.4, 0], [-4.2, 1.4, 1], [-4.6, 5.2, 2], [-1.6, 7.6, 3]];
+    const shooters = [[-2.6, 0.6, 0], [-4.0, 1.3, 1], [-3.2, -0.8, 2], [-5.2, 0.2, 3]];
+    const dots = []; let si = 0;
     for (const [x2, z, k] of shooters) {
-      const m = await addChar(W, cowboy(k, { mouth: 'grit', brows: 'angry', rifle: [45, -215, 285, -330], armL: [140, -270], armR: [95, -235] }), x2, z, { s: 1.0, shadowDx: .4 });
-      const tip = charPoint(m, 285, -330);
-      addFlash(W, tip, 1.1, 5); addSmoke(W, tip.clone().add(V(.5, .1, 0)), 1.5, .4, 0xe0d0c0);
-      // dotted red aim line: passes high above Elfego
-      const end = V(9.5, 5.4 + rr(-.2, .6), z - 1);
-      if (k < 2) for (let t = 0; t <= 1; t += .045) {
-        const p = tip.clone().lerp(end, t); p.y += Math.sin(t * Math.PI) * .6;
-        const d = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4a4a, fog: false })); d.position.copy(p); W.scene.add(d);
+      const m = await addChar(W, cowboy(k, { mouth: 'grit', brows: 'angry', rifle: [45, -215, 285, -330], armL: [140, -270], armR: [95, -235] }), x2, z, { s: 1.0, shadowDx: .4, anim: { type: 'idle', sway: 4, swayAmp: .02 } });
+      const times = fireOf(si);
+      addShooter(W, { mesh: m, ux: 285, uy: -330, times, size: 1.0, light: si < 2 ? 1 : 0, dir: 1 });
+      const tip0 = charPoint(m, 285, -330);
+      times.forEach((tk, j) => {
+        const P = V(-WW / 2 - 0.02, 2.0 + ((si * 5 + j * 3) % 7) * 0.45, Math.max(-1.3, Math.min(1.3, z)));
+        const bullet = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffe08a, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); bullet.visible = false; W.scene.add(bullet);
+        const imp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffb040, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); imp.visible = false; W.scene.add(imp);
+        const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex(), color: 0xd8b890, transparent: true, opacity: 0, depthWrite: false })); puff.visible = false; W.scene.add(puff);
+        W.extras.push((t) => {
+          const u = (t - tk) / 0.38; bullet.visible = u >= 0 && u <= 1;
+          if (bullet.visible) { bullet.position.lerpVectors(tip0, P, u); bullet.scale.set(0.5, 0.5, 1); }
+          const a2 = t - (tk + 0.38); imp.visible = a2 >= 0 && a2 < 0.2; if (imp.visible) { imp.position.copy(P); imp.scale.setScalar(1.3 + a2 * 6); }
+          puff.visible = a2 >= 0 && a2 < 1.5; if (puff.visible) { puff.position.set(P.x - a2 * 0.3, P.y + a2 * 0.5, P.z + 0.3); puff.scale.setScalar(0.6 + a2 * 1.6); puff.material.opacity = 0.45 * (1 - a2 / 1.5); }
+        });
+      });
+      // dotted red aim lines passing high above Elfego (shots that miss)
+      if (k < 2) {
+        const end = V(9.5, 5.4 + rr(-.2, .6), z - 1);
+        for (let tt = 0; tt <= 1; tt += .045) {
+          const p = tip0.clone().lerp(end, tt); p.y += Math.sin(tt * Math.PI) * .6;
+          const d = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4a4a, fog: false })); d.position.copy(p); W.scene.add(d); dots.push(d);
+        }
       }
+      si++;
     }
+    W.extras.push((t) => { dots.forEach((d, i) => { d.visible = ((i + Math.floor(t * 9)) % 3) !== 0; }); gl.scale.setScalar(2.4 + Math.sin(t * 4) * 0.25); });
     // inside: little hut interior hint (back wall) for depth
     const hut = makeHut(W, { w: 6, h: 3.6, d: 4, color: '#a87a54', windowGlow: true, glowI: 4, seed: 8 }); hut.position.set(7.0, 0, -6.5); hut.rotation.y = -0.2; W.scene.add(hut);
     addDust(W, { n: 400, box: [14, 7, 8], center: [0, 3, 3], color: 0xffb860, size: 0.1, opacity: .5 });
     addSmoke(W, V(-WW / 2 - .2, 3.2, 1.8), 2.6, .35, 0xe6c8a0);
+    W.cams = [
+      { p0: [0, 3.6, 13.5], l0: [0.3, 3.1, 0], f0: 62, p1: [0, 3.4, 11.5], l1: [0.2, 3.0, 0], f1: 58 },
+      { p0: [-1.8, 3.4, 6.5], l0: [-0.2, 3.0, 1.6], f0: 42, p1: [-1.3, 3.0, 4.5], l1: [-0.2, 2.6, 1.6], f1: 34 },
+      { p0: [4.2, 1.4, 7.5], l0: [2.9, 0.8, 1.2], f0: 48, p1: [3.4, 1.2, 6], l1: [2.9, 0.8, 1.2], f1: 40 },
+      { p0: [-5.5, 2.0, 9], l0: [-3.4, 1.9, 0.5], f0: 52, p1: [-4, 2.2, 8], l1: [-2, 2.0, 0.5], f1: 48 },
+    ];
     finish(W);
   },
 
@@ -195,17 +242,23 @@ const scenes = {
     const capw = new THREE.Mesh(new THREE.BoxGeometry(9.3, .25, 1.3), new THREE.MeshStandardMaterial({ map: ctex(_pc('#d3a272'), [3, 1]), roughness: 1 })); capw.position.set(0, 1.12, 3.3); capw.castShadow = true; W.scene.add(capw);
     const holeM = new THREE.Mesh(new THREE.CircleGeometry(.22, 20), new THREE.MeshBasicMaterial({ color: 0x120904 })); holeM.position.set(1.1, .55, 3.81); W.scene.add(holeM);
     const barrel = new THREE.Mesh(new THREE.BoxGeometry(.09, .09, .9), new THREE.MeshStandardMaterial({ color: '#555', roughness: .5, metalness: .6 })); barrel.position.set(1.2, .58, 4.25); barrel.rotation.y = -.35; W.scene.add(barrel);
-    addFlash(W, V(1.6, .62, 4.8), 1.2, 6); addSmoke(W, V(1.9, .7, 5.1), 1.8, .5, 0xe6d8c8);
     // Elfego behind wall
-    await addChar(W, { ...ELFEGO, mouth: 'grit', brows: 'angry', armL: [-60, -230], armR: [130, -190], eyeShift: 10 }, 0.1, 2.5, { s: 1.55, shadowDx: .9, shadowDz: .2 });
+    const elf = await addChar(W, { ...ELFEGO, mouth: 'grit', brows: 'angry', armL: [-60, -230], armR: [130, -190], eyeShift: 10, sweat: true }, 0.1, 2.5, { s: 1.55, shadowDx: .9, shadowDz: .2, anim: { type: 'idle', bob: 3, bobAmp: .03 } });
+    addShooter(W, { mesh: elf, tipFn: () => V(1.6, .62, 4.8), times: fireOf(0), size: 1.3, light: 1, dir: 1 });
     // tired cowboys around barrels & wagon in the background
     const bg = [[-5, -3, 0, false], [-3.2, -5.5, 1, false], [4.2, -4, 2, true], [6, -6.5, 3, true], [-7, -7, 4, false], [2, -8, 5, true], [-1.2, -7.4, 6, false], [8, -2.2, 7, true]];
-    for (const [x, z, k, flip] of bg) await addChar(W, cowboy(k, { mouth: 'tired', brows: 'worry', rifle: null, armL: [-110, -160], armR: [110, -160], sweat: k % 2 === 0, tilt: k % 2 ? 6 : -6 }), x, z, { s: 1.0, flip, shadowDx: 1, shadowDz: .3 });
+    for (const [x, z, k, flip] of bg) await addChar(W, cowboy(k, { mouth: 'tired', brows: 'worry', rifle: null, armL: [-110, -160], armR: [110, -160], sweat: k % 2 === 0, tilt: k % 2 ? 6 : -6 }), x, z, { s: 1.0, flip, shadowDx: 1, shadowDz: .3, anim: k === 0 ? path([{ t: 0, x: -5, z: -3 }, { t: 3, x: -4.2, z: 1.6 }, { t: 4.6, x: -4.2, z: 1.6 }, { t: 6.2, x: -6, z: -4 }], 6, .12) : k === 2 ? path([{ t: 1, x: 4.2, z: -4 }, { t: 4.2, x: 3.4, z: 0.6 }, { t: 5.4, x: 3.4, z: 0.6 }, { t: 7, x: 5.4, z: -5 }], 6, .12) : { type: 'idle', bob: 2 + k * 0.3, bobAmp: .03 } });
     W.scene.add(makeBarrel(-5.8, -2.2, 1.2), makeBarrel(-3.9, -3.6, 1), makeBarrel(5.2, -3, 1.1), makeCrate(3.6, -3.4, 1.1, .4), makeWagon(-2, -11, .3), makeCrate(-8, -3, 1.2, .6));
     for (const [x, z] of [[-9, 0], [9, 1]]) addTorch(W, x, z, 3);
     addSplinters(W, V(1.4, 1.5, 3), 24, 1.6);
     for (let i = 0; i < 6; i++) addSmoke(W, V(rr(-7, 7), rr(.4, 2), rr(-6, 4)), rr(3, 6), .22, 0xf0c8a0);
     addDust(W, { n: 600, box: [12, 6, 14], center: [0, 3, 0], color: 0xffc890, size: 0.1, opacity: .65 });
+    W.cams = [
+      { p0: [0, 2.6, 10], l0: [0, 2.2, 0], f0: 60, p1: [0.4, 2.4, 8.2], l1: [0.2, 2.1, 0], f1: 54 },
+      { p0: [0.6, 2.0, 6.6], l0: [0.1, 1.9, 2.5], f0: 42, p1: [0.2, 1.9, 5.4], l1: [0.1, 1.9, 2.5], f1: 34 },
+      { p0: [3.4, 1.0, 7.8], l0: [1.3, 0.6, 4], f0: 42, p1: [2.6, 0.9, 6.6], l1: [1.4, 0.6, 4], f1: 36 },
+      { p0: [-3.2, 1.6, 2.5], l0: [1, 1.6, -8], f0: 52, p1: [-1.5, 1.7, 3], l1: [1.5, 1.6, -8], f1: 50 },
+    ];
     finish(W);
   },
 
@@ -220,12 +273,14 @@ const scenes = {
     scatter(W, { rocks: 80, cacti: 12, bushes: 30, clear: 10 });
     const hut = makeHut(W, { w: 6, h: 3.8, d: 5, color: '#c58f60', holes: 110, doorOpen: true, windowGlow: false, seed: 7 }); W.scene.add(hut);
     // god rays
+    const rays = [];
     for (let i = 0; i < 9; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial('rgba(255,220,150,0.55)', 'rgba(255,220,150,0)'), color: 0xffd090, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: .35, fog: false }));
-      s.position.set(-16 + i * 1.2, 24 - i * 2.4, -280); s.scale.set(26, 160, 1); s.material.rotation = -0.8 + i * 0.16; W.scene.add(s);
+      s.position.set(-16 + i * 1.2, 24 - i * 2.4, -280); s.scale.set(26, 160, 1); s.material.rotation = -0.8 + i * 0.16; W.scene.add(s); rays.push(s);
     }
+    W.extras.push((t) => rays.forEach((s, i) => { s.material.opacity = .3 + .12 * Math.sin(t * 1.5 + i); }));
     // Elfego stepping out, hands up
-    await addChar(W, { ...ELFEGO, mouth: 'smile', brows: 'calm', armL: [-125, -520], armR: [125, -520] }, 0.2, 5.8, { s: 1.5, shadowDx: .9, shadowDz: .1 });
+    await addChar(W, { ...ELFEGO, mouth: 'smile', brows: 'calm', armL: [-125, -520], armR: [125, -520] }, 0.2, 5.8, { s: 1.5, shadowDx: .9, shadowDz: .1, anim: path([{ t: 0, x: -1.3, z: 2.8 }, { t: 3.6, x: 0.2, z: 5.8 }], 6, .1) });
     // dropped rifles pile
     const rm = new THREE.MeshStandardMaterial({ color: '#5a3a1c', roughness: 1 }), rmm = new THREE.MeshStandardMaterial({ color: '#555', metalness: .6, roughness: .5 });
     for (let i = 0; i < 9; i++) {
@@ -235,12 +290,18 @@ const scenes = {
     for (const [x, y, z] of [[-2.5, .3, 8.6], [1.8, .35, 8.8]]) { const hat = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, .22, 14), new THREE.MeshStandardMaterial({ color: '#3a2a22', roughness: 1 })); hat.position.set(x, y, z); hat.castShadow = true; W.scene.add(hat); }
     // defeated cowboys walking away + onlookers
     const crowd = [[-7.5, 1.2, 0, false], [-9.5, 4, 1, false], [7.8, 2, 2, true], [9.6, -1, 3, true], [-6, -5, 4, false], [6.5, -6, 5, true], [-11, -2, 6, false], [11, 4, 7, true]];
-    for (const [x, z, k, flip] of crowd) await addChar(W, cowboy(k, { mouth: 'tired', brows: 'worry', rifle: null, armL: [-110, -160], armR: [110, -160], tilt: k % 2 ? 5 : -5 }), x, z, { s: 1.0, flip, shadowDx: 1, shadowDz: .2 });
+    for (const [x, z, k, flip] of crowd) await addChar(W, cowboy(k, { mouth: 'tired', brows: 'worry', rifle: null, armL: [-110, -160], armR: [110, -160], tilt: k % 2 ? 5 : -5 }), x, z, { s: 1.0, flip, shadowDx: 1, shadowDz: .2, anim: path([{ t: 0, x, z }, { t: 14, x: x * 1.25, z: z - 1.5 }], 4, .05, { sway: 2.5, swayAmp: .03 }) });
     W.scene.add(makeBarrel(-3.6, 4, 1.1), makeBarrel(3.8, 4.2, 1), makeCrate(-4.4, 3.2, 1, .4));
     for (let i = 0; i < 8; i++) addSmoke(W, V(rr(-8, 8), rr(.4, 2.6), rr(-3, 6)), rr(3, 6), .25, 0xffe0b8);
     addDust(W, { n: 700, box: [12, 6, 14], center: [0, 3, 0], color: 0xffe0a0, size: 0.1, opacity: .7 });
+    W.cams = [
+      { p0: [0, 2.8, 11.5], l0: [0, 2.7, 0], f0: 62, p1: [0, 2.6, 9], l1: [0, 2.6, 2], f1: 56 },
+      { p0: [0.4, 0.6, 9.8], l0: [0.2, 1.3, 4.5], f0: 60, p1: [0.6, 0.7, 8.4], l1: [0.2, 1.5, 5], f1: 54 },
+      { p0: [-5.8, 2.4, 10], l0: [0.2, 2.3, 5.8], f0: 46, p1: [5.8, 2.4, 10], l1: [0.2, 2.3, 5.8], f1: 46 },
+      { p0: [0, 1.2, 13], l0: [0, 3.2, 0], f0: 62, p1: [0, 7.0, 15], l1: [0, 3, 0], f1: 62 },
+    ];
     finish(W);
   },
 };
 
-scenes[S]().catch((e) => { console.error(e); document.title = 'ERR ' + e.message; window.__err = String(e && e.stack || e); });
+scenes[S]().then(() => { window.frame = (t, cam) => renderFrame(window.W, t, cam); window.cams = window.W.cams; }).catch((e) => { console.error(e); document.title = 'ERR ' + e.message; window.__err = String(e && e.stack || e); });

@@ -75,25 +75,28 @@ function radial(c0 = 'rgba(255,255,255,1)', c1 = 'rgba(255,255,255,0)') {
   const c = canvas(128, 128), x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
   g.addColorStop(0, c0); g.addColorStop(1, c1); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return ctex(c);
 }
-const glowTex = () => radial();
-function smokeTex() {
+let _glow; const glowTex = () => (_glow = _glow || radial());
+let _smoke; function smokeTex() {
+  if (_smoke) return _smoke;
   const c = canvas(128, 128), x = c.getContext('2d');
   for (let i = 0; i < 18; i++) { const px = rr(30, 98), py = rr(30, 98), r = rr(18, 40); const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
-  return ctex(c);
+  return (_smoke = ctex(c));
 }
-function flashTex() {
+let _flash; function flashTex() {
+  if (_flash) return _flash;
   const c = canvas(256, 256), x = c.getContext('2d');
   let g = x.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, 'rgba(255,255,230,1)'); g.addColorStop(0.25, 'rgba(255,210,80,0.9)'); g.addColorStop(1, 'rgba(255,120,20,0)');
   x.fillStyle = g; x.fillRect(0, 0, 256, 256);
   x.fillStyle = '#fff6b0'; x.strokeStyle = '#ff8a1a'; x.lineWidth = 6; x.beginPath();
   for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10, r = i % 2 ? 40 : 118; x.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); }
   x.closePath(); x.fill(); x.stroke();
-  return ctex(c);
+  return (_flash = ctex(c));
 }
-function holeTex() {
+let _hole; function holeTex() {
+  if (_hole) return _hole;
   const c = canvas(64, 64), x = c.getContext('2d');
   let g = x.createRadialGradient(32, 32, 4, 32, 32, 30); g.addColorStop(0, '#0a0502'); g.addColorStop(0.6, '#1a0d05'); g.addColorStop(0.82, 'rgba(120,70,30,0.8)'); g.addColorStop(1, 'rgba(120,70,30,0)');
-  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return ctex(c);
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (_hole = ctex(c));
 }
 function moonCanvasTex() {
   const c = canvas(256, 256), x = c.getContext('2d');
@@ -194,7 +197,7 @@ export function createWorld(cfg) {
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
     scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 3.2, sizeAttenuation: false, fog: false, map: glowTex(), transparent: true, depthWrite: false })));
   }
-  const W = { renderer, scene, camera, cfg, dir, hAt, tint: new THREE.Color(cfg.charTint ?? 0xffffff), texCache: new Map() };
+  const W = { chars: [], shooters: [], dusts: [], smokes: [], flames: [], extras: [], cams: [], renderer, scene, camera, cfg, dir, hAt, tint: new THREE.Color(cfg.charTint ?? 0xffffff), texCache: new Map() };
   if (cfg.moon) {
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonCanvasTex(), fog: false, depthWrite: false, toneMapped: false }));
     m.position.set(...cfg.moon.pos); m.scale.setScalar(cfg.moon.size); scene.add(m);
@@ -364,16 +367,16 @@ export async function addChar(W, opts, x, z, o = {}) {
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.5 * s * (o.shadowW ?? 1), 0.7 * s), new THREE.MeshBasicMaterial({ map: _blob, transparent: true, depthWrite: false, opacity: o.shadowOpacity ?? 0.6 }));
     sh.rotation.x = -Math.PI / 2; sh.rotation.z = o.shadowRot ?? 0; sh.position.set(x + (o.shadowDx ?? 0.25), y0 + 0.03, z + (o.shadowDz ?? 0.05)); W.scene.add(sh);
   }
-  m.userData = { s, h, w, x, y0, z, flip: !!o.flip };
+  m.userData = { s, h, w, x, y0, z, flip: !!o.flip, bx: x, bz: z, by: m.position.y, ph: rr(0, 6.28), anim: o.anim || { type: 'idle' }, rotZ0: o.rotZ || 0, shadow: o.shadow !== false ? W.scene.children[W.scene.children.length - 1] : null, sdx: o.shadowDx ?? 0.25, sdz: o.shadowDz ?? 0.05, recoil: 0 };
+  W.chars.push(m);
   return m;
 }
 // world position of a point (in character svg units, feet origin) on a placed char
 export function charPoint(m, ux, uy) {
-  const { s, x, y0, z, flip } = m.userData; const u = 2.1 * s / 780;
-  const dx = (flip ? -1 : 1) * ux * u;
-  const cam = m.position.clone(); // facing camera: right vector
+  const { s, flip, h } = m.userData; const u = 2.1 * s / 780;
   const right = new THREE.Vector3(1, 0, 0).applyQuaternion(m.quaternion).setY(0).normalize();
-  return new THREE.Vector3(x, y0 - uy * u, z).add(right.multiplyScalar(dx * (flip ? -1 : 1) * (flip ? -1 : 1)));
+  const feet = m.position.y - h / 2 + FEET_OFFSET * h;
+  return new THREE.Vector3(m.position.x, feet - uy * u, m.position.z).add(right.multiplyScalar((flip ? -1 : 1) * ux * u));
 }
 
 export function addFlash(W, p, size = 1.4, lightI = 8) {
@@ -382,13 +385,14 @@ export function addFlash(W, p, size = 1.4, lightI = 8) {
   if (lightI) { const l = new THREE.PointLight(0xff9a30, lightI, 14, 1.5); l.position.copy(p); W.scene.add(l); }
 }
 export function addSmoke(W, p, size, opacity = 0.35, color = 0xd8c8b0) {
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex(), color, transparent: true, opacity, depthWrite: false })); sp.position.copy(p); sp.scale.setScalar(size); sp.material.rotation = rr(0, 6); W.scene.add(sp); return sp;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex(), color, transparent: true, opacity, depthWrite: false })); sp.position.copy(p); sp.scale.setScalar(size); sp.material.rotation = rr(0, 6); W.scene.add(sp); W.smokes.push({ sp, p: p.clone(), size, op: opacity, ph: rnd() }); return sp;
 }
 export function addDust(W, { n = 300, box = [14, 7, 20], center = [0, 3, 0], color = 0xffe0a0, size = 0.09, opacity = 0.55 } = {}) {
   const arr = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) arr.set([center[0] + rr(-box[0], box[0]), center[1] + rr(-box[1] / 2, box[1] / 2), center[2] + rr(-box[2], box[2])], i * 3);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-  W.scene.add(new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex(), color, size, sizeAttenuation: true, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending })));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex(), color, size, sizeAttenuation: true, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }));
+  W.scene.add(pts); W.dusts.push({ pts, base: arr.slice(), box, center });
 }
 export function addSplinters(W, c, n = 40, r = 3, col = '#d9a572') {
   const m = new THREE.MeshStandardMaterial({ color: col, roughness: 1 });
@@ -405,6 +409,110 @@ export function addBullet(W, a, b, color = 0xffd25a) {
 export { cowboy, ELFEGO, THREE, glowTex, radial, ctex, plasterCanvas as _pc, canvas as _canvas, smokeTex };
 
 export function finish(W) {
+  window.W = W;
   W.renderer.render(W.scene, W.camera);
   window.__done = true;
+}
+
+
+// ------------------------------------------------------------------ animation
+const hh = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+const sstep = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+
+export function addFlame(W, sprites, light, baseI) { W.flames.push({ sprites: sprites.map((s) => ({ s, sx: s.scale.x, sy: s.scale.y })), light, baseI, ph: rnd() * 6 }); }
+
+export function addShooter(W, { mesh, ux = 285, uy = -310, tipFn = null, times = [], size = 1.2, light = 0, dir = 1, smoke = true, intensity = 7 }) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  sp.visible = false; W.scene.add(sp);
+  let pl = null; if (light) { pl = new THREE.PointLight(0xff9a30, 0, 14, 1.5); W.scene.add(pl); }
+  const puffs = smoke ? times.map((tk) => { const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex(), color: 0xe0d0c0, transparent: true, opacity: 0, depthWrite: false })); p.visible = false; W.scene.add(p); return { tk, p, pos: null, rot: rr(0, 6) }; }) : [];
+  W.shooters.push({ mesh, ux, uy, tipFn, times, size, sp, pl, puffs, dir, intensity });
+}
+
+export function animateWorld(W, t) {
+  const cam = W.camera;
+  // characters
+  for (const m of W.chars) {
+    const u = m.userData, a = u.anim, s = u.s;
+    let x = u.bx, z = u.bz, dy = 0, rz = u.rotZ0, sy = 1;
+    if (a.type === 'idle') { const w = Math.sin(t * 2.6 + u.ph); dy = w * 0.018 * s; rz += Math.sin(t * 1.9 + u.ph) * 0.02; sy = 1 + w * 0.012; }
+    else if (a.type === 'hop') { const f = a.f || 6, k = Math.abs(Math.sin(t * f + u.ph)); dy = k * (a.amp ?? 0.2) * s; rz += Math.sin(t * f + u.ph) * 0.07; }
+    else if (a.type === 'wobble') { rz += Math.sin(t * 3.2 + u.ph) * 0.13; x += Math.sin(t * 1.6 + u.ph) * 0.1; dy = Math.abs(Math.sin(t * 3.2 + u.ph)) * 0.04 * s; }
+    else if (a.type === 'path') {
+      const ks = a.keys; let i = 0; while (i < ks.length - 1 && t > ks[i + 1].t) i++;
+      const k0 = ks[i], k1 = ks[Math.min(i + 1, ks.length - 1)];
+      const p = k1.t === k0.t ? 1 : sstep((t - k0.t) / (k1.t - k0.t));
+      x = k0.x + (k1.x - k0.x) * p; z = k0.z + (k1.z - k0.z) * p;
+      const moving = t > ks[0].t && t < ks[ks.length - 1].t && (k0.x !== k1.x || k0.z !== k1.z) && p > 0 && p < 1;
+      const f = a.f || 7;
+      if (moving) { dy = Math.abs(Math.sin(t * f + u.ph)) * (a.amp ?? 0.12) * s; rz += Math.sin(t * f + u.ph) * 0.06; }
+      else { dy = Math.sin(t * 2.6 + u.ph) * 0.018 * s; rz += Math.sin(t * 1.9 + u.ph) * 0.02; }
+    }
+    if (a.bob) dy += Math.sin(t * a.bob + u.ph) * (a.bobAmp ?? 0.1) * s;
+    if (a.sway) rz += Math.sin(t * a.sway + u.ph) * (a.swayAmp ?? 0.08);
+    const rc = u.recoil || 0; rz += -rc * 0.05 * (u.flip ? -1 : 1); dy += rc * 0.04;
+    m.position.set(x, u.by + dy, z);
+    m.lookAt(cam.position.x, m.position.y, cam.position.z);
+    m.scale.set(u.flip ? -1 : 1, sy, 1); m.rotateZ(rz);
+    if (u.shadow) u.shadow.position.set(x + u.sdx, 0.03, z + u.sdz);
+  }
+  // shooters / muzzle flashes
+  W.activeFlashes = 0;
+  for (const sh of W.shooters) {
+    const tip = sh.tipFn ? sh.tipFn() : charPoint(sh.mesh, sh.ux, sh.uy);
+    let idx = -1, last = -1;
+    sh.times.forEach((tk, i) => { if (t >= tk && t < tk + 0.14) idx = i; if (t >= tk) last = i; });
+    if (sh.mesh) sh.mesh.userData.recoil = last >= 0 ? Math.exp(-(t - sh.times[last]) * 16) : 0;
+    if (idx >= 0) {
+      W.activeFlashes++;
+      sh.sp.visible = true; sh.sp.position.copy(tip); sh.sp.scale.setScalar(sh.size * (0.8 + 0.5 * hh(Math.floor(t * 24) + idx * 7)));
+      sh.sp.material.rotation = hh(Math.floor(t * 24) * 3 + idx) * 6;
+      if (sh.pl) { sh.pl.intensity = sh.intensity; sh.pl.position.copy(tip); }
+    } else { sh.sp.visible = false; if (sh.pl) sh.pl.intensity = 0; }
+    sh.puffs.forEach((pf) => {
+      const age = t - pf.tk;
+      if (age < 0 || age > 1.9) { pf.p.visible = false; return; }
+      if (!pf.pos) pf.pos = tip.clone();
+      pf.p.visible = true; pf.p.position.set(pf.pos.x + sh.dir * age * 0.5, pf.pos.y + age * 0.55, pf.pos.z);
+      pf.p.scale.setScalar(0.5 + age * 1.5); pf.p.material.opacity = 0.5 * (1 - age / 1.9); pf.p.material.rotation = pf.rot + age * 0.3;
+    });
+  }
+  // dust
+  for (const d of W.dusts) {
+    const pa = d.pts.geometry.attributes.position, n = pa.count, bx = d.box[0] * 2;
+    for (let i = 0; i < n; i++) {
+      const b0 = d.base[i * 3] - d.center[0] + d.box[0];
+      const xx = ((b0 + t * 0.55) % bx + bx) % bx - d.box[0] + d.center[0];
+      pa.setXYZ(i, xx, d.base[i * 3 + 1] + Math.sin(t * 0.9 + i * 1.7) * 0.25, d.base[i * 3 + 2] + Math.cos(t * 0.6 + i) * 0.18);
+    }
+    pa.needsUpdate = true;
+  }
+  // ambient smoke
+  for (const sm of W.smokes) {
+    const age = ((t * 0.09 + sm.ph) % 1);
+    sm.sp.position.set(sm.p.x + age * 0.8, sm.p.y + age * 1.2, sm.p.z); sm.sp.scale.setScalar(sm.size * (1 + age * 0.5));
+    sm.sp.material.opacity = sm.op * Math.sin(age * Math.PI); sm.sp.material.rotation += 0.002;
+  }
+  // flames
+  for (const f of W.flames) {
+    const k = 1 + 0.12 * Math.sin(t * 23 + f.ph) + 0.08 * Math.sin(t * 37 + f.ph * 2) + 0.05 * hh(Math.floor(t * 24) + f.ph);
+    f.sprites.forEach((o) => o.s.scale.set(o.sx * (0.92 + 0.1 * k), o.sy * k, 1));
+    if (f.light) f.light.intensity = f.baseI * (0.85 + 0.3 * hh(Math.floor(t * 20) + f.ph * 3));
+  }
+  for (const fn of W.extras) fn(t);
+}
+
+export function renderFrame(W, t, cam) {
+  const c = W.camera;
+  const [p0, l0, f0, p1, l1, f1, u] = [cam.p0, cam.l0, cam.f0, cam.p1, cam.l1, cam.f1, cam.u];
+  const lerp = (a, b) => a + (b - a) * u;
+  let px = lerp(p0[0], p1[0]), py = lerp(p0[1], p1[1]), pz = lerp(p0[2], p1[2]);
+  const shake = Math.min(1, (W.activeFlashes || 0) / 3) * (cam.shake ?? 1) * 0.035 + (cam.hand ?? 0.006);
+  px += (hh(Math.floor(t * 24) * 1.3) - 0.5) * shake * 2; py += (hh(Math.floor(t * 24) * 2.7) - 0.5) * shake * 2;
+  c.position.set(px, py, pz);
+  c.fov = lerp(f0, f1); c.updateProjectionMatrix();
+  c.lookAt(lerp(l0[0], l1[0]), lerp(l0[1], l1[1]), lerp(l0[2], l1[2]));
+  animateWorld(W, t);   // chars face camera, animations at time t
+  W.renderer.render(W.scene, c);
+  return W.renderer.domElement.toDataURL('image/jpeg', 0.93);
 }
