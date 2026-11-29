@@ -1,0 +1,104 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
+Style: W,Inter,100,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,10,4,5,40,40,0,1
+
+[Events]
+Format: Layer,Start,End,Style,Name,Effect,Text
+Dialogue: 0,0:00:00.08,0:00:00.46,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BORN INTO
+Dialogue: 0,0:00:00.46,0:00:01.50,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}SLAVERY.{\c&HFFFFFF&}
+Dialogue: 0,0:00:01.50,0:00:01.80,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HE BECAME
+Dialogue: 0,0:00:01.80,0:00:02.14,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE MOST
+Dialogue: 0,0:00:02.14,0:00:03.12,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}FAMOUS {\c&H00E5FF&}LAWMAN{\c&HFFFFFF&}
+Dialogue: 0,0:00:03.12,0:00:03.40,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IN THE
+Dialogue: 0,0:00:03.40,0:00:04.60,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WILD WEST.
+Dialogue: 0,0:00:04.60,0:00:04.76,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND THE
+Dialogue: 0,0:00:04.76,0:00:05.38,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HARDEST ARREST
+Dialogue: 0,0:00:05.38,0:00:05.76,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OF HIS
+Dialogue: 0,0:00:05.76,0:00:06.20,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}LIFE WAS
+Dialogue: 0,0:00:06.20,0:00:06.56,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HIS OWN
+Dialogue: 0,0:00:06.56,0:00:07.17,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}SON.{\c&HFFFFFF&}
+Dialogue: 0,0:00:07.17,0:00:07.55,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BASS REEVES
+Dialogue: 0,0:00:07.55,0:00:08.33,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WAS BORN
+Dialogue: 0,0:00:08.33,0:00:09.19,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}ENSLAVED{\c&HFFFFFF&} IN
+Dialogue: 0,0:00:09.19,0:00:09.93,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ARKANSAS IN
+Dialogue: 0,0:00:09.93,0:00:11.43,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}1838.{\c&HFFFFFF&}
+Dialogue: 0,0:00:11.43,0:00:11.87,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ACCOUNTS SAY
+Dialogue: 0,0:00:11.87,0:00:12.21,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HE FLED
+Dialogue: 0,0:00:12.21,0:00:12.63,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}TO INDIAN
+Dialogue: 0,0:00:12.63,0:00:13.05,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}TERRITORY,
+Dialogue: 0,0:00:13.05,0:00:14.01,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND LIVED
+Dialogue: 0,0:00:14.01,0:00:14.33,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AS A
+Dialogue: 0,0:00:14.33,0:00:15.16,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}FREE{\c&HFFFFFF&} MAN.
+Dialogue: 0,0:00:15.16,0:00:16.54,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IN {\c&H00E5FF&}1875,{\c&HFFFFFF&}
+Dialogue: 0,0:00:16.54,0:00:16.94,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE FAMOUS
+Dialogue: 0,0:00:16.94,0:00:17.64,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}JUDGE ISAAC
+Dialogue: 0,0:00:17.64,0:00:18.30,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}PARKER MADE
+Dialogue: 0,0:00:18.30,0:00:18.46,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HIM A
+Dialogue: 0,0:00:18.46,0:00:19.18,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}DEPUTY U.S.
+Dialogue: 0,0:00:19.18,0:00:20.68,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}MARSHAL.{\c&HFFFFFF&}
+Dialogue: 0,0:00:20.70,0:00:20.96,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}FOR MORE
+Dialogue: 0,0:00:20.96,0:00:21.44,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THAN THIRTY
+Dialogue: 0,0:00:21.44,0:00:22.02,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}YEARS,
+Dialogue: 0,0:00:22.02,0:00:22.56,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}REEVES RODE
+Dialogue: 0,0:00:22.56,0:00:23.12,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}INTO OUTLAW
+Dialogue: 0,0:00:23.12,0:00:24.06,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}COUNTRY.
+Dialogue: 0,0:00:24.06,0:00:24.32,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HE BECAME
+Dialogue: 0,0:00:24.32,0:00:25.46,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}A {\c&H00E5FF&}LEGEND.{\c&HFFFFFF&}
+Dialogue: 0,0:00:25.46,0:00:25.72,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BY SOME
+Dialogue: 0,0:00:25.72,0:00:26.26,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}COUNTS,
+Dialogue: 0,0:00:26.26,0:00:26.52,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HE ARRESTED
+Dialogue: 0,0:00:26.52,0:00:27.36,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OVER {\c&H00E5FF&}THREE{\c&HFFFFFF&}
+Dialogue: 0,0:00:27.36,0:00:27.76,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}THOUSAND{\c&HFFFFFF&}
+Dialogue: 0,0:00:27.76,0:00:28.56,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OUTLAWS.
+Dialogue: 0,0:00:28.56,0:00:28.92,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HE SAID
+Dialogue: 0,0:00:28.92,0:00:29.30,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HE KILLED
+Dialogue: 0,0:00:29.30,0:00:30.06,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}FOURTEEN{\c&HFFFFFF&} MEN
+Dialogue: 0,0:00:30.06,0:00:30.26,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IN
+Dialogue: 0,0:00:30.26,0:00:31.48,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SELF-DEFENSE.
+Dialogue: 0,0:00:31.48,0:00:32.12,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}REPORTS SAY
+Dialogue: 0,0:00:32.12,0:00:32.68,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BULLETS CUT
+Dialogue: 0,0:00:32.68,0:00:33.12,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THROUGH HIS
+Dialogue: 0,0:00:33.12,0:00:33.48,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HAT,
+Dialogue: 0,0:00:33.48,0:00:33.86,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HIS BELT,
+Dialogue: 0,0:00:33.86,0:00:34.20,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND HIS
+Dialogue: 0,0:00:34.20,0:00:35.10,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}REINS.
+Dialogue: 0,0:00:35.10,0:00:35.30,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}YET HE
+Dialogue: 0,0:00:35.30,0:00:35.64,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WAS {\c&H00E5FF&}NEVER{\c&HFFFFFF&}
+Dialogue: 0,0:00:35.64,0:00:36.35,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}WOUNDED.{\c&HFFFFFF&}
+Dialogue: 0,0:00:36.35,0:00:36.50,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THEN,
+Dialogue: 0,0:00:36.47,0:00:37.55,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IN {\c&H00E5FF&}1902,{\c&HFFFFFF&}
+Dialogue: 0,0:00:37.55,0:00:37.85,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}A {\c&H00E5FF&}WARRANT{\c&HFFFFFF&}
+Dialogue: 0,0:00:37.85,0:00:38.31,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}CAME IN
+Dialogue: 0,0:00:38.31,0:00:39.35,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}FOR {\c&H00E5FF&}MURDER.{\c&HFFFFFF&}
+Dialogue: 0,0:00:39.35,0:00:39.65,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE SUSPECT
+Dialogue: 0,0:00:39.65,0:00:40.47,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WAS REEVES'S
+Dialogue: 0,0:00:40.47,0:00:40.93,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OWN {\c&H00E5FF&}SON,{\c&HFFFFFF&}
+Dialogue: 0,0:00:40.93,0:00:42.01,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BENNIE.
+Dialogue: 0,0:00:42.01,0:00:42.31,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}REEVES TOOK
+Dialogue: 0,0:00:42.31,0:00:42.71,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE {\c&H00E5FF&}WARRANT{\c&HFFFFFF&}
+Dialogue: 0,0:00:42.71,0:00:43.65,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HIMSELF.
+Dialogue: 0,0:00:43.65,0:00:43.87,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HE BROUGHT
+Dialogue: 0,0:00:43.87,0:00:44.27,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HIS {\c&H00E5FF&}SON{\c&HFFFFFF&}
+Dialogue: 0,0:00:44.27,0:00:44.55,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IN.
+Dialogue: 0,0:00:44.55,0:00:45.35,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BENNIE WAS
+Dialogue: 0,0:00:45.35,0:00:45.73,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}CONVICTED,
+Dialogue: 0,0:00:45.73,0:00:46.21,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND SERVED
+Dialogue: 0,0:00:46.21,0:00:46.83,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ABOUT ELEVEN
+Dialogue: 0,0:00:46.83,0:00:47.97,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}YEARS.
+Dialogue: 0,0:00:47.97,0:00:48.41,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}REEVES RETIRED
+Dialogue: 0,0:00:48.41,0:00:49.23,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IN {\c&H00E5FF&}1907,{\c&HFFFFFF&}
+Dialogue: 0,0:00:49.23,0:00:50.03,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND DIED
+Dialogue: 0,0:00:50.03,0:00:50.87,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IN {\c&H00E5FF&}1910.{\c&HFFFFFF&}
+Dialogue: 0,0:00:50.87,0:00:52.03,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BASS REEVES
+Dialogue: 0,0:00:52.03,0:00:52.55,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}PUT THE
+Dialogue: 0,0:00:52.55,0:00:53.43,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}LAW{\c&HFFFFFF&} FIRST,
+Dialogue: 0,0:00:53.43,0:00:53.83,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}EVEN WHEN
+Dialogue: 0,0:00:53.83,0:00:54.01,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IT WAS
+Dialogue: 0,0:00:54.01,0:00:54.37,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HIS OWN
+Dialogue: 0,0:00:54.37,0:00:54.99,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}BLOOD.{\c&HFFFFFF&}
