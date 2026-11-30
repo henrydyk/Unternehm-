@@ -1,0 +1,96 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
+Style: W,Inter,100,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,10,4,5,40,40,0,1
+Style: H,Inter,118,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,12,4,5,40,40,0,1
+
+[Events]
+Format: Layer,Start,End,Style,Name,Effect,Text
+Dialogue: 0,0:00:00.08,0:00:00.26,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE MOST
+Dialogue: 0,0:00:00.26,0:00:00.66,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}FAMOUS
+Dialogue: 0,0:00:00.66,0:00:01.32,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}GUNFIGHT IN
+Dialogue: 0,0:00:01.32,0:00:01.62,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE WILD
+Dialogue: 0,0:00:01.62,0:00:02.24,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WEST LASTED
+Dialogue: 0,0:00:02.24,0:00:02.96,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ABOUT {\c&H00E5FF&}THIRTY{\c&HFFFFFF&}
+Dialogue: 0,0:00:02.96,0:00:03.88,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}SECONDS.{\c&HFFFFFF&}
+Dialogue: 0,0:00:03.88,0:00:04.03,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND IT
+Dialogue: 0,0:00:04.02,0:00:04.32,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}DIDN'T EVEN
+Dialogue: 0,0:00:04.32,0:00:04.76,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}HAPPEN AT
+Dialogue: 0,0:00:04.76,0:00:06.16,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE O.K.
+Dialogue: 0,0:00:06.16,0:00:07.64,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}CORRAL.{\c&HFFFFFF&}
+Dialogue: 0,0:00:07.64,0:00:08.32,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}TOMBSTONE,
+Dialogue: 0,0:00:08.32,0:00:09.40,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ARIZONA.
+Dialogue: 0,0:00:09.40,0:00:09.55,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OCTOBER
+Dialogue: 0,0:00:09.54,0:00:10.52,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}TWENTY-SIXTH,
+Dialogue: 0,0:00:10.52,0:00:11.92,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}1881.{\c&HFFFFFF&}
+Dialogue: 0,0:00:11.92,0:00:12.22,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE EARP
+Dialogue: 0,0:00:12.22,0:00:12.74,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BROTHERS AND
+Dialogue: 0,0:00:12.74,0:00:13.34,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}DOC HOLLIDAY
+Dialogue: 0,0:00:13.34,0:00:14.04,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WALK DOWN
+Dialogue: 0,0:00:14.04,0:00:14.68,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}FREMONT STREET
+Dialogue: 0,0:00:14.68,0:00:15.12,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}TO DISARM
+Dialogue: 0,0:00:15.12,0:00:15.66,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}A GANG
+Dialogue: 0,0:00:15.66,0:00:16.14,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}CALLED THE
+Dialogue: 0,0:00:16.14,0:00:17.01,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}COWBOYS.
+Dialogue: 0,0:00:17.01,0:00:17.27,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THEY MEET
+Dialogue: 0,0:00:17.27,0:00:17.55,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IN A
+Dialogue: 0,0:00:17.55,0:00:18.19,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}NARROW LOT
+Dialogue: 0,0:00:18.19,0:00:18.67,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BESIDE A
+Dialogue: 0,0:00:18.67,0:00:18.83,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}PHOTOGRAPHY
+Dialogue: 0,0:00:18.83,0:00:19.93,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}STUDIO,
+Dialogue: 0,0:00:19.93,0:00:20.41,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SIX DOORS
+Dialogue: 0,0:00:20.41,0:00:20.85,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}FROM THE
+Dialogue: 0,0:00:20.85,0:00:21.97,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}CORRAL.{\c&HFFFFFF&}
+Dialogue: 0,0:00:21.97,0:00:22.12,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ACCOUNTS
+Dialogue: 0,0:00:21.97,0:00:22.77,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}DISAGREE ON
+Dialogue: 0,0:00:22.77,0:00:23.17,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WHO FIRED
+Dialogue: 0,0:00:23.17,0:00:24.05,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}FIRST.
+Dialogue: 0,0:00:24.05,0:00:24.53,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ABOUT {\c&H00E5FF&}THIRTY{\c&HFFFFFF&}
+Dialogue: 0,0:00:24.53,0:00:25.17,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SHOTS RING
+Dialogue: 0,0:00:25.17,0:00:25.53,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OUT IN
+Dialogue: 0,0:00:25.53,0:00:25.99,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ABOUT {\c&H00E5FF&}THIRTY{\c&HFFFFFF&}
+Dialogue: 0,0:00:25.99,0:00:27.09,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}SECONDS.{\c&HFFFFFF&}
+Dialogue: 0,0:00:27.09,0:00:27.24,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WHEN THE
+Dialogue: 0,0:00:27.21,0:00:28.17,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}SMOKE CLEARS,
+Dialogue: 0,0:00:28.17,0:00:28.87,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}THREE{\c&HFFFFFF&} COWBOYS
+Dialogue: 0,0:00:28.87,0:00:29.85,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ARE {\c&H00E5FF&}DEAD:{\c&HFFFFFF&}
+Dialogue: 0,0:00:29.85,0:00:30.21,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BILLY CLANTON,
+Dialogue: 0,0:00:30.21,0:00:30.65,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND BROTHERS
+Dialogue: 0,0:00:30.65,0:00:31.27,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}TOM AND
+Dialogue: 0,0:00:31.27,0:00:32.37,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}FRANK MCLAURY.
+Dialogue: 0,0:00:32.37,0:00:33.07,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}THREE{\c&HFFFFFF&} LAWMEN
+Dialogue: 0,0:00:33.07,0:00:33.91,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ARE {\c&H00E5FF&}WOUNDED.{\c&HFFFFFF&}
+Dialogue: 0,0:00:33.91,0:00:34.17,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}A JUDGE
+Dialogue: 0,0:00:34.17,0:00:34.75,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}CLEARED THE
+Dialogue: 0,0:00:34.75,0:00:35.57,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}LAWMEN.
+Dialogue: 0,0:00:35.57,0:00:35.72,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BUT THE
+Dialogue: 0,0:00:35.71,0:00:36.41,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}COWBOYS WANTED
+Dialogue: 0,0:00:36.41,0:00:37.55,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}REVENGE.{\c&HFFFFFF&}
+Dialogue: 0,0:00:37.55,0:00:37.75,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IN MARCH
+Dialogue: 0,0:00:37.75,0:00:39.13,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}1882,
+Dialogue: 0,0:00:39.13,0:00:39.69,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}MORGAN EARP
+Dialogue: 0,0:00:39.69,0:00:40.01,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WAS {\c&H00E5FF&}SHOT{\c&HFFFFFF&}
+Dialogue: 0,0:00:40.01,0:00:40.63,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}DEAD{\c&HFFFFFF&} THROUGH
+Dialogue: 0,0:00:40.63,0:00:41.03,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}A SALOON
+Dialogue: 0,0:00:41.03,0:00:41.70,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}DOOR.
+Dialogue: 0,0:00:41.70,0:00:42.26,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}WYATT EARP
+Dialogue: 0,0:00:42.26,0:00:42.62,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THEN LED
+Dialogue: 0,0:00:42.62,0:00:43.00,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}A {\c&H00E5FF&}REVENGE{\c&HFFFFFF&}
+Dialogue: 0,0:00:43.00,0:00:43.64,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}RIDE ACROSS
+Dialogue: 0,0:00:43.64,0:00:44.16,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}ARIZONA.
+Dialogue: 0,0:00:44.16,0:00:45.48,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}THIRTY{\c&HFFFFFF&} {\c&H00E5FF&}SECONDS{\c&HFFFFFF&}
+Dialogue: 0,0:00:45.48,0:00:45.84,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}OF GUNFIRE
+Dialogue: 0,0:00:45.84,0:00:46.64,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}BECAME A
+Dialogue: 0,0:00:46.64,0:00:47.48,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}{\c&H00E5FF&}LEGEND.{\c&HFFFFFF&}
+Dialogue: 0,0:00:47.48,0:00:47.66,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}AND THE
+Dialogue: 0,0:00:47.66,0:00:48.18,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}NAME STUCK,
+Dialogue: 0,0:00:48.18,0:00:49.00,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}EVEN THOUGH
+Dialogue: 0,0:00:49.00,0:00:49.28,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}IT WAS
+Dialogue: 0,0:00:49.28,0:00:49.76,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}NEVER AT
+Dialogue: 0,0:00:49.76,0:00:50.56,W,,,{\pos(540,1400)\fscx55\fscy55\t(0,90,\fscx115\fscy115)\t(90,170,\fscx100\fscy100)}THE {\c&H00E5FF&}CORRAL.{\c&HFFFFFF&}
+Dialogue: 1,0:00:00.00,0:00:02.40,H,,,{\pos(540,560)\fscx55\fscy55\t(0,120,\fscx112\fscy112)\t(120,220,\fscx100\fscy100)\fad(0,300)}NOT AT THE\N{\c&H00E5FF&}O.K. CORRAL?
