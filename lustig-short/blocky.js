@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from './node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from './node_modules/three/examples/jsm/environments/RoomEnvironment.js';
 
 // ===================================================== blocky-world helpers (own assets, "toy block" look)
 export const rr = (a, b) => a + Math.random() * (b - a);
@@ -6,14 +8,14 @@ let _seed = 4242; export const rnd = () => (_seed = (_seed * 16807) % 2147483647
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const tex = (c, rep) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; };
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.55, metalness: o.metal ?? 0, ...(o.map ? { map: o.map } : {}) });
-export const box = (w, h, d, color, o = {}) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, o)); m.castShadow = m.receiveShadow = true; return m; };
+export const box = (w, h, d, color, o = {}) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(0.2, Math.min(w, h, d) * 0.28)), mat(color, o)); m.castShadow = m.receiveShadow = true; return m; };
 export const cyl = (rt, rb, h, color, seg = 20, o = {}) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(color, o)); m.castShadow = m.receiveShadow = true; return m; };
 
 export function createStage(w = 1080, h = 1920, opt = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setSize(w, h); renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setSize(w, h); renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
   document.getElementById('c').appendChild(renderer.domElement);
-  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(opt.fog ?? 0xcfe8ff, 80, 420);
+  const scene = new THREE.Scene(); { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.22; } scene.fog = new THREE.Fog(opt.fog ?? 0xcfe8ff, 80, 420);
   const camera = new THREE.PerspectiveCamera(55, w / h, 0.2, 1500); scene.add(camera);
   scene.add(new THREE.HemisphereLight(opt.hemiSky ?? 0xdff0ff, opt.hemiGround ?? 0x9acb6a, opt.hemiI ?? 1.05));
   const sun = new THREE.DirectionalLight(opt.sunColor ?? 0xfff3d6, opt.sunI ?? 2.4); sun.position.set(40, 70, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -56,12 +58,22 @@ export function makeFence(W, x, z, n = 8, ry = 0) { const g = new THREE.Group();
 
 // ===================================================== blocky avatar (own design, toy-block proportions)
 function faceTex(kind = 'smile') {
-  const c = cv(128, 128), x = c.getContext('2d'); x.fillStyle = 'rgba(0,0,0,0)'; x.clearRect(0, 0, 128, 128); x.fillStyle = '#111';
-  if (kind === 'angry') { x.save(); x.translate(40, 52); x.rotate(0.35); x.fillRect(-16, -4, 30, 7); x.restore(); x.save(); x.translate(88, 52); x.rotate(-0.35); x.fillRect(-14, -4, 30, 7); x.restore(); }
-  x.beginPath(); x.ellipse(42, 62, 7, 11, 0, 0, 6.3); x.fill(); x.beginPath(); x.ellipse(86, 62, 7, 11, 0, 0, 6.3); x.fill();
-  x.strokeStyle = '#111'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath();
-  if (kind === 'smile') { x.arc(64, 78, 28, 0.25, Math.PI - 0.25); } else if (kind === 'open') { x.fillStyle = '#5a1414'; x.ellipse(64, 92, 16, 14, 0, 0, 6.3); x.fill(); } else if (kind === 'angry') { x.moveTo(40, 100); x.lineTo(88, 100); } else { x.moveTo(40, 96); x.lineTo(88, 96); }
-  x.stroke(); return tex(c);
+  const c = cv(256, 256), x = c.getContext('2d'); x.clearRect(0, 0, 256, 256); x.lineCap = 'round'; x.lineJoin = 'round';
+  const eye = (cx, cy, rx, ry) => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.3); x.fill(); x.strokeStyle = '#222'; x.lineWidth = 6; x.stroke(); x.fillStyle = '#1a1a1a'; x.beginPath(); x.ellipse(cx + 2, cy + 3, rx * 0.55, ry * 0.7, 0, 0, 6.3); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + rx * 0.25, cy - ry * 0.15, rx * 0.2, 0, 6.3); x.fill(); };
+  const big = kind === 'open' || kind === 'scared';
+  eye(84, 112, big ? 24 : 21, big ? 30 : 26); eye(172, 112, big ? 24 : 21, big ? 30 : 26);
+  x.strokeStyle = '#3a2412'; x.lineWidth = 11;
+  if (kind === 'angry') { x.beginPath(); x.moveTo(52, 62); x.lineTo(108, 84); x.moveTo(204, 62); x.lineTo(148, 84); x.stroke(); }
+  else if (kind === 'scared' || kind === 'sad') { x.beginPath(); x.moveTo(56, 80); x.lineTo(108, 62); x.moveTo(200, 80); x.lineTo(148, 62); x.stroke(); }
+  else { x.beginPath(); x.moveTo(58, 72); x.quadraticCurveTo(84, 56, 110, 70); x.moveTo(198, 72); x.quadraticCurveTo(172, 56, 146, 70); x.stroke(); }
+  x.fillStyle = 'rgba(255,90,90,0.35)'; x.beginPath(); x.ellipse(52, 158, 18, 11, 0, 0, 6.3); x.fill(); x.beginPath(); x.ellipse(204, 158, 18, 11, 0, 0, 6.3); x.fill();
+  x.strokeStyle = '#1a1a1a'; x.lineWidth = 9; x.fillStyle = '#7a1c1c';
+  if (kind === 'smile') { x.beginPath(); x.moveTo(84, 176); x.quadraticCurveTo(128, 218, 172, 176); x.stroke(); }
+  else if (kind === 'open') { x.beginPath(); x.ellipse(128, 196, 26, 30, 0, 0, 6.3); x.fill(); x.stroke(); x.fillStyle = '#e8606a'; x.beginPath(); x.ellipse(128, 210, 14, 10, 0, 0, 6.3); x.fill(); }
+  else if (kind === 'scared') { x.beginPath(); x.moveTo(90, 206); x.bezierCurveTo(100, 180, 156, 180, 166, 206); x.stroke(); }
+  else if (kind === 'angry') { x.beginPath(); x.moveTo(88, 204); x.quadraticCurveTo(128, 180, 168, 204); x.stroke(); }
+  else { x.beginPath(); x.moveTo(90, 200); x.quadraticCurveTo(128, 182, 166, 200); x.stroke(); }
+  return tex(c);
 }
 function emblemTex(kind, color) { const c = cv(128, 128), x = c.getContext('2d'); x.clearRect(0, 0, 128, 128); if (kind === 'star') { x.fillStyle = color; x.strokeStyle = '#7a5a10'; x.lineWidth = 5; x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 22 : 50; x.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } x.closePath(); x.fill(); x.stroke(); } return tex(c); }
 
@@ -74,7 +86,7 @@ export function makeBlocky(W, o = {}) {
   const belt = box(2.08, 0.35, 1.08, '#3a2a1a'); belt.position.y = 2.15; body.add(belt); const buckle = box(0.45, 0.3, 0.12, '#e8c04a'); buckle.position.set(0, 2.15, 0.58); body.add(buckle);
   const headG = new THREE.Group(); headG.position.y = 4.55; body.add(headG);
   const head = cyl(0.62, 0.66, 1.2, skin, 24); head.position.y = 0.2; headG.add(head);
-  const fc = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: faceTex(face), transparent: true })); fc.position.set(0, 0.2, 0.67); headG.add(fc);
+  const fc = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: faceTex(face), transparent: true })); fc.position.set(0, 0.2, 0.67); headG.add(fc);
   if (bandana) { const b = box(1.3, 0.62, 1.34, bandana); b.position.set(0, -0.12, 0); headG.add(b); }
   if (mustache) { const m = box(0.62, 0.12, 0.1, mustache); m.position.set(0, 0.02, 0.7); headG.add(m); }
   if (hat) { const brim = cyl(1.55, 1.55, 0.14, hatColor, 28); brim.position.y = 0.88; const crown = cyl(0.78, 0.86, 0.9, hatColor, 24); crown.position.y = 1.35; const band = cyl(0.88, 0.88, 0.16, '#2a1a0a', 24); band.position.y = 1.0; headG.add(brim, crown, band); }
@@ -108,7 +120,7 @@ export { THREE };
 // ===================================================== v2 additions: accessories, horse, coach, boards, effects
 export function nameTag(W, rig, top, bottom, o = {}) {
   const c = cv(512, 300), x = c.getContext('2d'); x.fillStyle = o.bg ?? '#d8282b'; x.beginPath(); x.roundRect ? x.roundRect(6, 6, 500, 288, 28) : x.rect(6, 6, 500, 288); x.fill(); x.fillStyle = '#fff'; x.fillRect(22, 90, 468, 188);
-  x.fillStyle = '#fff'; x.font = 'bold 60px Arial Black, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(top, 256, 50);
+  x.fillStyle = '#fff'; { let f2 = 56; x.font = `bold ${f2}px Arial Black, sans-serif`; while (x.measureText(top).width > 470 && f2 > 20) { f2 -= 3; x.font = `bold ${f2}px Arial Black, sans-serif`; } } x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(top, 256, 50);
   x.fillStyle = '#111'; let fs = 90; x.font = `bold ${fs}px Arial Black, sans-serif`; while (x.measureText(bottom).width > 440 && fs > 24) { fs -= 4; x.font = `bold ${fs}px Arial Black, sans-serif`; } x.fillText(bottom, 256, 186);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.64), new THREE.MeshBasicMaterial({ map: tex(c), transparent: true })); m.position.set(o.x ?? -0.45, o.y ?? 3.5, 0.57); rig.body.add(m); return m;
 }

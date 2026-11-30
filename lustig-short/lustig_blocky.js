@@ -30,7 +30,7 @@ const eiffel = (x, z, s = 1) => { const g = new THREE.Group(); const iron = '#7a
   g.position.set(x, 0, z); g.scale.setScalar(s); W.scene.add(g); return g; };
 const street = (ox, len = 120) => { addRoad(W, ox, -20, 22, len, '#bfb8a8'); for (const sx of [-1, 1]) { const w = box(8, 0.5, len, '#e8e0d0'); w.position.set(ox + sx * 15, 0.25, -20); W.scene.add(w); } };
 const lamp = (x, z) => { const p = box(0.5, 7, 0.5, '#222'); p.position.set(x, 3.5, z); const b = box(1.3, 1.3, 1.3, '#ffe9a0', { emissive: '#ffe9a0' }); b.position.set(x, 7.4, z); W.scene.add(p, b); };
-const sp = []; for (let i = 0; i < 60; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: i % 3 ? 0xfff1a0 : 0xffffff, fog: false })); m.userData = { x: rs(-1.1, 1.1), y: rs(-1.4, 1.4), z: rs(-3, -12), v: rs(0.2, 0.7), ph: rs(0, 6) }; W.camera.add(m); sp.push(m); }
+const sp = []; for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: i % 3 ? 0xfff1a0 : 0xffffff, fog: false })); m.userData = { x: rs(-1.1, 1.1), y: rs(-1.4, 1.4), z: rs(-3, -12), v: rs(0.2, 0.7), ph: rs(0, 6) }; W.camera.add(m); sp.push(m); }
 
 // ===================================================== E (0): hook set - Eiffel + Lustig + Poisson
 { const ox = 0; street(ox); eiffel(ox, -48, 1); lamp(ox - 11, 6); lamp(ox + 11, -10);
