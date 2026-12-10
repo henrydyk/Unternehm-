@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { Activity } from '@/data/types';
 import { t } from '@/i18n';
-import { formatDuration, formatKm, formatPace } from '@/lib/format';
+import { formatDuration, formatKm, formatPace, formatSpeedKmh } from '@/lib/format';
 import { colors, radius, spacing, sportColors, type } from '@/theme';
 
 import { BigNumber } from './BigNumber';
@@ -18,11 +18,13 @@ interface Stat {
 export function statsFor(activity: Activity): Stat[] {
   const duration: Stat = { value: formatDuration(activity.durationS), label: t.post.duration };
   if (activity.sport === 'run' || activity.sport === 'ride') {
-    return [
-      { value: formatKm(activity.distanceM ?? 0), unit: t.units.km, label: t.post.distance },
-      duration,
-      { value: formatPace(activity.avgPaceSPerKm), unit: t.units.perKm, label: t.post.pace },
-    ];
+    const distanceM = activity.distanceM ?? 0;
+    // Runners think in min/km, cyclists in km/h.
+    const speed: Stat =
+      activity.sport === 'run'
+        ? { value: formatPace(activity.avgPaceSPerKm), unit: t.units.perKm, label: t.post.pace }
+        : { value: formatSpeedKmh(distanceM, activity.durationS), unit: t.units.kmh, label: t.post.pace };
+    return [{ value: formatKm(distanceM), unit: t.units.km, label: t.post.distance }, duration, speed];
   }
   if (activity.sport === 'gym' && activity.avgHeartRateBpm) {
     return [duration, { value: String(activity.avgHeartRateBpm), unit: 'bpm', label: t.post.avgHeartRate }];
