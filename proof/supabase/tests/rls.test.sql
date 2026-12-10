@@ -1,0 +1,162 @@
+-- RLS tests. Run with: npm run test:db
+-- Users: lena, jonas (friend), sophie (pending request only), can (friend of sophie).
+\set ON_ERROR_STOP on
+
+-- ---------------------------------------------------------------- fixtures (as superuser)
+insert into auth.users (id) values
+  ('00000000-0000-4000-8000-000000000001'), -- lena
+  ('00000000-0000-4000-8000-000000000002'), -- jonas
+  ('00000000-0000-4000-8000-000000000004'), -- can
+  ('00000000-0000-4000-8000-000000000005'); -- sophie
+
+insert into public.profiles (id, username, birthdate, favorite_sports) values
+  ('00000000-0000-4000-8000-000000000001', 'lena.laeuft', '2003-04-12', '{run}'),
+  ('00000000-0000-4000-8000-000000000002', 'jonas_rad', '2001-09-03', '{ride}'),
+  ('00000000-0000-4000-8000-000000000004', 'can.kickt', '2007-06-30', '{team}'),
+  ('00000000-0000-4000-8000-000000000005', 'sophie.moves', '2001-12-24', '{run,gym}');
+
+insert into public.friendships (requester_id, addressee_id, status) values
+  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'accepted'),
+  ('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000001', 'accepted'),
+  ('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000004', 'accepted'),
+  ('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000001', 'pending');
+
+insert into public.activities (id, user_id, sport, source, started_at, ended_at, duration_s, distance_m, status, verified_at) values
+  ('00000000-0000-4000-8001-000000000001', '00000000-0000-4000-8000-000000000001', 'run', 'gps', now() - interval '2 hours', now() - interval '80 minutes', 2400, 8000, 'verified', now() - interval '79 minutes'),
+  ('00000000-0000-4000-8001-000000000002', '00000000-0000-4000-8000-000000000002', 'ride', 'gps', now() - interval '3 hours', now() - interval '2 hours', 3600, 30000, 'verified', now() - interval '119 minutes'),
+  ('00000000-0000-4000-8001-000000000004', '00000000-0000-4000-8000-000000000004', 'team', 'checkin', now() - interval '5 hours', now() - interval '4 hours', 3600, null, 'verified', now() - interval '239 minutes'),
+  ('00000000-0000-4000-8001-000000000005', '00000000-0000-4000-8000-000000000005', 'run', 'gps', now() - interval '5 hours', now() - interval '4 hours', 3600, 9000, 'verified', now() - interval '239 minutes'),
+  -- fresh, verified, not yet posted (Lena)
+  ('00000000-0000-4000-8001-000000000011', '00000000-0000-4000-8000-000000000001', 'run', 'gps', now() - interval '40 minutes', now() - interval '10 minutes', 1800, 5000, 'verified', now() - interval '9 minutes'),
+  -- rejected (Lena)
+  ('00000000-0000-4000-8001-000000000012', '00000000-0000-4000-8000-000000000001', 'run', 'gps', now() - interval '40 minutes', now() - interval '10 minutes', 1800, 5000, 'rejected', null);
+
+insert into public.tracks_raw (activity_id, points) values
+  ('00000000-0000-4000-8001-000000000001', '[{"lat":52.47,"lng":13.40,"ts":1,"accuracy":5,"speed":3,"mocked":false}]');
+insert into public.tracks_public (activity_id, polyline) values
+  ('00000000-0000-4000-8001-000000000001', '[{"lat":52.47,"lng":13.40}]');
+
+insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path) values
+  ('00000000-0000-4000-8002-000000000001', '00000000-0000-4000-8001-000000000001', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001/p1/back.jpg', '00000000-0000-4000-8000-000000000001/p1/front.jpg'),
+  ('00000000-0000-4000-8002-000000000002', '00000000-0000-4000-8001-000000000002', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002/p2/back.jpg', '00000000-0000-4000-8000-000000000002/p2/front.jpg'),
+  ('00000000-0000-4000-8002-000000000004', '00000000-0000-4000-8001-000000000004', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000004/p4/back.jpg', '00000000-0000-4000-8000-000000000004/p4/front.jpg'),
+  ('00000000-0000-4000-8002-000000000005', '00000000-0000-4000-8001-000000000005', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000005/p5/back.jpg', '00000000-0000-4000-8000-000000000005/p5/front.jpg');
+
+-- Sophie (friend of Can, not of Lena) comments and reacts on Can's post.
+insert into public.comments (post_id, user_id, text) values
+  ('00000000-0000-4000-8002-000000000004', '00000000-0000-4000-8000-000000000005', 'stark'),
+  ('00000000-0000-4000-8002-000000000004', '00000000-0000-4000-8000-000000000001', 'wer hat gewonnen?');
+insert into public.reactions (post_id, user_id, emoji) values
+  ('00000000-0000-4000-8002-000000000004', '00000000-0000-4000-8000-000000000005', '👏'),
+  ('00000000-0000-4000-8002-000000000004', '00000000-0000-4000-8000-000000000001', '🔥');
+
+insert into storage.objects (bucket_id, name) values
+  ('proofs', '00000000-0000-4000-8000-000000000002/p2/back.jpg'),
+  ('proofs', '00000000-0000-4000-8000-000000000005/p5/back.jpg');
+
+-- Small assertion helper.
+create function pg_temp.check(ok boolean, msg text) returns void language plpgsql as $$
+begin
+  if ok is distinct from true then raise exception 'FAILED: %', msg; end if;
+  raise notice 'ok - %', msg;
+end $$;
+grant execute on function pg_temp.check(boolean, text) to authenticated, anon;
+
+-- ---------------------------------------------------------------- as Lena
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
+
+select pg_temp.check((select count(*) from public.posts) = 3, 'Lena sees her own + 2 friends'' posts');
+select pg_temp.check(not exists (select 1 from public.posts where user_id = '00000000-0000-4000-8000-000000000005'), 'Lena does not see Sophie (pending request only)');
+select pg_temp.check((select count(*) from public.profiles) = 3, 'Lena sees exactly 3 profiles (self + 2 friends)');
+select pg_temp.check((select count(*) from public.comments) = 1, 'Lena sees her own comment but not Sophie''s on Can''s post');
+select pg_temp.check((select count(*) from public.reactions) = 1, 'Lena sees only reactions of people she may see');
+select pg_temp.check((select count(*) from public.tracks_raw) = 1, 'Lena reads her own raw GPS');
+select pg_temp.check((select count(*) from storage.objects) = 1, 'Lena may open Jonas'' photo but not Sophie''s');
+select pg_temp.check((select count(*) from public.friend_requests()) = 1, 'Lena sees one incoming friend request');
+select pg_temp.check((select direction from public.friend_requests()) = 'incoming', 'request direction is incoming');
+select pg_temp.check((select count(*) from public.find_user_by_username('  SOPHIE.moves ')) = 1, 'exact username search finds Sophie');
+
+do $$ begin
+  perform birthdate from public.profiles limit 1;
+  raise exception 'FAILED: birthdate must not be readable';
+exception when insufficient_privilege then raise notice 'ok - birthdate is not readable via the API';
+end $$;
+
+do $$ begin
+  update public.profiles set streak_current = 999 where id = auth.uid();
+  raise exception 'FAILED: streak must not be writable';
+exception when insufficient_privilege then raise notice 'ok - streak counters are server-managed';
+end $$;
+
+do $$ begin
+  insert into public.activities (user_id, sport, source, started_at, ended_at, duration_s, status, verified_at)
+  values (auth.uid(), 'run', 'gps', now(), now(), 1, 'verified', now());
+  raise exception 'FAILED: clients must not create activities';
+exception when insufficient_privilege then raise notice 'ok - clients cannot fake activities';
+end $$;
+
+do $$ begin
+  insert into public.posts (activity_id, user_id, photo_back_path, photo_front_path)
+  values ('00000000-0000-4000-8001-000000000012', auth.uid(), auth.uid() || '/x/back.jpg', auth.uid() || '/x/front.jpg');
+  raise exception 'FAILED: post on rejected activity';
+exception when insufficient_privilege then raise notice 'ok - no post for a rejected activity';
+end $$;
+
+do $$ begin
+  insert into public.posts (activity_id, user_id, photo_back_path, photo_front_path)
+  values ('00000000-0000-4000-8001-000000000002', auth.uid(), auth.uid() || '/x/back.jpg', auth.uid() || '/x/front.jpg');
+  raise exception 'FAILED: post on someone else''s activity';
+exception when insufficient_privilege then raise notice 'ok - no post for someone else''s activity';
+end $$;
+
+-- Valid post: own, verified 9 minutes ago, photos in own folder -> streak updates.
+insert into public.posts (activity_id, user_id, photo_back_path, photo_front_path)
+values ('00000000-0000-4000-8001-000000000011', auth.uid(), auth.uid() || '/p11/back.jpg', auth.uid() || '/p11/front.jpg');
+select pg_temp.check((select streak_current from public.profiles where id = auth.uid()) = 1, 'posting starts the streak');
+
+do $$ begin
+  insert into public.posts (activity_id, user_id, photo_back_path, photo_front_path)
+  values ('00000000-0000-4000-8001-000000000011', auth.uid(), auth.uid() || '/p12/back.jpg', auth.uid() || '/p12/front.jpg');
+  raise exception 'FAILED: second post for the same activity';
+exception when unique_violation then raise notice 'ok - exactly one post per activity';
+end $$;
+
+-- Block Jonas: friendship ends, content disappears both ways.
+insert into public.blocks (blocker_id, blocked_id) values (auth.uid(), '00000000-0000-4000-8000-000000000002');
+select pg_temp.check(not exists (select 1 from public.posts where user_id = '00000000-0000-4000-8000-000000000002'), 'after blocking, Jonas'' posts are gone for Lena');
+select pg_temp.check(exists (select 1 from public.profiles where id = '00000000-0000-4000-8000-000000000002'), 'Lena still sees Jonas in her block list');
+
+-- ---------------------------------------------------------------- as Jonas
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+select pg_temp.check(not exists (select 1 from public.posts where user_id = '00000000-0000-4000-8000-000000000001'), 'blocked Jonas no longer sees Lena');
+select pg_temp.check((select count(*) from public.tracks_raw) = 0, 'Jonas never sees Lena''s raw GPS');
+select pg_temp.check((select count(*) from public.find_user_by_username('lena.laeuft')) = 0, 'search hides users who blocked you');
+
+do $$ begin
+  insert into public.friendships (requester_id, addressee_id) values (auth.uid(), '00000000-0000-4000-8000-000000000001');
+  raise exception 'FAILED: friend request despite block';
+exception when insufficient_privilege then raise notice 'ok - no friend request while blocked';
+end $$;
+
+-- ---------------------------------------------------------------- under 18 and anon
+reset role;
+insert into auth.users (id) values ('00000000-0000-4000-8000-000000000099');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000099', false);
+do $$ begin
+  insert into public.profiles (id, username, birthdate) values (auth.uid(), 'kid', (now() - interval '17 years')::date);
+  raise exception 'FAILED: under-18 profile created';
+exception when check_violation then raise notice 'ok - under-18 sign-up is refused by the database';
+end $$;
+
+reset role;
+set role anon;
+do $$ begin
+  perform 1 from public.posts limit 1;
+  raise exception 'FAILED: anon can read posts';
+exception when insufficient_privilege then raise notice 'ok - anonymous users read nothing';
+end $$;
+reset role;
+
+do $$ begin raise notice 'ALL RLS TESTS PASSED'; end $$;
