@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/*
+ * Markenfarbe des jeweiligen Betriebs. Wird pro Seite über markenStil() gesetzt;
+ * die Schriftfarbe auf Markenflächen wird automatisch kontraststark gewählt.
+ */
+:root {
+  --marke: #1d4ed8;
+  --marke-text: #ffffff;
+  --marke-akzent: #1d4ed8;
+}
+
+@theme inline {
+  --color-marke: var(--marke);
+  --color-marke-text: var(--marke-text);
+  --color-marke-akzent: var(--marke-akzent);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--marke-akzent);
+    outline-offset: 2px;
+  }
+}
+
+/* Bewegungen reduzieren, wenn im System so eingestellt */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Abstand für fest unten angeheftete Leisten auf Geräten mit Home-Indikator */
+.pb-sicher {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
