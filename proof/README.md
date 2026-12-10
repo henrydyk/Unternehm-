@@ -1,12 +1,12 @@
 # Proof
 
 Social-App für Sport: Posten geht nur nach einer echten, nachgewiesenen Aktivität.
-Aktueller Stand: **Prototyp (Schritt 0)**. Alle Daten bleiben auf deinem Handy, es gibt noch keinen Server.
+Aktueller Stand: **Prototyp (Schritt 1)**. Alle Daten bleiben auf deinem Handy, es gibt noch keinen Server.
 
 | Schritt | Inhalt | Status |
 | --- | --- | --- |
 | 0 | Setup, Onboarding (18+), Tabs, Testnutzer, Feed (nur lesen), Profil, Einstellungen | ✅ fertig |
-| 1 | Aktivität tracken + verifizieren (GPS, Gym simuliert, Sportplatz-Check-in) | offen |
+| 1 | Aktivität tracken + verifizieren (GPS, Gym simuliert, Sportplatz-Check-in) | ✅ fertig |
 | 2 | Proof-Post: Doppelfoto, Stats-Karte, gekürzte Route | offen |
 | 3 | Feed: Reaktionen, Kommentare, Melden, Blockieren | offen |
 | 4 | Freunde, Streaks, Challenges | offen |
@@ -18,9 +18,10 @@ Aktueller Stand: **Prototyp (Schritt 0)**. Alle Daten bleiben auf deinem Handy, 
 Es gibt eine klickbare Vorschau im Browser (für dich privat):
 https://claude.ai/artifact/VWcYC2UFHQkNP3tspo6WkD
 
-Das ist die Web-Version derselben App. Kamera, GPS und Health gehen dort nicht, und
-die Daten können beim Neuladen zurückgesetzt werden. Für den echten Test (ab Schritt 1)
-brauchst du Expo Go auf dem Handy, siehe unten.
+Das ist die Web-Version derselben App. Kamera und Health gehen dort nicht, GPS meist auch
+nicht, und die Daten können beim Neuladen zurückgesetzt werden. Die Prüfung kannst du
+trotzdem ausprobieren: Start → „Dev: Testroute abspielen“. Für den echten Test brauchst
+du Expo Go auf dem Handy, siehe unten.
 
 ## Voraussetzungen
 
@@ -67,6 +68,34 @@ von Leuten, mit denen du nicht befreundet bist, siehst du nicht.
 
 **Testdaten neu laden:** Profil → Zahnrad → „Dev: Testdaten neu laden“. Die Beispiel-Posts
 werden dann wieder auf „gerade eben“ gesetzt (Streaks reißen sonst nach zwei Tagen).
+
+## Aktivität testen (Schritt 1)
+
+**Am Schreibtisch:** Tab „Start“ → unten „Dev: Testroute abspielen“. Dort spielst du
+aufgezeichnete Aktivitäten ein, die genauso geprüft werden wie echte:
+
+| Testfall | Erwartet |
+| --- | --- |
+| Lauf 6 km, Tour 12 km, 85 Min. auf dem Platz, Gym „Besteht“ | ✓ Verifiziert |
+| Autofahrt, Stop-and-go | ✕ sieht nach Auto aus |
+| GPS-Sprung | ✕ zu viel unplausible Strecke |
+| Fake-GPS | ✕ Fake-GPS erkannt |
+| Zu kurz | ✕ unter 2 km und unter 15 Min. |
+| Check-in außerhalb, Zu früh gegangen | ✕ nicht auf dem Platz |
+| Gym: Von Hand, Puls niedrig, Kein Puls, Zu kurz, Zu alt | ✕ mit dem passenden Grund |
+
+**Draußen:** Start → Laufen oder Radfahren → warten, bis oben „GPS gut“ steht → Start.
+Zum Beenden den roten Button **gedrückt halten**. Die App muss dabei offen bleiben
+(Expo Go zeichnet im Hintergrund nicht auf). Laufen zählt ab 2 km **oder** 15 Minuten in
+Bewegung, Rad ab 5 km.
+
+**Sportplatz:** Start → Fußball / Teamsport. Die App sucht Sportplätze aus OpenStreetMap
+im Umkreis von 500 m. Einchecken geht nur auf dem Platz. Danach fragt die App alle 3 Minuten
+den Standort ab; nach mindestens 45 Minuten und mit 80 % der Abfragen auf dem Platz ist der
+Check-in verifiziert.
+
+**Gym:** Die Workouts sind im Prototyp simuliert (echte Health-Daten brauchen einen
+Development Build, Schritt 6). Unter „Dev: Testfall“ wählst du, welches Workout erscheint.
 
 ## Umgebungsvariablen
 

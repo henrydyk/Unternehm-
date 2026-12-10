@@ -166,7 +166,7 @@ Arbeite strikt in dieser Reihenfolge. Nach jedem Schritt stoppst du und gibst Ti
 Starte den nächsten Schritt erst nach seinem OK.
 
 - **Schritt 0 – Setup** ✅: Expo-Projekt (SDK 58, blank-typescript), Expo Router in `src/app`, dunkles Theme, Tabs, `DataStore`-Interface plus lokale Implementierung, Seed mit 5 Testnutzern (unterschiedliche Sportarten, Freundschaften untereinander, je 2–3 Beispiel-Posts mit Platzhalterbildern und Streaks), Onboarding mit 18+-Prüfung.
-- **Schritt 1 – Aktivität tracken und verifizieren**: Komplettes `verification/`-Modul mit Unit-Tests (Vitest). Tests mindestens für: gültiger Lauf, Autofahrt, GPS-Sprung, Mock-Location, zu kurz, 300-m-Kürzung, Health von Hand eingetragen, Check-in außerhalb des Platzes. Dazu Live-Tracking-Screen, Overpass-Abfrage für Sportplätze, simulierter Health-Provider und der Ergebnis-Screen. Auf dem Ergebnis-Screen gibt es zusätzlich einen Dev-Button „Testroute abspielen“, der eine aufgezeichnete Route einspielt, damit Tim die Prüfung am Schreibtisch testen kann.
+- **Schritt 1 – Aktivität tracken und verifizieren** ✅: Komplettes `verification/`-Modul mit Unit-Tests (Vitest). Tests mindestens für: gültiger Lauf, Autofahrt, GPS-Sprung, Mock-Location, zu kurz, 300-m-Kürzung, Health von Hand eingetragen, Check-in außerhalb des Platzes. Dazu Live-Tracking-Screen, Overpass-Abfrage für Sportplätze, simulierter Health-Provider und der Ergebnis-Screen. Auf dem Ergebnis-Screen gibt es zusätzlich einen Dev-Button „Testroute abspielen“, der eine aufgezeichnete Route einspielt, damit Tim die Prüfung am Schreibtisch testen kann.
 - **Schritt 2 – Proof-Post**: Kamera-Flow, Stats-Karte, Proof-Badge, gekürzte Route auf der Karte, Speichern im DataStore.
 - **Schritt 3 – Feed**: Feed nur von Freunden, Reaktionen, Kommentare, Melden und Blockieren überall.
 - **Schritt 4 – Freunde, Streaks, Challenges**: Freundschaftsanfragen, Streak-Berechnung (hart, Europe/Berlin), Wochen-Challenges mit Rangliste.
@@ -198,3 +198,12 @@ Halte `README.md` (in diesem Ordner) laufend aktuell, auf Deutsch: Voraussetzung
 - RLS-Tests: `npm run test:db` (startet ein Wegwerf-Postgres mit Supabase-Stubs).
 - Browser-Vorschau für Tim (ohne Installation): `npm run preview:web` baut einen Web-Export mit relativen Pfaden. Dafür sind Async Routes im Web aus (`asyncRoutes.web: false`, ein einziges Bundle). Web ist keine Zielplattform, nur Vorschau.
 - `EXPO_PUBLIC_PREVIEW=1` zeigt die Dev-Schalter auch im Vorschau-Build (`src/lib/devTools.ts`). Speicher fällt auf In-Memory zurück, wenn `localStorage` gesperrt ist (`src/data/safeStorage.ts`).
+- Ablehnungsgründe sind Codes mit Zahlen (`RejectReason` in `verification/reasons.ts`, in der DB `reject_reasons jsonb`). Den deutschen Text baut `src/lib/reasons.ts` aus `de.ts`. So bleibt `verification/` sprachfrei und läuft unverändert in Deno.
+- GPS-Prüfung: Punkte werden auf Segmente von mindestens 5 s ausgedünnt (sonst macht GPS-Rauschen aus Stehen ein hohes Tempo). Beide Enden eines Sprungs (> 200 m in < 5 s) bleiben dabei erhalten.
+- „15 min“ beim Laufen heißt 15 min **in Bewegung** (≥ 3 km/h), damit Herumstehen mit laufender App nicht zählt.
+- Stop-and-go (nicht im Briefing beziffert): mindestens 3-mal aus < 5 km/h innerhalb von 15 s auf ≥ 25 km/h (Laufen) bzw. ≥ 45 km/h (Rad).
+- Check-in: Fixes mit `accuracy` > 50 m zählen nie als „auf dem Platz“. Abfragen, die weniger als 0,8 × 3 min auseinanderliegen, zählen einmal; fehlende Abfragen zählen gegen den Anteil. Die erste Abfrage muss auf dem Platz sein.
+- Android stempelt Fixes mit der GPS-Uhr. Damit eine von Hand verstellte Handyuhr nicht jeden Punkt aus dem Zeitfenster wirft, rechnen Live- und Check-in-Screen Start und Ende auf die Fix-Uhr um (`src/lib/fixClock.ts`). Verbindlich prüft ab Schritt 5 der Server mit eigener Zeit.
+- Im Browser liefert expo-location gecachte Positionen (`maximumAge: Infinity`). `getCurrentFix()` wartet dort auf einen frischen Fix (nur Web, auf dem Handy ist der Fix schon frisch).
+- Overpass war aus der Entwicklungsumgebung nicht erreichbar. Der Parser ist gegen das dokumentierte JSON-Format (`out tags geom`) mit Testdaten geprüft, der echte Abruf erst auf Tims Handy.
+- Lokale GPS-Rohdaten (`tracksRaw`) werden beim Laden und bei jeder neuen Aktivität nach 7 Tagen gelöscht.
