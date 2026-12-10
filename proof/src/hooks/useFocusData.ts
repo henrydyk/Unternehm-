@@ -7,6 +7,8 @@ interface FocusData<T> {
   loading: boolean;
   refreshing: boolean;
   refresh: () => Promise<void>;
+  /** Changes the loaded data in place (e.g. after a reaction), without a reload. */
+  update: (change: (current: T | undefined) => T | undefined) => void;
 }
 
 /**
@@ -47,5 +49,5 @@ export function useFocusData<T>(load: () => Promise<T>): FocusData<T> {
     setRefreshing(false);
   }, [run]);
 
-  return { data, error, loading, refreshing, refresh };
+  return { data, error, loading, refreshing, refresh, update: setData };
 }
