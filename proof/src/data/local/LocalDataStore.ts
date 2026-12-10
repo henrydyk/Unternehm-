@@ -1,0 +1,323 @@
+import { validateUsername, normalizeUsername } from '@/lib/username';
+import { newId } from '@/lib/id';
+import { checkBirthdate } from '@/verification/age';
+import { berlinDate } from '@/verification/time';
+
+import { DataStoreError, type DataStore, type NewProfileInput } from '../DataStore';
+import { createSeed, emptyDatabase, SEED_USER_IDS } from '../seed';
+import {
+  SPORTS,
+  type Database,
+  type FeedItem,
+  type Post,
+  type Profile,
+  type PublicProfile,
+} from '../types';
+import { canSeeContentOf } from '../visibility';
+
+/** Subset of AsyncStorage, so tests can pass an in-memory map. */
+export interface KeyValueStorage {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+}
+
+export interface LocalDataStoreOptions {
+  clock?: () => Date;
+  /** Called with photo paths of deleted posts so files can be removed. */
+  deletePhotoFiles?: (paths: string[]) => Promise<void>;
+}
+
+const DB_KEY = 'proof:db:v1';
+const SESSION_KEY = 'proof:session:v1';
+
+const SEED_IDS = new Set<string>(Object.values(SEED_USER_IDS));
+
+function toPublic(profile: Profile): PublicProfile {
+  const { birthdate: _birthdate, ...rest } = profile;
+  return rest;
+}
+
+/**
+ * Prototype backend: everything lives in AsyncStorage on the phone.
+ * Reads apply the same friend/block rules as the Supabase RLS policies.
+ */
+export class LocalDataStore implements DataStore {
+  readonly backend = 'local' as const;
+
+  private db: Database = emptyDatabase();
+  private sessionUserId: string | null = null;
+  private readonly listeners = new Set<(userId: string | null) => void>();
+  private initPromise: Promise<void> | null = null;
+  private readonly clock: () => Date;
+
+  constructor(
+    private readonly storage: KeyValueStorage,
+    private readonly options: LocalDataStoreOptions = {},
+  ) {
+    this.clock = options.clock ?? (() => new Date());
+  }
+
+  // --- Session ---------------------------------------------------------
+
+  init(): Promise<void> {
+    this.initPromise ??= this.load();
+    return this.initPromise;
+  }
+
+  private async load(): Promise<void> {
+    const raw = await this.storage.getItem(DB_KEY);
+    let loaded: Database | null = null;
+    if (raw) {
+      try {
+        loaded = { ...emptyDatabase(), ...(JSON.parse(raw) as Partial<Database>) };
+      } catch {
+        loaded = null;
+      }
+    }
+    if (loaded) {
+      this.db = loaded;
+    } else {
+      this.db = createSeed(this.clock());
+      await this.persist();
+    }
+    const session = await this.storage.getItem(SESSION_KEY);
+    this.sessionUserId = session && this.findProfile(session) ? session : null;
+  }
+
+  getSessionUserId(): string | null {
+    return this.sessionUserId;
+  }
+
+  onSessionChange(listener: (userId: string | null) => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  async signOut(): Promise<void> {
+    await this.setSession(null);
+  }
+
+  // --- Prototype -------------------------------------------------------
+
+  async listTestUsers(): Promise<PublicProfile[]> {
+    return this.db.profiles.filter((p) => SEED_IDS.has(p.id)).map(toPublic);
+  }
+
+  async signInAsTestUser(userId: string): Promise<void> {
+    if (!SEED_IDS.has(userId) || !this.findProfile(userId)) {
+      throw new DataStoreError('notFound');
+    }
+    await this.setSession(userId);
+  }
+
+  async resetPrototypeData(): Promise<void> {
+    await this.deletePhotos(this.db.posts);
+    this.db = createSeed(this.clock());
+    await this.persist();
+    await this.setSession(null);
+  }
+
+  // --- Profiles --------------------------------------------------------
+
+  async isUsernameAvailable(username: string): Promise<boolean> {
+    const name = normalizeUsername(username);
+    if (validateUsername(name)) return false;
+    return !this.db.profiles.some((p) => p.username === name);
+  }
+
+  async createProfile(input: NewProfileInput): Promise<Profile> {
+    const username = normalizeUsername(input.username);
+    if (validateUsername(username)) throw new DataStoreError('usernameInvalid');
+    if (!(await this.isUsernameAvailable(username))) throw new DataStoreError('usernameTaken');
+
+    const now = this.clock();
+    const age = checkBirthdate(input.birthdate, berlinDate(now));
+    if (!age.ok) {
+      throw new DataStoreError(age.reason === 'tooYoung' ? 'tooYoung' : 'birthdateInvalid');
+    }
+
+    const favoriteSports = SPORTS.filter((s) => input.favoriteSports.includes(s));
+    const profile: Profile = {
+      id: newId(),
+      username,
+      birthdate: input.birthdate,
+      favoriteSports,
+      streakCurrent: 0,
+      streakBest: 0,
+      lastProofDate: null,
+      createdAt: now.toISOString(),
+    };
+    this.db.profiles.push(profile);
+    await this.persist();
+    await this.setSession(profile.id);
+    return profile;
+  }
+
+  async getMyProfile(): Promise<Profile | null> {
+    return this.sessionUserId ? (this.findProfile(this.sessionUserId) ?? null) : null;
+  }
+
+  async getProfile(userId: string): Promise<PublicProfile | null> {
+    const viewer = this.requireUser();
+    const profile = this.findProfile(userId);
+    if (!profile || !canSeeContentOf(this.db, viewer, userId)) return null;
+    return toPublic(profile);
+  }
+
+  // --- Feed ------------------------------------------------------------
+
+  async getFeed(): Promise<FeedItem[]> {
+    const viewer = this.requireUser();
+    return this.db.posts
+      .filter((post) => canSeeContentOf(this.db, viewer, post.userId))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((post) => this.toFeedItem(viewer, post))
+      .filter((item): item is FeedItem => item !== null);
+  }
+
+  async getPostsOfUser(userId: string): Promise<FeedItem[]> {
+    const viewer = this.requireUser();
+    if (!canSeeContentOf(this.db, viewer, userId)) return [];
+    return this.db.posts
+      .filter((post) => post.userId === userId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((post) => this.toFeedItem(viewer, post))
+      .filter((item): item is FeedItem => item !== null);
+  }
+
+  private toFeedItem(viewer: string, post: Post): FeedItem | null {
+    const author = this.findProfile(post.userId);
+    const activity = this.db.activities.find((a) => a.id === post.activityId);
+    if (!author || !activity) return null;
+
+    const counts = new Map<string, { count: number; mine: boolean }>();
+    for (const r of this.db.reactions) {
+      if (r.postId !== post.id || !canSeeContentOf(this.db, viewer, r.userId)) continue;
+      const entry = counts.get(r.emoji) ?? { count: 0, mine: false };
+      entry.count += 1;
+      entry.mine ||= r.userId === viewer;
+      counts.set(r.emoji, entry);
+    }
+
+    const commentCount = this.db.comments.filter(
+      (c) => c.postId === post.id && canSeeContentOf(this.db, viewer, c.userId),
+    ).length;
+
+    const track = this.db.tracksPublic.find((tp) => tp.activityId === activity.id);
+
+    return {
+      post,
+      author: toPublic(author),
+      activity,
+      route: track?.polyline ?? null,
+      reactions: [...counts.entries()]
+        .map(([emoji, v]) => ({ emoji, ...v }))
+        .sort((a, b) => b.count - a.count),
+      commentCount,
+    };
+  }
+
+  // --- Safety ----------------------------------------------------------
+
+  async blockUser(userId: string): Promise<void> {
+    const me = this.requireUser();
+    if (userId === me) throw new DataStoreError('notAllowed');
+    if (!this.findProfile(userId)) throw new DataStoreError('notFound');
+    const exists = this.db.blocks.some((b) => b.blockerId === me && b.blockedId === userId);
+    if (!exists) {
+      this.db.blocks.push({ blockerId: me, blockedId: userId, createdAt: this.clock().toISOString() });
+    }
+    // Blocking ends any friendship or open request in both directions.
+    this.db.friendships = this.db.friendships.filter(
+      (f) =>
+        !(
+          (f.requesterId === me && f.addresseeId === userId) ||
+          (f.requesterId === userId && f.addresseeId === me)
+        ),
+    );
+    await this.persist();
+  }
+
+  async unblockUser(userId: string): Promise<void> {
+    const me = this.requireUser();
+    this.db.blocks = this.db.blocks.filter((b) => !(b.blockerId === me && b.blockedId === userId));
+    await this.persist();
+  }
+
+  async listBlockedUsers(): Promise<PublicProfile[]> {
+    const me = this.requireUser();
+    return this.db.blocks
+      .filter((b) => b.blockerId === me)
+      .map((b) => this.findProfile(b.blockedId))
+      .filter((p): p is Profile => p !== undefined)
+      .map(toPublic);
+  }
+
+  // --- Account ---------------------------------------------------------
+
+  async deleteAccount(): Promise<void> {
+    const me = this.requireUser();
+    const db = this.db;
+
+    const myPosts = db.posts.filter((p) => p.userId === me);
+    const myPostIds = new Set(myPosts.map((p) => p.id));
+    const myActivityIds = new Set(db.activities.filter((a) => a.userId === me).map((a) => a.id));
+    const myCommentIds = new Set(db.comments.filter((c) => c.userId === me).map((c) => c.id));
+
+    await this.deletePhotos(myPosts);
+
+    this.db = {
+      ...db,
+      profiles: db.profiles.filter((p) => p.id !== me),
+      friendships: db.friendships.filter((f) => f.requesterId !== me && f.addresseeId !== me),
+      blocks: db.blocks.filter((b) => b.blockerId !== me && b.blockedId !== me),
+      activities: db.activities.filter((a) => a.userId !== me),
+      tracksRaw: db.tracksRaw.filter((t) => !myActivityIds.has(t.activityId)),
+      tracksPublic: db.tracksPublic.filter((t) => !myActivityIds.has(t.activityId)),
+      posts: db.posts.filter((p) => p.userId !== me),
+      reactions: db.reactions.filter((r) => r.userId !== me && !myPostIds.has(r.postId)),
+      comments: db.comments.filter((c) => c.userId !== me && !myPostIds.has(c.postId)),
+      reports: db.reports.filter(
+        (r) =>
+          r.reporterId !== me &&
+          !(r.targetType === 'profile' && r.targetId === me) &&
+          !(r.targetType === 'post' && myPostIds.has(r.targetId)) &&
+          !(r.targetType === 'comment' && myCommentIds.has(r.targetId)),
+      ),
+      challenges: db.challenges.map((c) => (c.createdBy === me ? { ...c, createdBy: null } : c)),
+      challengeMembers: db.challengeMembers.filter((m) => m.userId !== me),
+    };
+    await this.persist();
+    await this.setSession(null);
+  }
+
+  // --- Internals -------------------------------------------------------
+
+  private requireUser(): string {
+    if (!this.sessionUserId) throw new DataStoreError('notSignedIn');
+    return this.sessionUserId;
+  }
+
+  private findProfile(userId: string): Profile | undefined {
+    return this.db.profiles.find((p) => p.id === userId);
+  }
+
+  private async deletePhotos(posts: Post[]): Promise<void> {
+    if (!this.options.deletePhotoFiles || posts.length === 0) return;
+    await this.options.deletePhotoFiles(posts.flatMap((p) => [p.photoBackPath, p.photoFrontPath]));
+  }
+
+  private async persist(): Promise<void> {
+    await this.storage.setItem(DB_KEY, JSON.stringify(this.db));
+  }
+
+  private async setSession(userId: string | null): Promise<void> {
+    this.sessionUserId = userId;
+    if (userId) await this.storage.setItem(SESSION_KEY, userId);
+    else await this.storage.removeItem(SESSION_KEY);
+    for (const listener of this.listeners) listener(userId);
+  }
+}
