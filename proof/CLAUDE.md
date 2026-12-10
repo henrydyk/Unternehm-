@@ -1,0 +1,198 @@
+# Proof – Projektbriefing für Claude Code
+
+Expo-spezifische Regeln: @AGENTS.md
+
+Du baust **Proof**: eine Social-App für Sport, in der man nur posten kann, wenn eine echte Aktivität nachgewiesen ist. Kein Fake, keine gestellten Gym-Selfies.
+Antworte dem Nutzer (Tim) auf Deutsch und duze ihn. Code, Bezeichner und Commits auf Englisch.
+
+Tim ist kein Entwickler. Erkläre ihm nach jedem Schritt in einfachen Worten, was fertig ist und wie er es testet.
+
+## 1. Feste Entscheidungen (nicht erneut fragen)
+
+| Thema | Entscheidung |
+| --- | --- |
+| Mindestalter | **18+**. Geburtsdatum im Onboarding, unter 18 wird blockiert. Keine Eltern-Flows. |
+| Zielgruppe | 18–25, sportlich aktiv |
+| Accounts | Tim hat **keine** Accounts (kein Supabase, kein Apple Developer). Zuerst **Prototyp-Modus** ohne Backend. |
+| Testen | **Expo Go** auf Tims Handy. Native Module, die Expo Go nicht kann, werden im Prototyp simuliert. |
+| Sportplätze (Teamsport) | **OpenStreetMap**, zur Laufzeit über die Overpass API (`leisure=pitch`, `leisure=sports_centre`) im Umkreis von 500 m |
+| Streak | **Hart**: ein Kalendertag (Europe/Berlin) ohne verifizierten Proof-Post setzt die Streak auf 0. Keine Ruhetage, kein Freeze. |
+| GPS-Rohdaten | Nur privat und nur zur Prüfung. Automatisch löschen nach **7 Tagen**. Öffentlich sichtbar ist nur die gekürzte Route. |
+| Fotos | Erst Rückkamera, dann Frontkamera, direkt nacheinander. **Kein** Galerie-Upload, kein Image-Picker. |
+| Design | Dunkles Theme, große Zahlen, wenig Text, schnell. Sprache Deutsch (Strings zentral in `src/i18n/de.ts`, damit Englisch später leicht kommt). |
+
+**Bewusst NICHT im MVP:** öffentlicher Entdecken-Feed, Direktnachrichten, Videos, Bezahlfunktionen, Marken-Challenges.
+
+## 2. Stack
+
+- **Expo SDK 58**, React Native, TypeScript (strict)
+- **Expo Router** mit Routen in `src/app/`, Pfad-Alias `@/*` → `src/*`
+- `expo-location` (foreground, `watchPositionAsync`), `expo-camera` (`CameraView`, `useCameraPermissions`), `react-native-maps`, `@react-native-async-storage/async-storage`, `expo-keep-awake`, `expo-haptics`
+- Später: Supabase (Auth, Postgres, Storage, Realtime), Health über `react-native-health` / Health Connect, Expo Notifications, Apple/Google-Login. Das alles braucht einen **Development Build**, nicht Expo Go.
+
+### Wichtig: Expo hat sich geändert
+
+- Verlass dich nicht auf dein Trainingswissen. Lies vor jeder Expo-API die passende Doku: https://docs.expo.dev/llms.txt und https://docs.expo.dev/versions/v58.0.0/
+- Pakete **immer** mit `npx expo install <paket>` installieren, nie mit `npm install <paket>`.
+- In SDK 58 gilt für Expo Router: `initialRouteName` ist entfernt (stattdessen `unstable_settings.anchor`), in Tabs erscheinen nur deklarierte Screens (`href: null` zum Verstecken), und `useRouter()` ist dem modulweiten `router` vorzuziehen. Auf iOS 26 sind Header standardmäßig transparent. Setze deshalb `headerShown: false` und baue eigene Header.
+- `ios/` und `android/` niemals von Hand anlegen.
+- Vor jedem „fertig“: `npx tsc --noEmit`, `npx expo lint` und die Unit-Tests müssen grün sein (`npm run check`).
+
+## 3. Architektur
+
+```
+src/
+  app/                  # nur Routen (Expo Router)
+    _layout.tsx         # Root: Onboarding-Guard (Stack.Protected)
+    onboarding/         # Alter, Benutzername, Sportarten
+    (tabs)/             # feed (index), start, challenges, profile
+    activity/           # live, result
+    post/               # camera, preview
+    settings/           # privacy, blocked, delete-account
+  components/           # UI-Bausteine (BigNumber, StatCard, ProofBadge, …)
+  theme/                # Farben, Typo, Abstände (dunkel)
+  i18n/de.ts
+  data/
+    DataStore.ts        # Interface für ALLE Datenzugriffe
+    local/              # AsyncStorage-Implementierung (Prototyp)
+    supabase/           # später; gleiche Schnittstelle
+    seed.ts             # 5 Testnutzer, Freundschaften, Beispiel-Posts
+  verification/         # reine TS-Funktionen, ohne React/Expo-Imports
+    geo.ts              # haversine, point-in-polygon, Distanz
+    gps.ts              # Lauf/Rad-Prüfung
+    health.ts           # Gym-Prüfung
+    checkin.ts          # Teamsport-Prüfung
+    privacy.ts          # Route um 300 m kürzen
+    streak.ts
+    rules.ts            # alle Schwellenwerte zentral
+    __tests__/
+  services/
+    tracking.ts         # expo-location-Wrapper
+    overpass.ts         # OSM-Sportplätze
+    health/             # Interface + SimulatedHealthProvider (Prototyp)
+supabase/
+  migrations/           # SQL inkl. RLS, schon jetzt schreiben
+```
+
+**Regel:** Screens sprechen nur mit `DataStore`, nie direkt mit AsyncStorage oder Supabase. Später tauscht eine Umgebungsvariable (`EXPO_PUBLIC_DATA_BACKEND=local|supabase`) die Implementierung.
+
+**Regel:** `src/verification/` hat keine Abhängigkeiten zu React Native (und keine `@/`-Imports, nur relative). Dasselbe Modul läuft später unverändert als Supabase Edge Function (Deno). Die Prüfung auf dem Client ist nur eine Vorschau, verbindlich ist ab Schritt 5 der Server.
+
+## 4. Datenmodell
+
+Im Prototyp lokal gleich aufgebaut, als SQL in `supabase/migrations/`.
+
+- `profiles`: id, username (unique), birthdate, favorite_sports[], streak_current, streak_best, last_proof_date, created_at
+- `friendships`: requester_id, addressee_id, status (`pending|accepted`), created_at. Nur gegenseitig bestätigt.
+- `blocks`: blocker_id, blocked_id
+- `activities`: id, user_id, sport, source (`gps|health|checkin`), started_at, ended_at, duration_s, distance_m, avg_pace_s_per_km, status (`pending|verified|rejected`), reject_reasons[], venue_id
+- `tracks_raw`: activity_id, points (jsonb: lat, lng, ts, accuracy, speed, mocked), expires_at = created_at + 7 Tage. **Nur für den Besitzer und den Server.**
+- `tracks_public`: activity_id, polyline (gekürzt)
+- `venues`: osm_id, name, sport, polygon (geojson)
+- `posts`: id, activity_id (**unique**), user_id, photo_back_path, photo_front_path, created_at
+- `reactions`: post_id, user_id, emoji. Ein Eintrag pro Nutzer und Emoji.
+- `comments`: id, post_id, user_id, text, created_at
+- `reports`: id, reporter_id, target_type (`post|comment|profile`), target_id, reason, created_at
+- `challenges`: id, name, metric (`distance|minutes|proofs`), week_start, week_end, created_by
+- `challenge_members`: challenge_id, user_id
+
+### Row Level Security (Pflicht)
+
+- Profile sind standardmäßig privat. Sichtbar sind nur der eigene Benutzername und der von bestätigten Freunden. Für die Freundessuche gibt es eine Suche, die exakt nach Benutzernamen sucht und nichts außer dem Namen zurückgibt.
+- Posts, Kommentare, Reaktionen und Aktivitäten sind sichtbar, wenn sie von mir stammen oder von einem bestätigten Freund **und** keine Blockierung in irgendeiner Richtung besteht.
+- `tracks_raw` ist nur für den Besitzer lesbar. Schreiben darf nur die Edge Function.
+- Storage-Bucket `proofs` ist privat, Zugriff per signierter URL nach derselben Freundeslogik.
+
+## 5. Anti-Cheat-Regeln
+
+Alle Werte stehen zentral in `rules.ts`. Jede Ablehnung liefert einen verständlichen deutschen Grund.
+
+### Laufen und Radfahren (GPS)
+
+- Punkte mit `accuracy` > 30 m verwerfen
+- Höchsttempo pro Segment: Laufen 25 km/h, Rad 60 km/h
+- Sprung: mehr als 200 m in weniger als 5 s ist ein unplausibles Segment
+- Autofahrt: mindestens 60 s am Stück schneller als 30 km/h (beim Laufen) oder ein Stop-and-go-Muster ist unplausibel
+- `mocked === true` lehnt die Aktivität sofort ab
+- Mehr als 10 % der Strecke unplausibel lehnt die Aktivität ab, unplausible Segmente zählen nicht zur Distanz
+- Mindestens: Laufen 2 km **oder** 15 min, Rad 5 km
+- Das Display bleibt an (`expo-keep-awake`). In Expo Go gibt es kein Tracking im Hintergrund: Tim muss die App offen lassen. Weise im UI darauf hin.
+
+### Gym (Health)
+
+- Im Prototyp: `SimulatedHealthProvider` erzeugt ein Workout mit Herzfrequenz-Samples. Ein Dev-Schalter erzeugt auch Fälle, die bestehen und die abgelehnt werden.
+- Regeln: von Hand eingetragene Workouts zählen nicht (HealthKit `HKMetadataKeyWasUserEntered`, Health Connect `recordingMethod` manual). Es müssen Herzfrequenz-Samples vorhanden sein, die durchschnittliche Herzfrequenz muss mindestens 90 bpm betragen. Mindestdauer 20 min. Das Workout darf höchstens 2 h vor dem Post geendet haben.
+
+### Teamsport (Check-in)
+
+- Der Check-in ist nur innerhalb des OSM-Polygons möglich (Toleranz 30 m)
+- Standortabfrage alle 3 min während der Session
+- Mindestdauer 45 min, mindestens 80 % der Abfragen innerhalb der Fläche
+
+### Allgemein
+
+- Ein Post ist nur innerhalb von 1 h nach der Verifizierung möglich, pro Aktivität genau ein Post
+- Kamera nur live, kein Galerie-Zugriff
+- Das Badge heißt „Verifiziert“, nicht „garantiert echt“
+
+### Datenschutz der Route
+
+- Start und Ende der öffentlichen Route werden immer um je 300 m gekürzt, gemessen entlang der Strecke
+- Ist die Route kürzer als 1 km, wird keine Karte gezeigt, nur die Stats
+- Kein Live-Standort für andere, niemals
+
+## 6. Screens
+
+1. **Onboarding**: Geburtsdatum (18+-Prüfung), Benutzername, Lieblingssportarten. Im Prototyp statt Login: „Als Testnutzer starten“ und Auswahl eines der 5 Seed-Nutzer.
+2. **Feed**: nur Freunde, Doppelfoto, Stats-Karte, Badge, Emoji-Reaktionen, Kommentare, ⋯-Menü mit Melden und Blockieren
+3. **Start**: Sportart wählen (Laufen, Rad, Gym, Fußball/Teamsport)
+4. **Live**: Zeit, Distanz und Tempo in großen Zahlen, Stopp-Button mit langem Drücken
+5. **Ergebnis**: ✓ verifiziert oder ✕ abgelehnt mit Gründen. Bei Erfolg: „Proof posten“.
+6. **Kamera**: Rückkamera, dann Frontkamera, dann Vorschau
+7. **Post-Vorschau**: Doppelfoto, Stats-Karte, gekürzte Route, Badge, Button „Posten“
+8. **Profil**: Streak als riesige Zahl, beste Streak, eigene Posts. Melden/Blockieren bei fremden Profilen.
+9. **Freunde**: Suche nach Benutzernamen, Anfragen senden, annehmen und ablehnen
+10. **Challenges**: Wochen-Challenge in einer Freundesgruppe, Rangliste
+11. **Einstellungen**: Datenschutzerklärung (Platzhaltertext, als solcher markiert), Blockliste, **Account löschen** (löscht alle Daten des Nutzers, im Prototyp lokal)
+
+## 7. Reihenfolge
+
+Arbeite strikt in dieser Reihenfolge. Nach jedem Schritt stoppst du und gibst Tim:
+
+- 3–5 Sätze, was fertig ist
+- eine nummerierte Anleitung zum Testen auf dem Handy mit Expo Go
+- was bekannt noch nicht geht
+
+Starte den nächsten Schritt erst nach seinem OK.
+
+- **Schritt 0 – Setup** ✅: Expo-Projekt (SDK 58, blank-typescript), Expo Router in `src/app`, dunkles Theme, Tabs, `DataStore`-Interface plus lokale Implementierung, Seed mit 5 Testnutzern (unterschiedliche Sportarten, Freundschaften untereinander, je 2–3 Beispiel-Posts mit Platzhalterbildern und Streaks), Onboarding mit 18+-Prüfung.
+- **Schritt 1 – Aktivität tracken und verifizieren**: Komplettes `verification/`-Modul mit Unit-Tests (Vitest). Tests mindestens für: gültiger Lauf, Autofahrt, GPS-Sprung, Mock-Location, zu kurz, 300-m-Kürzung, Health von Hand eingetragen, Check-in außerhalb des Platzes. Dazu Live-Tracking-Screen, Overpass-Abfrage für Sportplätze, simulierter Health-Provider und der Ergebnis-Screen. Auf dem Ergebnis-Screen gibt es zusätzlich einen Dev-Button „Testroute abspielen“, der eine aufgezeichnete Route einspielt, damit Tim die Prüfung am Schreibtisch testen kann.
+- **Schritt 2 – Proof-Post**: Kamera-Flow, Stats-Karte, Proof-Badge, gekürzte Route auf der Karte, Speichern im DataStore.
+- **Schritt 3 – Feed**: Feed nur von Freunden, Reaktionen, Kommentare, Melden und Blockieren überall.
+- **Schritt 4 – Freunde, Streaks, Challenges**: Freundschaftsanfragen, Streak-Berechnung (hart, Europe/Berlin), Wochen-Challenges mit Rangliste.
+- **Schritt 5 – Supabase**: Erst wenn Tim einen Account hat. Erkläre ihm Schritt für Schritt das Anlegen des Projekts im Free Tier. Dann Migrationen mit RLS, Storage, Edge Function `verify-activity` (nutzt `src/verification`), Cron für das Löschen nach 7 Tagen, `SupabaseDataStore`, Realtime für den Feed.
+- **Schritt 6 – Development Build und Stores**: Apple/Google-Login, echte Health-Integration, Hintergrund-Tracking, Push über Expo Notifications, `eas.json` und Builds für TestFlight und den Play Store.
+
+## 8. README
+
+Halte `README.md` (in diesem Ordner) laufend aktuell, auf Deutsch: Voraussetzungen, Start, Umgebungsvariablen (`.env.example`), Supabase-Setup und Store-Builds, sobald relevant (Kosten nennen: Apple 99 $/Jahr, Google einmalig 25 $).
+
+## 9. Arbeitsregeln
+
+- Frag Tim nicht nach Dingen, die in diesem Briefing entschieden sind
+- Frag nur, wenn eine Entscheidung teuer rückgängig zu machen ist, und dann mit einer Empfehlung
+- Keine Secrets in den Code, `.env` gehört in `.gitignore`
+- Kleine, saubere Commits pro Teilschritt
+- Wenn du eine bessere technische Wahl siehst, begründe sie in 1–2 Sätzen, bevor du abweichst
+
+## 10. Entscheidungslog (Ergänzungen zum Briefing)
+
+- Die App liegt im Unterordner `proof/` des Repos (im Repo-Root liegt ein anderes Tool).
+- Tabs kommen aus `expo-router/js-tabs` (der Export aus `expo-router` ist in SDK 58 veraltet).
+- `activities` hat zusätzlich `avg_heart_rate_bpm` und `active_energy_kcal` (für die Gym-Stats-Karte) sowie `verified_at` (für die 1-h-Postregel).
+- `birthdate` ist per Spaltenrechten nie über die API lesbar (RLS kann keine Spalten verstecken). Streak-Zähler schreibt nur der Server (Trigger auf `posts`).
+- Hilfsfunktionen für RLS (`are_friends`, `can_see`, …) liegen im nicht exponierten Schema `private`, damit niemand per API fremde Freundschaften abfragen kann.
+- Offene Freundschaftsanfragen liefert `friend_requests()` nur mit Benutzernamen.
+- Europe/Berlin-Datum wird in `verification/time.ts` per EU-Sommerzeitregel berechnet (nicht per `Intl`), damit Hermes, Node und Deno identisch rechnen.
+- Bei einer Unter-18-Eingabe merkt sich das Gerät nur die Sperre, nicht das Datum. Im Dev-Modus gibt es einen Reset-Link.
+- RLS-Tests: `npm run test:db` (startet ein Wegwerf-Postgres mit Supabase-Stubs).

@@ -1,5 +1,7 @@
 # LeadFinder – Firmen ohne Website finden
 
+> In diesem Repo liegt außerdem **Proof**, eine Sport-App (Expo/React Native): siehe [`proof/README.md`](proof/README.md).
+
 Ein einzelnes HTML-Tool, mit dem du gezielt lokale Unternehmen findest, die
 schon ein paar Google-Bewertungen haben (also existieren und aktiv sind),
 aber noch keine eigene Website – perfekt, um ihnen dein Website-Angebot
