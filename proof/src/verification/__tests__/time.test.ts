@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { addDays, berlinDate, berlinOffsetMinutes, daysBetween } from '../time';
+import {
+  addDays,
+  berlinDate,
+  berlinMidnight,
+  berlinOffsetMinutes,
+  daysBetween,
+  msUntilBerlinMidnight,
+  weekStartOf,
+} from '../time';
 
 describe('Europe/Berlin calendar', () => {
   it('uses CET (+1) in winter and CEST (+2) in summer', () => {
@@ -24,5 +32,27 @@ describe('Europe/Berlin calendar', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
     expect(daysBetween('2026-12-30', '2027-01-02')).toBe(3);
+  });
+});
+
+describe('weekStartOf', () => {
+  it('returns the Monday of the week (Monday to Sunday)', () => {
+    expect(weekStartOf('2026-12-07')).toBe('2026-12-07'); // Monday
+    expect(weekStartOf('2026-12-10')).toBe('2026-12-07'); // Thursday
+    expect(weekStartOf('2026-12-13')).toBe('2026-12-07'); // Sunday
+    expect(weekStartOf('2027-01-01')).toBe('2026-12-28'); // across the year
+  });
+});
+
+describe('berlinMidnight / msUntilBerlinMidnight', () => {
+  it('knows when a Berlin day starts in winter and summer', () => {
+    expect(new Date(berlinMidnight('2026-12-11')).toISOString()).toBe('2026-12-10T23:00:00.000Z');
+    expect(new Date(berlinMidnight('2026-07-01')).toISOString()).toBe('2026-06-30T22:00:00.000Z');
+    // The night of the switch: Sunday March 29 still starts at 23:00 UTC (CET).
+    expect(new Date(berlinMidnight('2026-03-29')).toISOString()).toBe('2026-03-28T23:00:00.000Z');
+    expect(new Date(berlinMidnight('2026-03-30')).toISOString()).toBe('2026-03-29T22:00:00.000Z');
+  });
+  it('counts down to the end of the Berlin day', () => {
+    expect(msUntilBerlinMidnight(new Date('2026-12-10T21:00:00Z'))).toBe(2 * 3_600_000); // 22:00 Berlin
   });
 });

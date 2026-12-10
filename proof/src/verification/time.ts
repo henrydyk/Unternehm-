@@ -46,3 +46,27 @@ export function daysBetween(a: string, b: string): number {
   const [by, bm, bd] = b.split('-').map(Number) as [number, number, number];
   return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86_400_000);
 }
+
+/** Monday (YYYY-MM-DD) of the Monday–Sunday week that contains the date. */
+export function weekStartOf(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
+  const dayOfWeek = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // 0 = Monday
+  return addDays(isoDate, -dayOfWeek);
+}
+
+/** The instant (epoch ms) at which the given Berlin calendar day begins. */
+export function berlinMidnight(isoDate: string): number {
+  const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
+  const utcMidnight = Date.UTC(y, m - 1, d);
+  // Daylight saving switches at 01:00 UTC, never at midnight: one offset fits.
+  for (const offset of [120, 60]) {
+    const candidate = utcMidnight - offset * 60_000;
+    if (berlinOffsetMinutes(new Date(candidate)) === offset) return candidate;
+  }
+  return utcMidnight - 60 * 60_000;
+}
+
+/** Milliseconds until the current Berlin day ends. */
+export function msUntilBerlinMidnight(instant: Date): number {
+  return berlinMidnight(addDays(berlinDate(instant), 1)) - instant.getTime();
+}

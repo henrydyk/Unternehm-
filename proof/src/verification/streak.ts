@@ -18,6 +18,18 @@ export function effectiveStreak(
   return gap === 0 || gap === 1 ? streakCurrent : 0;
 }
 
+/**
+ * - none: no living streak
+ * - safe: there is a proof today
+ * - atRisk: the last proof was yesterday; without a proof today the streak ends at midnight
+ */
+export type StreakStatus = 'none' | 'safe' | 'atRisk';
+
+export function streakStatus(streakCurrent: number, lastProofDate: string | null, today: string): StreakStatus {
+  if (effectiveStreak(streakCurrent, lastProofDate, today) === 0 || !lastProofDate) return 'none';
+  return daysBetween(lastProofDate, today) === 0 ? 'safe' : 'atRisk';
+}
+
 export interface StreakState {
   streakCurrent: number;
   streakBest: number;
