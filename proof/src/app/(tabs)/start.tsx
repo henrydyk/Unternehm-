@@ -1,16 +1,24 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SportTile } from '@/components/SportTile';
 import { SPORTS, type Sport } from '@/data/types';
 import { t } from '@/i18n';
+import { showDevTools } from '@/lib/devTools';
 import { colors, spacing, type } from '@/theme';
 
-/** Pick a sport. Tracking + verification follow in step 1. */
+const ROUTES: Record<Sport, Href> = {
+  run: { pathname: '/activity/live', params: { sport: 'run' } },
+  ride: { pathname: '/activity/live', params: { sport: 'ride' } },
+  gym: '/activity/gym',
+  team: '/activity/checkin',
+};
+
+/** Pick a sport: GPS for run/ride, Health for gym, check-in for team sport. */
 export default function StartScreen() {
-  const [picked, setPicked] = useState<Sport | null>(null);
+  const router = useRouter();
 
   return (
     <Screen scroll bottomInset={false}>
@@ -18,15 +26,19 @@ export default function StartScreen() {
       <Text style={[type.body, styles.hint]}>{t.start.hint}</Text>
       <View style={styles.grid}>
         {SPORTS.map((sport) => (
-          <SportTile
-            key={sport}
-            sport={sport}
-            selected={picked === sport}
-            onPress={() => setPicked(sport)}
-            note={picked === sport ? t.common.comingInStep(1) : undefined}
-          />
+          <SportTile key={sport} sport={sport} note={t.start.method[sport]} onPress={() => router.push(ROUTES[sport])} />
         ))}
       </View>
+      {showDevTools ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/activity/result')}
+          hitSlop={8}
+          style={styles.dev}
+        >
+          <Text style={[type.caption, styles.devText]}>{t.start.devPlayback}</Text>
+        </Pressable>
+      ) : null}
     </Screen>
   );
 }
@@ -34,4 +46,6 @@ export default function StartScreen() {
 const styles = StyleSheet.create({
   hint: { color: colors.textMuted, marginBottom: spacing.xl },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  dev: { alignSelf: 'center', marginTop: spacing.xl, padding: spacing.sm },
+  devText: { color: colors.warning },
 });

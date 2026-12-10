@@ -30,8 +30,8 @@ export function statsFor(activity: Activity): Stat[] {
   return [duration];
 }
 
-/** Sport + big stats + "Verifiziert". */
-export function StatCard({ activity }: { activity: Activity }) {
+/** Sport + big stats + "Verifiziert" (hidden for rejected activities). */
+export function StatCard({ activity, showBadge = true }: { activity: Activity; showBadge?: boolean }) {
   const stats = statsFor(activity);
   return (
     <View style={styles.card}>
@@ -40,7 +40,7 @@ export function StatCard({ activity }: { activity: Activity }) {
           <SportIcon sport={activity.sport} size={18} />
           <Text style={[type.label, { color: sportColors[activity.sport] }]}>{t.sports[activity.sport]}</Text>
         </View>
-        <ProofBadge />
+        {showBadge ? <ProofBadge /> : null}
       </View>
       <View style={styles.stats}>
         {stats.map((s) => (

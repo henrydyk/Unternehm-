@@ -31,7 +31,13 @@
         }
       ],
       "expo-status-bar",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Proof prüft mit deinem Standort, ob deine Aktivität echt ist. Niemand sieht deinen Live-Standort."
+        }
+      ]
     ],
     "scheme": "proof",
     "backgroundColor": "#0A0A0B",
