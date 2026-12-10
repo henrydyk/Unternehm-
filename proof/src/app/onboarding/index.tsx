@@ -1,0 +1,59 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
+import { t } from '@/i18n';
+import { isAgeGateBlocked } from '@/services/ageGate';
+import { colors, spacing, type } from '@/theme';
+
+export default function WelcomeScreen() {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  // 5 heavy letters must fit on one line on every phone width.
+  const logoSize = Math.min(112, Math.floor((width - 48) / 3.6));
+
+  useFocusEffect(
+    useCallback(() => {
+      void isAgeGateBlocked().then((blocked) => {
+        if (blocked) router.replace('/onboarding/blocked');
+      });
+    }, [router]),
+  );
+
+  return (
+    <Screen
+      footer={
+        <>
+          <Button label={t.onboarding.start} onPress={() => router.push('/onboarding/birthdate')} />
+          <Button
+            label={t.onboarding.testUser}
+            variant="secondary"
+            onPress={() => router.push('/onboarding/test-user')}
+          />
+          <Text style={[type.caption, styles.hint]}>{t.onboarding.prototypeHint}</Text>
+        </>
+      }
+    >
+      <View style={styles.center}>
+        <Text
+          style={[type.hero, styles.logo, { fontSize: logoSize, lineHeight: logoSize * 1.05 }]}
+          numberOfLines={1}
+        >
+          {t.app.name}
+        </Text>
+        <View style={styles.bar} />
+        <Text style={[type.title, styles.tagline]}>{t.app.tagline}</Text>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, justifyContent: 'center', gap: spacing.lg },
+  logo: { color: colors.text, letterSpacing: -4 },
+  bar: { width: 64, height: 8, borderRadius: 4, backgroundColor: colors.accent },
+  tagline: { color: colors.textMuted },
+  hint: { color: colors.textDim, textAlign: 'center' },
+});

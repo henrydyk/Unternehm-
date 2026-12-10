@@ -1,0 +1,14 @@
+import { Stack } from 'expo-router';
+
+import { colors } from '@/theme';
+
+export default function SettingsLayout() {
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="privacy" />
+      <Stack.Screen name="blocked" />
+      <Stack.Screen name="delete-account" />
+    </Stack>
+  );
+}
