@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDuration, formatKm, formatPace, formatTimeAgo } from '../format';
+import { formatClock, formatDuration, formatKm, formatPace, formatSpeedKmh, formatTimeAgo } from '../format';
 
 describe('format', () => {
   it('formats durations', () => {
@@ -25,5 +25,18 @@ describe('format', () => {
     expect(formatTimeAgo('2026-12-10T09:00:00Z', now)).toBe('vor 3 Std.');
     expect(formatTimeAgo('2026-12-09T10:00:00Z', now)).toBe('gestern');
     expect(formatTimeAgo('2026-12-06T12:00:00Z', now)).toBe('vor 4 Tagen');
+  });
+});
+
+describe('formatSpeedKmh', () => {
+  it('formats km/h with a decimal comma', () => {
+    expect(formatSpeedKmh(12_000, 1742)).toBe('24,8');
+    expect(formatSpeedKmh(0, 100)).toBe('–');
+  });
+});
+
+describe('formatClock', () => {
+  it('pads hours and minutes', () => {
+    expect(formatClock(new Date(2026, 11, 10, 7, 5))).toBe('07:05');
   });
 });

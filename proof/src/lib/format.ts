@@ -28,6 +28,17 @@ export function formatPace(secondsPerKm: number | null): string {
   return `${Math.floor(rounded / 60)}:${pad2(rounded % 60)}`;
 }
 
+/** Average speed in km/h with one decimal: "24,8". "–" without distance. */
+export function formatSpeedKmh(meters: number, seconds: number): string {
+  if (meters <= 0 || seconds <= 0) return '–';
+  return ((meters / seconds) * 3.6).toFixed(1).replace('.', ',');
+}
+
+/** Local wall-clock time "18:42". */
+export function formatClock(date: Date): string {
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
 /** Relative time in German, e.g. "vor 5 Min.", "gestern". */
 export function formatTimeAgo(iso: string, now: Date): string {
   const diffS = Math.max(0, (now.getTime() - new Date(iso).getTime()) / 1000);
