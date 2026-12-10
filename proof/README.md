@@ -1,13 +1,13 @@
 # Proof
 
 Social-App für Sport: Posten geht nur nach einer echten, nachgewiesenen Aktivität.
-Aktueller Stand: **Prototyp (Schritt 1)**. Alle Daten bleiben auf deinem Handy, es gibt noch keinen Server.
+Aktueller Stand: **Prototyp (Schritt 2)**. Alle Daten bleiben auf deinem Handy, es gibt noch keinen Server.
 
 | Schritt | Inhalt | Status |
 | --- | --- | --- |
 | 0 | Setup, Onboarding (18+), Tabs, Testnutzer, Feed (nur lesen), Profil, Einstellungen | ✅ fertig |
 | 1 | Aktivität tracken + verifizieren (GPS, Gym simuliert, Sportplatz-Check-in) | ✅ fertig |
-| 2 | Proof-Post: Doppelfoto, Stats-Karte, gekürzte Route | offen |
+| 2 | Proof-Post: Doppelfoto, Stats-Karte, gekürzte Route | ✅ fertig |
 | 3 | Feed: Reaktionen, Kommentare, Melden, Blockieren | offen |
 | 4 | Freunde, Streaks, Challenges | offen |
 | 5 | Supabase (echter Server) | offen |
@@ -18,10 +18,11 @@ Aktueller Stand: **Prototyp (Schritt 1)**. Alle Daten bleiben auf deinem Handy, 
 Es gibt eine klickbare Vorschau im Browser (für dich privat):
 https://claude.ai/artifact/VWcYC2UFHQkNP3tspo6WkD
 
-Das ist die Web-Version derselben App. Kamera und Health gehen dort nicht, GPS meist auch
-nicht, und die Daten können beim Neuladen zurückgesetzt werden. Die Prüfung kannst du
-trotzdem ausprobieren: Start → „Dev: Testroute abspielen“. Für den echten Test brauchst
-du Expo Go auf dem Handy, siehe unten.
+Das ist die Web-Version derselben App. Health geht dort nicht, GPS und Kamera meist auch
+nicht, statt der Karte siehst du nur die Linie der Route, und die Daten können beim
+Neuladen zurückgesetzt werden. Ausprobieren kannst du trotzdem alles: Start → „Dev:
+Testroute abspielen“ → „Proof posten“ → „Dev: Testfotos verwenden“. Für den echten Test
+brauchst du Expo Go auf dem Handy, siehe unten.
 
 ## Voraussetzungen
 
@@ -97,6 +98,21 @@ Check-in verifiziert.
 **Gym:** Die Workouts sind im Prototyp simuliert (echte Health-Daten brauchen einen
 Development Build, Schritt 6). Unter „Dev: Testfall“ wählst du, welches Workout erscheint.
 
+## Proof posten (Schritt 2)
+
+1. Nach einer verifizierten Aktivität auf dem Ergebnis-Screen **„Proof posten“** tippen.
+   Das geht nur innerhalb von **1 Stunde** nach der Prüfung und nur **einmal** pro Aktivität.
+2. Kamera erlauben. Erst ein Foto mit der **Rückkamera** (zeig, wo du bist). Danach schaltet
+   die App auf die **Frontkamera** um und macht nach gut einer Sekunde **von selbst** das
+   zweite Foto. Fotos aus der Galerie gehen nicht.
+3. In der Vorschau siehst du Doppelfoto, Stats-Karte mit „Verifiziert“ und bei Lauf/Rad die
+   Route auf der Karte. Start und Ziel sind um je 300 m gekürzt, unter 1 km gibt es keine Karte.
+4. **„Posten“** → du landest im Feed, dein Proof steht oben. Im Profil zählt er bei „Proofs“
+   mit, und die Streak steigt (höchstens einmal pro Tag: ein zweiter Proof am selben Tag
+   zählt nicht doppelt).
+
+Die Fotos bleiben nur auf deinem Handy (im App-Speicher, nicht in deiner Galerie).
+
 ## Umgebungsvariablen
 
 Kopiere `.env.example` nach `.env` (die `.env` wird nie committet):
@@ -131,3 +147,5 @@ Kommt in Schritt 5 (kostenloser Free Tier reicht zum Start).
 ## Builds für TestFlight und Play Store
 
 Kommt in Schritt 6. Kosten: Apple Developer Program 99 $/Jahr, Google Play Console einmalig 25 $.
+Für die Karte im Android-Build braucht es außerdem einen Google-Maps-API-Key (in Expo Go
+nicht nötig).

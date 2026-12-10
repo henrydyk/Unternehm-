@@ -167,7 +167,7 @@ Starte den nächsten Schritt erst nach seinem OK.
 
 - **Schritt 0 – Setup** ✅: Expo-Projekt (SDK 58, blank-typescript), Expo Router in `src/app`, dunkles Theme, Tabs, `DataStore`-Interface plus lokale Implementierung, Seed mit 5 Testnutzern (unterschiedliche Sportarten, Freundschaften untereinander, je 2–3 Beispiel-Posts mit Platzhalterbildern und Streaks), Onboarding mit 18+-Prüfung.
 - **Schritt 1 – Aktivität tracken und verifizieren** ✅: Komplettes `verification/`-Modul mit Unit-Tests (Vitest). Tests mindestens für: gültiger Lauf, Autofahrt, GPS-Sprung, Mock-Location, zu kurz, 300-m-Kürzung, Health von Hand eingetragen, Check-in außerhalb des Platzes. Dazu Live-Tracking-Screen, Overpass-Abfrage für Sportplätze, simulierter Health-Provider und der Ergebnis-Screen. Auf dem Ergebnis-Screen gibt es zusätzlich einen Dev-Button „Testroute abspielen“, der eine aufgezeichnete Route einspielt, damit Tim die Prüfung am Schreibtisch testen kann.
-- **Schritt 2 – Proof-Post**: Kamera-Flow, Stats-Karte, Proof-Badge, gekürzte Route auf der Karte, Speichern im DataStore.
+- **Schritt 2 – Proof-Post** ✅: Kamera-Flow, Stats-Karte, Proof-Badge, gekürzte Route auf der Karte, Speichern im DataStore.
 - **Schritt 3 – Feed**: Feed nur von Freunden, Reaktionen, Kommentare, Melden und Blockieren überall.
 - **Schritt 4 – Freunde, Streaks, Challenges**: Freundschaftsanfragen, Streak-Berechnung (hart, Europe/Berlin), Wochen-Challenges mit Rangliste.
 - **Schritt 5 – Supabase**: Erst wenn Tim einen Account hat. Erkläre ihm Schritt für Schritt das Anlegen des Projekts im Free Tier. Dann Migrationen mit RLS, Storage, Edge Function `verify-activity` (nutzt `src/verification`), Cron für das Löschen nach 7 Tagen, `SupabaseDataStore`, Realtime für den Feed.
@@ -207,3 +207,10 @@ Halte `README.md` (in diesem Ordner) laufend aktuell, auf Deutsch: Voraussetzung
 - Im Browser liefert expo-location gecachte Positionen (`maximumAge: Infinity`). `getCurrentFix()` wartet dort auf einen frischen Fix (nur Web, auf dem Handy ist der Fix schon frisch).
 - Overpass war aus der Entwicklungsumgebung nicht erreichbar. Der Parser ist gegen das dokumentierte JSON-Format (`out tags geom`) mit Testdaten geprüft, der echte Abruf erst auf Tims Handy.
 - Lokale GPS-Rohdaten (`tracksRaw`) werden beim Laden und bei jeder neuen Aktivität nach 7 Tagen gelöscht.
+- Fotopfade sind relativ und haben dieselbe Form wie im Storage-Bucket: `<userId>/<postId>/back.jpg`. Lokal liegen die Dateien unter `documentDirectory/proofs/` (`src/data/local/devicePhotoStore.ts`), weil absolute Pfade sich auf iOS bei App-Updates ändern. Der DataStore liefert im `FeedItem` fertige Anzeige-URIs (`photos.back/front`), später signierte URLs.
+- Die Frontkamera löst 1,2 s nach dem Umschalten von selbst aus, damit beide Fotos wirklich direkt nacheinander entstehen und das zweite nicht gestellt wird.
+- `createPost` aktualisiert die Streak wie der SQL-Trigger (`streakAfterProof` in `verification/streak.ts`). Die 1-h-Regel und „ein Post pro Aktivität“ stehen in `verification/post.ts` und werden nach dem Kopieren der Fotos noch einmal geprüft (Doppeltipp).
+- Karte: `react-native-maps` mit `userInterfaceStyle="dark"`, nicht interaktiv, auf Android `liteMode` (statisches Bild, gut für Listen). Im Web gibt es react-native-maps nicht: `RouteMap.web.tsx` zeichnet nur die Linie.
+- Kamera-Plugin ohne Mikrofon (`microphonePermission: false`, `recordAudioAndroid: false`) und ohne Barcode-Scanner. Im Web-Vorschau-Build werden Fotos verkleinert und als Data-URI in `localStorage` gehalten.
+- Dev-Schalter „Testfotos verwenden“ (nur Dev/Vorschau) setzt Platzhalterbilder statt Kamerafotos ein, damit der Flow ohne Kamera testbar ist.
+- Rad zeigt auf der Stats-Karte km/h statt min/km.
