@@ -2,6 +2,7 @@ import type {
   Activity,
   FeedItem,
   HealthWorkout,
+  LatLng,
   Profile,
   PublicProfile,
   Sport,
@@ -47,6 +48,15 @@ export interface DataStore {
   /** Posts of me and my friends, newest first, without blocked users. */
   getFeed(): Promise<FeedItem[]>;
   getPostsOfUser(userId: string): Promise<FeedItem[]>;
+  /**
+   * The proof post of an own, verified activity: back + front photo straight
+   * from the camera. At most one post per activity, and only within 1 h of
+   * verification. Stores the photos and updates the streak (on the server the
+   * trigger on posts does that).
+   */
+  createPost(input: NewPostInput): Promise<FeedItem>;
+  /** The post of a visible activity, or null if there is none (yet). */
+  getPostOfActivity(activityId: string): Promise<FeedItem | null>;
 
   // --- Activities --------------------------------------------------------
   /**
@@ -59,6 +69,11 @@ export interface DataStore {
   submitActivity(input: ActivitySubmission): Promise<Activity>;
   /** Own or a friend's activity; null otherwise. */
   getActivity(activityId: string): Promise<Activity | null>;
+  /**
+   * The route friends may see (300 m cut at both ends). Null for activities
+   * without GPS, for routes under 1 km, and for activities one may not see.
+   */
+  getPublicRoute(activityId: string): Promise<LatLng[] | null>;
 
   // --- Safety ------------------------------------------------------------
   blockUser(userId: string): Promise<void>;
@@ -75,6 +90,13 @@ export interface NewProfileInput {
   /** YYYY-MM-DD */
   birthdate: string;
   favoriteSports: Sport[];
+}
+
+export interface NewPostInput {
+  activityId: string;
+  /** Photos as the camera returned them (temporary file URIs, data URIs on web). */
+  photoBackUri: string;
+  photoFrontUri: string;
 }
 
 /** A sports pitch as found on OpenStreetMap (the store assigns the id). */
@@ -103,7 +125,10 @@ export class DataStoreError extends Error {
       | 'tooYoung'
       | 'birthdateInvalid'
       | 'notFound'
-      | 'notAllowed',
+      | 'notAllowed'
+      | 'notVerified'
+      | 'postWindowClosed'
+      | 'alreadyPosted',
     message?: string,
   ) {
     super(message ?? code);

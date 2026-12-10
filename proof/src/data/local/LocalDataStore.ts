@@ -4,17 +4,21 @@ import { checkBirthdate } from '@/verification/age';
 import { verifyCheckin } from '@/verification/checkin';
 import { verifyGpsActivity } from '@/verification/gps';
 import { verifyHealthWorkout } from '@/verification/health';
+import { checkPostAllowed, type PostRefusal } from '@/verification/post';
 import { publicRoute } from '@/verification/privacy';
 import { RULES } from '@/verification/rules';
+import { streakAfterProof } from '@/verification/streak';
 import { berlinDate } from '@/verification/time';
 
 import {
   DataStoreError,
   type ActivitySubmission,
   type DataStore,
+  type NewPostInput,
   type NewProfileInput,
   type NewVenue,
 } from '../DataStore';
+import { isPlaceholderPhoto, type PhotoStore } from '../photos';
 import { createSeed, emptyDatabase, SEED_USER_IDS } from '../seed';
 import {
   SPORTS,
@@ -38,9 +42,15 @@ export interface KeyValueStorage {
 
 export interface LocalDataStoreOptions {
   clock?: () => Date;
-  /** Called with photo paths of deleted posts so files can be removed. */
-  deletePhotoFiles?: (paths: string[]) => Promise<void>;
+  /** Where post photos are kept (files on the phone). */
+  photos?: PhotoStore;
 }
+
+const REFUSAL_ERROR: Record<PostRefusal, DataStoreError['code']> = {
+  not_verified: 'notVerified',
+  post_window_closed: 'postWindowClosed',
+  already_posted: 'alreadyPosted',
+};
 
 const DB_KEY = 'proof:db:v1';
 const SESSION_KEY = 'proof:session:v1';
@@ -205,6 +215,78 @@ export class LocalDataStore implements DataStore {
       .filter((item): item is FeedItem => item !== null);
   }
 
+  async createPost(input: NewPostInput): Promise<FeedItem> {
+    const me = this.requireUser();
+    const activity = this.db.activities.find((a) => a.id === input.activityId);
+    if (!activity || !canSeeContentOf(this.db, me, activity.userId)) throw new DataStoreError('notFound');
+    if (activity.userId !== me) throw new DataStoreError('notAllowed');
+    this.assertMayPost(activity);
+
+    const postId = newId();
+    const saved: string[] = [];
+    let post: Post;
+    try {
+      const photoBackPath = await this.storePhoto(me, postId, 'back', input.photoBackUri, saved);
+      const photoFrontPath = await this.storePhoto(me, postId, 'front', input.photoFrontUri, saved);
+      // Checked again: a second tap may have posted while the photos were copied.
+      this.assertMayPost(activity);
+      post = {
+        id: postId,
+        activityId: activity.id,
+        userId: me,
+        photoBackPath,
+        photoFrontPath,
+        createdAt: this.clock().toISOString(),
+      };
+    } catch (error) {
+      await this.options.photos?.remove(saved);
+      throw error;
+    }
+
+    this.db.posts.push(post);
+    const profile = this.findProfile(me);
+    if (profile) Object.assign(profile, streakAfterProof(profile, berlinDate(new Date(post.createdAt))));
+    await this.persist();
+    const item = this.toFeedItem(me, post);
+    if (!item) throw new DataStoreError('notFound');
+    return item;
+  }
+
+  async getPostOfActivity(activityId: string): Promise<FeedItem | null> {
+    const viewer = this.requireUser();
+    const post = this.db.posts.find((p) => p.activityId === activityId);
+    if (!post || !canSeeContentOf(this.db, viewer, post.userId)) return null;
+    return this.toFeedItem(viewer, post);
+  }
+
+  private assertMayPost(activity: Activity): void {
+    const posted = this.db.posts.some((p) => p.activityId === activity.id);
+    const refusal = checkPostAllowed(activity, posted, this.clock().getTime());
+    if (refusal) throw new DataStoreError(REFUSAL_ERROR[refusal]);
+  }
+
+  /** Copies a captured photo into the photo store; returns the stored path. */
+  private async storePhoto(
+    userId: string,
+    postId: string,
+    side: 'back' | 'front',
+    sourceUri: string,
+    saved: string[],
+  ): Promise<string> {
+    // Dev "test photos" in the prototype are placeholders, not files.
+    if (isPlaceholderPhoto(sourceUri)) return sourceUri;
+    if (!this.options.photos) throw new Error('LocalDataStore: no photo store configured');
+    const path = `${userId}/${postId}/${side}.jpg`;
+    await this.options.photos.save(path, sourceUri);
+    saved.push(path);
+    return path;
+  }
+
+  private photoUri(path: string): string {
+    if (isPlaceholderPhoto(path)) return path;
+    return this.options.photos?.uri(path) ?? '';
+  }
+
   private toFeedItem(viewer: string, post: Post): FeedItem | null {
     const author = this.findProfile(post.userId);
     const activity = this.db.activities.find((a) => a.id === post.activityId);
@@ -227,6 +309,7 @@ export class LocalDataStore implements DataStore {
 
     return {
       post,
+      photos: { back: this.photoUri(post.photoBackPath), front: this.photoUri(post.photoFrontPath) },
       author: toPublic(author),
       activity,
       route: track?.polyline ?? null,
@@ -304,6 +387,12 @@ export class LocalDataStore implements DataStore {
     const activity = this.db.activities.find((a) => a.id === activityId);
     if (!activity || !canSeeContentOf(this.db, viewer, activity.userId)) return null;
     return activity;
+  }
+
+  async getPublicRoute(activityId: string): Promise<LatLng[] | null> {
+    const activity = await this.getActivity(activityId);
+    if (!activity) return null;
+    return this.db.tracksPublic.find((t) => t.activityId === activity.id)?.polyline ?? null;
   }
 
   private activityBase(
@@ -440,8 +529,9 @@ export class LocalDataStore implements DataStore {
   }
 
   private async deletePhotos(posts: Post[]): Promise<void> {
-    if (!this.options.deletePhotoFiles || posts.length === 0) return;
-    await this.options.deletePhotoFiles(posts.flatMap((p) => [p.photoBackPath, p.photoFrontPath]));
+    const paths = posts.flatMap((p) => [p.photoBackPath, p.photoFrontPath]).filter((p) => !isPlaceholderPhoto(p));
+    if (!this.options.photos || paths.length === 0) return;
+    await this.options.photos.remove(paths);
   }
 
   private async persist(): Promise<void> {

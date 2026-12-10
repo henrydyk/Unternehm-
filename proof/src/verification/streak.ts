@@ -17,3 +17,25 @@ export function effectiveStreak(
   const gap = daysBetween(lastProofDate, today);
   return gap === 0 || gap === 1 ? streakCurrent : 0;
 }
+
+export interface StreakState {
+  streakCurrent: number;
+  streakBest: number;
+  /** YYYY-MM-DD (Europe/Berlin) */
+  lastProofDate: string | null;
+}
+
+/**
+ * New streak after a proof post on `today` (Europe/Berlin): same day keeps
+ * it, the day after adds 1, anything else starts again at 1.
+ * Mirrors the trigger public.on_post_created() in supabase/migrations.
+ */
+export function streakAfterProof(state: StreakState, today: string): StreakState {
+  const gap = state.lastProofDate ? daysBetween(state.lastProofDate, today) : null;
+  const current = gap === 0 ? state.streakCurrent : gap === 1 ? state.streakCurrent + 1 : 1;
+  return {
+    streakCurrent: current,
+    streakBest: Math.max(state.streakBest, current),
+    lastProofDate: today,
+  };
+}

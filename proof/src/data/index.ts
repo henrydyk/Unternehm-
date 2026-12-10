@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { DataStore } from './DataStore';
+import { devicePhotoStore } from './local/devicePhotoStore';
 import { LocalDataStore } from './local/LocalDataStore';
 import { withMemoryFallback } from './safeStorage';
 
-export type { ActivitySubmission, DataStore, NewVenue } from './DataStore';
+export type { ActivitySubmission, DataStore, NewPostInput, NewVenue } from './DataStore';
 export { DataStoreError } from './DataStore';
 
 /**
@@ -18,7 +19,7 @@ function createDataStore(): DataStore {
       'EXPO_PUBLIC_DATA_BACKEND=supabase is not available yet (step 5). Use "local".',
     );
   }
-  return new LocalDataStore(withMemoryFallback(AsyncStorage));
+  return new LocalDataStore(withMemoryFallback(AsyncStorage), { photos: devicePhotoStore });
 }
 
 export const dataStore: DataStore = createDataStore();

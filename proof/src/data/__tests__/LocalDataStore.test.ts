@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { GPS_SCENARIOS } from '@/dev/testRoutes';
+
 import { DataStoreError } from '../DataStore';
 import { LocalDataStore } from '../local/LocalDataStore';
+import { memoryPhotoStore } from '../photos';
 import { SEED_USER_IDS } from '../seed';
 import { memoryStorage } from './memoryStorage';
 
@@ -128,20 +131,20 @@ describe('LocalDataStore persistence and deletion', () => {
   });
 
   it('deleteAccount removes every trace of the user and signs out', async () => {
-    const deleted: string[] = [];
+    const photos = memoryPhotoStore();
     const storage = memoryStorage();
-    const store = new LocalDataStore(storage, {
-      clock: () => now,
-      deletePhotoFiles: async (paths) => {
-        deleted.push(...paths);
-      },
-    });
+    const store = new LocalDataStore(storage, { clock: () => now, photos });
     await store.init();
     await store.signInAsTestUser(lena);
+    const rec = GPS_SCENARIOS.runValid(now.getTime());
+    const activity = await store.submitActivity({ source: 'gps', ...rec });
+    await store.createPost({ activityId: activity.id, photoBackUri: 'file:///b.jpg', photoFrontUri: 'file:///f.jpg' });
+    expect(photos.files.size).toBe(2);
+
     await store.deleteAccount();
 
     expect(store.getSessionUserId()).toBeNull();
-    expect(deleted).toHaveLength(6); // 3 posts x 2 photos
+    expect(photos.files.size).toBe(0);
 
     const raw = JSON.parse(storage.data.get('proof:db:v1')!) as Record<string, unknown[]>;
     const json = JSON.stringify(raw);

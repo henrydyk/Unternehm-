@@ -165,6 +165,8 @@ export interface Database {
 /** A post with everything a feed card needs. */
 export interface FeedItem {
   post: Post;
+  /** Displayable URIs of the photos (local file, data URI or signed URL). */
+  photos: { back: string; front: string };
   author: PublicProfile;
   activity: Activity;
   route: LatLng[] | null;
