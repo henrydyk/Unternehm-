@@ -1,14 +1,14 @@
 # Proof
 
 Social-App für Sport: Posten geht nur nach einer echten, nachgewiesenen Aktivität.
-Aktueller Stand: **Prototyp (Schritt 2)**. Alle Daten bleiben auf deinem Handy, es gibt noch keinen Server.
+Aktueller Stand: **Prototyp (Schritt 3)**. Alle Daten bleiben auf deinem Handy, es gibt noch keinen Server.
 
 | Schritt | Inhalt | Status |
 | --- | --- | --- |
 | 0 | Setup, Onboarding (18+), Tabs, Testnutzer, Feed (nur lesen), Profil, Einstellungen | ✅ fertig |
 | 1 | Aktivität tracken + verifizieren (GPS, Gym simuliert, Sportplatz-Check-in) | ✅ fertig |
 | 2 | Proof-Post: Doppelfoto, Stats-Karte, gekürzte Route | ✅ fertig |
-| 3 | Feed: Reaktionen, Kommentare, Melden, Blockieren | offen |
+| 3 | Feed: Reaktionen, Kommentare, Melden, Blockieren | ✅ fertig |
 | 4 | Freunde, Streaks, Challenges | offen |
 | 5 | Supabase (echter Server) | offen |
 | 6 | Development Build, Login, Health, Stores | offen |
@@ -112,6 +112,21 @@ Development Build, Schritt 6). Unter „Dev: Testfall“ wählst du, welches Wor
    zählt nicht doppelt).
 
 Die Fotos bleiben nur auf deinem Handy (im App-Speicher, nicht in deiner Galerie).
+
+## Feed: reagieren, kommentieren, melden, blockieren (Schritt 3)
+
+- **Reagieren:** Unter jedem Proof stehen 🔥 💪 👏 ⚡. Antippen gibt die Reaktion, nochmal
+  antippen nimmt sie zurück. Pro Person zählt jedes Emoji einmal, mehrere Emojis gehen.
+- **Kommentieren:** Sprechblase antippen → Kommentare lesen und schreiben (1–500 Zeichen).
+  Eigene Kommentare kannst du löschen, auf deinen eigenen Posts auch die von anderen.
+- **Profil ansehen:** Name oder Bild antippen (im Feed und bei Kommentaren). Du siehst nur
+  Profile von Freunden.
+- **Melden:** ⋯ an einem Post, Kommentar oder Profil → „Melden“ → Grund wählen. Die Person
+  erfährt nicht, wer gemeldet hat. Im Prototyp wird die Meldung nur gespeichert, geprüft
+  wird sie erst mit dem Server (Schritt 5).
+- **Blockieren:** ⋯ → „… blockieren“ → bestätigen. Die Freundschaft endet, ihr seht nichts mehr
+  voneinander (Posts, Kommentare, Reaktionen). Aufheben: Profil → Zahnrad → „Blockierte Nutzer“.
+  Befreundet seid ihr danach nicht wieder automatisch.
 
 ## Umgebungsvariablen
 
