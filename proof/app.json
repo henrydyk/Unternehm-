@@ -37,6 +37,15 @@
         {
           "locationWhenInUsePermission": "Proof prüft mit deinem Standort, ob deine Aktivität echt ist. Niemand sieht deinen Live-Standort."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Proof braucht die Kamera für dein Doppelfoto: erst Rück-, dann Frontkamera. Fotos aus der Galerie gehen nicht.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
       ]
     ],
     "scheme": "proof",

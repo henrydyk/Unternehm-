@@ -38,6 +38,7 @@ function RootStack() {
         <Stack.Screen name="(tabs)" />
         {/* No swipe-back: it would drop a running activity without asking. */}
         <Stack.Screen name="activity" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="post" />
         <Stack.Screen name="settings" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>

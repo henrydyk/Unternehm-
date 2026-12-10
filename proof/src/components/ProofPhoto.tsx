@@ -30,18 +30,19 @@ function Placeholder({ path, front }: { path: string; front: boolean }) {
   );
 }
 
-function Photo({ path, front }: { path: string; front: boolean }) {
-  if (path.startsWith(SEED_PHOTO_SCHEME)) return <Placeholder path={path} front={front} />;
-  return <Image source={{ uri: path }} style={StyleSheet.absoluteFill} resizeMode="cover" />;
+function Photo({ uri, front }: { uri: string; front: boolean }) {
+  if (uri.startsWith(SEED_PHOTO_SCHEME)) return <Placeholder path={uri} front={front} />;
+  if (!uri) return null; // file missing (e.g. browser storage cleared)
+  return <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />;
 }
 
-/** BeReal-style double photo: back camera full, front camera as inset. */
-export function ProofPhoto({ backPath, frontPath }: { backPath: string; frontPath: string }) {
+/** Double photo: back camera full size, front camera as inset. Takes displayable URIs. */
+export function ProofPhoto({ back, front }: { back: string; front: string }) {
   return (
     <View style={styles.back}>
-      <Photo path={backPath} front={false} />
+      <Photo uri={back} front={false} />
       <View style={styles.front}>
-        <Photo path={frontPath} front />
+        <Photo uri={front} front />
       </View>
     </View>
   );

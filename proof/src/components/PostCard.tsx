@@ -7,11 +7,12 @@ import { colors, radius, spacing, type } from '@/theme';
 
 import { Avatar } from './Avatar';
 import { ProofPhoto } from './ProofPhoto';
+import { RouteMap } from './RouteMap';
 import { StatCard } from './StatCard';
 
-/** Read-only in step 0. Reactions, comments and the ⋯ menu follow in step 3. */
+/** Read-only for now. Reactions, comments and the ⋯ menu follow in step 3. */
 export function PostCard({ item, now }: { item: FeedItem; now: Date }) {
-  const { post, author, activity, reactions, commentCount } = item;
+  const { post, author, activity, route, reactions, commentCount } = item;
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -22,8 +23,9 @@ export function PostCard({ item, now }: { item: FeedItem; now: Date }) {
         </View>
       </View>
 
-      <ProofPhoto backPath={post.photoBackPath} frontPath={post.photoFrontPath} />
+      <ProofPhoto back={item.photos.back} front={item.photos.front} />
       <StatCard activity={activity} />
+      {route ? <RouteMap route={route} sport={activity.sport} /> : null}
 
       {reactions.length > 0 || commentCount > 0 ? (
         <View style={styles.footer}>

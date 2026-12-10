@@ -1,0 +1,137 @@
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { ProofPhoto } from '@/components/ProofPhoto';
+import { RouteMap } from '@/components/RouteMap';
+import { Screen } from '@/components/Screen';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { StatCard } from '@/components/StatCard';
+import { dataStore, DataStoreError } from '@/data';
+import type { Activity, LatLng } from '@/data/types';
+import { usePostDraft } from '@/hooks/postDraft';
+import { useNow } from '@/hooks/useNow';
+import { t } from '@/i18n';
+import { formatClock } from '@/lib/format';
+import { postErrorText } from '@/lib/postErrors';
+import { colors, spacing, type } from '@/theme';
+import { postDeadline } from '@/verification/post';
+
+interface Loaded {
+  activityId: string;
+  activity: Activity | null;
+  route: LatLng[] | null;
+}
+
+/** Double photo + stats + trimmed route + badge, then "Posten". */
+export default function PreviewScreen() {
+  const router = useRouter();
+  const P = t.postFlow;
+  const { draft, setDraft } = usePostDraft();
+  const activityId = draft?.activityId ?? null;
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [posting, setPosting] = useState(false);
+  const [error, setError] = useState<{ text: string; final: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!activityId) return;
+    let cancelled = false;
+    void Promise.all([dataStore.getActivity(activityId), dataStore.getPublicRoute(activityId)]).then(
+      ([activity, route]) => {
+        if (!cancelled) setLoaded({ activityId, activity, route });
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [activityId]);
+
+  const data = loaded && loaded.activityId === activityId ? loaded : null;
+  const activity = data?.activity ?? null;
+  const deadline = activity?.verifiedAt ? postDeadline(Date.parse(activity.verifiedAt)) : null;
+  const now = useNow(deadline !== null, 15_000);
+  const expired = deadline !== null && now > deadline;
+
+  const retake = () => {
+    if (!activityId) return;
+    router.replace({ pathname: '/post/camera', params: { activityId } });
+  };
+
+  const post = async () => {
+    if (!draft) return;
+    setPosting(true);
+    setError(null);
+    try {
+      await dataStore.createPost({
+        activityId: draft.activityId,
+        photoBackUri: draft.back,
+        photoFrontUri: draft.front,
+      });
+      setDraft(null);
+      // Back to the feed, where the new proof is on top.
+      router.dismissTo('/');
+    } catch (e) {
+      const final = e instanceof DataStoreError && e.code !== 'notSignedIn';
+      setError({ text: postErrorText(e), final });
+      setPosting(false);
+    }
+  };
+
+  if (!draft) {
+    return (
+      <Screen footer={<Button label={t.common.back} variant="secondary" onPress={() => router.back()} />}>
+        <ScreenHeader back title={P.title} />
+        <Text style={[type.body, styles.muted]}>{P.errors.generic}</Text>
+      </Screen>
+    );
+  }
+
+  const blocked = expired || error?.final === true;
+  const footer = (
+    <>
+      <Button label={P.post} onPress={() => void post()} loading={posting} disabled={blocked || !activity} />
+      <Button label={P.retake} variant="ghost" onPress={retake} disabled={posting} />
+    </>
+  );
+
+  return (
+    <Screen scroll footer={footer}>
+      <ScreenHeader back title={P.title} />
+      <View style={styles.block}>
+        <ProofPhoto back={draft.back} front={draft.front} />
+        {!data ? (
+          <ActivityIndicator color={colors.accent} />
+        ) : activity ? (
+          <>
+            <StatCard activity={activity} />
+            {data.route ? (
+              <View style={styles.route}>
+                <RouteMap route={data.route} sport={activity.sport} />
+                <Text style={[type.caption, styles.dim]}>{P.routeNote}</Text>
+              </View>
+            ) : activity.source === 'gps' ? (
+              <Text style={[type.caption, styles.dim]}>{P.noMap}</Text>
+            ) : null}
+            {deadline !== null ? (
+              <Text style={[type.body, expired ? styles.error : styles.muted]}>
+                {expired ? P.errors.postWindowClosed : P.deadline(formatClock(new Date(deadline)))}
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <Text style={[type.body, styles.error]}>{P.errors.notFound}</Text>
+        )}
+        {error ? <Text style={[type.bodyBold, styles.error]}>{error.text}</Text> : null}
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  block: { gap: spacing.lg, paddingBottom: spacing.lg },
+  route: { gap: spacing.sm },
+  muted: { color: colors.textMuted },
+  dim: { color: colors.textDim },
+  error: { color: colors.danger },
+});

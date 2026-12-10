@@ -11,11 +11,12 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { StatCard } from '@/components/StatCard';
 import { dataStore } from '@/data';
 import type { Activity, Sport } from '@/data/types';
+import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
 import { showDevTools } from '@/lib/devTools';
 import { formatClock } from '@/lib/format';
 import { colors, spacing, type } from '@/theme';
-import { RULES } from '@/verification/rules';
+import { postDeadline } from '@/verification/post';
 
 const START_SCREEN: Record<Sport, Href> = {
   run: { pathname: '/activity/live', params: { sport: 'run' } },
@@ -29,13 +30,13 @@ export default function ResultScreen() {
   const router = useRouter();
   const R = t.activity.result;
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const [loaded, setLoaded] = useState<{ id: string; activity: Activity | null } | null>(null);
+  const [loaded, setLoaded] = useState<{ id: string; activity: Activity | null; posted: boolean } | null>(null);
 
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    void dataStore.getActivity(id).then((activity) => {
-      if (!cancelled) setLoaded({ id, activity });
+    void Promise.all([dataStore.getActivity(id), dataStore.getPostOfActivity(id)]).then(([activity, post]) => {
+      if (!cancelled) setLoaded({ id, activity, posted: post !== null });
     });
     return () => {
       cancelled = true;
@@ -44,6 +45,10 @@ export default function ResultScreen() {
 
   // undefined = still loading, null = not found
   const activity = !id ? null : loaded?.id === id ? loaded.activity : undefined;
+  const posted = loaded !== null && loaded.id === id && loaded.posted;
+  const deadline = activity?.verifiedAt ? postDeadline(Date.parse(activity.verifiedAt)) : null;
+  const now = useNow(deadline !== null && !posted, 15_000);
+  const canPost = activity?.status === 'verified' && !posted && deadline !== null && now <= deadline;
 
   const done = () => {
     if (router.canGoBack()) router.back();
@@ -53,7 +58,15 @@ export default function ResultScreen() {
   const footer =
     activity?.status === 'verified' ? (
       <>
-        <Button label={R.postProof} onPress={() => undefined} disabled />
+        {posted ? (
+          <Button label={R.toFeed} onPress={() => router.dismissTo('/')} />
+        ) : (
+          <Button
+            label={R.postProof}
+            disabled={!canPost}
+            onPress={() => router.push({ pathname: '/post/camera', params: { activityId: activity.id } })}
+          />
+        )}
         <Button label={R.done} variant="ghost" onPress={done} />
       </>
     ) : activity?.status === 'rejected' ? (
@@ -76,7 +89,7 @@ export default function ResultScreen() {
           {id ? null : <Text style={[type.body, styles.muted]}>{R.emptyHint}</Text>}
         </View>
       ) : activity.status === 'verified' ? (
-        <Verified activity={activity} />
+        <Verified activity={activity} deadline={deadline} posted={posted} expired={!posted && !canPost} />
       ) : (
         <Rejected activity={activity} />
       )}
@@ -90,10 +103,17 @@ export default function ResultScreen() {
   );
 }
 
-function Verified({ activity }: { activity: Activity }) {
+interface VerifiedProps {
+  activity: Activity;
+  deadline: number | null;
+  posted: boolean;
+  expired: boolean;
+}
+
+function Verified({ activity, deadline, posted, expired }: VerifiedProps) {
   const R = t.activity.result;
-  const verifiedAt = activity.verifiedAt ? new Date(activity.verifiedAt) : new Date();
-  const postUntil = new Date(verifiedAt.getTime() + RULES.post.maxDelayAfterVerificationS * 1000);
+  const until = deadline !== null ? formatClock(new Date(deadline)) : '';
+  const note = posted ? R.posted : expired ? R.postClosed(until) : R.postUntil(until);
   return (
     <View style={styles.block}>
       <View style={[styles.icon, { backgroundColor: colors.accent }]}>
@@ -103,8 +123,7 @@ function Verified({ activity }: { activity: Activity }) {
         {R.verified}
       </Text>
       <StatCard activity={activity} />
-      <Text style={[type.body, styles.text]}>{R.postUntil(formatClock(postUntil))}</Text>
-      <Text style={[type.caption, styles.muted]}>{R.postInStep2}</Text>
+      <Text style={[type.body, expired ? styles.muted : styles.text]}>{note}</Text>
       <Text style={[type.caption, styles.dim]}>{R.serverNote}</Text>
     </View>
   );
