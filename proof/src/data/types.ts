@@ -2,6 +2,11 @@
  * Domain types. They mirror the tables in supabase/migrations (snake_case there,
  * camelCase here). Timestamps are ISO strings, calendar dates are YYYY-MM-DD.
  */
+import type { RejectReason } from '@/verification/reasons';
+import type { LatLng, LngLatRing, TrackPoint } from '@/verification/types';
+
+export type { RejectReason } from '@/verification/reasons';
+export type { HealthWorkout, LatLng, LngLatRing, TrackPoint } from '@/verification/types';
 
 export const SPORTS = ['run', 'ride', 'gym', 'team'] as const;
 export type Sport = (typeof SPORTS)[number];
@@ -62,32 +67,18 @@ export interface Activity {
   avgHeartRateBpm: number | null;
   activeEnergyKcal: number | null;
   status: ActivityStatus;
-  rejectReasons: string[];
+  /** Empty unless rejected. Codes + numbers; the text comes from i18n. */
+  rejectReasons: RejectReason[];
   verifiedAt: string | null;
   venueId: string | null;
 }
 
-export interface TrackPoint {
-  lat: number;
-  lng: number;
-  /** Unix epoch milliseconds. */
-  ts: number;
-  accuracy: number | null;
-  speed: number | null;
-  mocked: boolean;
-}
-
-/** Raw GPS. Owner + server only, deleted after 7 days. */
+/** Raw GPS / check-in fixes. Owner + server only, deleted after 7 days. */
 export interface TrackRaw {
   activityId: string;
   points: TrackPoint[];
   createdAt: string;
   expiresAt: string;
-}
-
-export interface LatLng {
-  lat: number;
-  lng: number;
 }
 
 /** Shortened route (300 m cut at both ends) that friends may see. */
@@ -102,7 +93,7 @@ export interface Venue {
   name: string | null;
   sport: string | null;
   /** GeoJSON-style ring: [lng, lat][] */
-  polygon: [number, number][];
+  polygon: LngLatRing;
 }
 
 export interface Post {

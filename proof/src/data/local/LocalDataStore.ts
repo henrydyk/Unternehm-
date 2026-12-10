@@ -1,17 +1,31 @@
 import { validateUsername, normalizeUsername } from '@/lib/username';
 import { newId } from '@/lib/id';
 import { checkBirthdate } from '@/verification/age';
+import { verifyCheckin } from '@/verification/checkin';
+import { verifyGpsActivity } from '@/verification/gps';
+import { verifyHealthWorkout } from '@/verification/health';
+import { publicRoute } from '@/verification/privacy';
+import { RULES } from '@/verification/rules';
 import { berlinDate } from '@/verification/time';
 
-import { DataStoreError, type DataStore, type NewProfileInput } from '../DataStore';
+import {
+  DataStoreError,
+  type ActivitySubmission,
+  type DataStore,
+  type NewProfileInput,
+  type NewVenue,
+} from '../DataStore';
 import { createSeed, emptyDatabase, SEED_USER_IDS } from '../seed';
 import {
   SPORTS,
+  type Activity,
   type Database,
   type FeedItem,
+  type LatLng,
   type Post,
   type Profile,
   type PublicProfile,
+  type TrackPoint,
 } from '../types';
 import { canSeeContentOf } from '../visibility';
 
@@ -32,6 +46,7 @@ const DB_KEY = 'proof:db:v1';
 const SESSION_KEY = 'proof:session:v1';
 
 const SEED_IDS = new Set<string>(Object.values(SEED_USER_IDS));
+const DAY_MS = 86_400_000;
 
 function toPublic(profile: Profile): PublicProfile {
   const { birthdate: _birthdate, ...rest } = profile;
@@ -77,6 +92,8 @@ export class LocalDataStore implements DataStore {
     }
     if (loaded) {
       this.db = loaded;
+      // Same job as the pg_cron purge on the server: raw fixes live 7 days.
+      if (this.purgeExpiredTracks()) await this.persist();
     } else {
       this.db = createSeed(this.clock());
       await this.persist();
@@ -218,6 +235,123 @@ export class LocalDataStore implements DataStore {
         .sort((a, b) => b.count - a.count),
       commentCount,
     };
+  }
+
+  // --- Activities ------------------------------------------------------
+
+  async submitActivity(input: ActivitySubmission): Promise<Activity> {
+    const userId = this.requireUser();
+    const now = this.clock();
+    const id = newId();
+    const iso = (ms: number) => new Date(ms).toISOString();
+    let rawFixes: TrackPoint[] | null = null;
+    let route: LatLng[] | null = null;
+    let activity: Activity;
+
+    switch (input.source) {
+      case 'gps': {
+        const v = verifyGpsActivity(input);
+        activity = {
+          ...this.activityBase(id, userId, input.sport, 'gps', iso(input.startedAt), iso(input.endedAt), v),
+          durationS: v.durationS,
+          distanceM: Math.round(v.distanceM),
+          avgPaceSPerKm: v.avgPaceSPerKm === null ? null : Math.round(v.avgPaceSPerKm),
+        };
+        rawFixes = input.points;
+        route = v.ok ? publicRoute(v.routePoints) : null;
+        break;
+      }
+      case 'health': {
+        const v = verifyHealthWorkout(input.workout, now.getTime());
+        activity = {
+          ...this.activityBase(id, userId, 'gym', 'health', iso(input.workout.startedAt), iso(input.workout.endedAt), v),
+          durationS: v.durationS,
+          avgHeartRateBpm: v.avgHeartRateBpm,
+          activeEnergyKcal: v.activeEnergyKcal,
+        };
+        break;
+      }
+      case 'checkin': {
+        const venueId = this.upsertVenue(input.venue);
+        const v = verifyCheckin({ ...input, venue: input.venue.polygon });
+        activity = {
+          ...this.activityBase(id, userId, 'team', 'checkin', iso(input.startedAt), iso(input.endedAt), v),
+          durationS: v.durationS,
+          venueId,
+        };
+        rawFixes = input.pings;
+        break;
+      }
+    }
+
+    this.purgeExpiredTracks();
+    this.db.activities.push(activity);
+    if (rawFixes) {
+      this.db.tracksRaw.push({
+        activityId: id,
+        points: rawFixes,
+        createdAt: now.toISOString(),
+        expiresAt: new Date(now.getTime() + RULES.privacy.rawTrackRetentionDays * DAY_MS).toISOString(),
+      });
+    }
+    if (route) this.db.tracksPublic.push({ activityId: id, polyline: route });
+    await this.persist();
+    return activity;
+  }
+
+  async getActivity(activityId: string): Promise<Activity | null> {
+    const viewer = this.requireUser();
+    const activity = this.db.activities.find((a) => a.id === activityId);
+    if (!activity || !canSeeContentOf(this.db, viewer, activity.userId)) return null;
+    return activity;
+  }
+
+  private activityBase(
+    id: string,
+    userId: string,
+    sport: Activity['sport'],
+    source: Activity['source'],
+    startedAt: string,
+    endedAt: string,
+    verification: { ok: boolean; reasons: Activity['rejectReasons'] },
+  ): Activity {
+    return {
+      id,
+      userId,
+      sport,
+      source,
+      startedAt,
+      endedAt,
+      durationS: 0,
+      distanceM: null,
+      avgPaceSPerKm: null,
+      avgHeartRateBpm: null,
+      activeEnergyKcal: null,
+      status: verification.ok ? 'verified' : 'rejected',
+      rejectReasons: verification.ok ? [] : verification.reasons,
+      verifiedAt: verification.ok ? this.clock().toISOString() : null,
+      venueId: null,
+    };
+  }
+
+  /** Venues are OpenStreetMap data: one row per OSM object. */
+  private upsertVenue(venue: NewVenue): string {
+    const existing = this.db.venues.find((v) => v.osmId === venue.osmId);
+    if (existing) {
+      Object.assign(existing, venue);
+      return existing.id;
+    }
+    const id = newId();
+    this.db.venues.push({ id, ...venue });
+    return id;
+  }
+
+  /** Deletes raw fixes older than 7 days. Returns true if anything was removed. */
+  private purgeExpiredTracks(): boolean {
+    const now = this.clock().toISOString();
+    const before = this.db.tracksRaw.length;
+    this.db.tracksRaw = this.db.tracksRaw.filter((t) => t.expiresAt > now);
+    return this.db.tracksRaw.length !== before;
   }
 
   // --- Safety ----------------------------------------------------------

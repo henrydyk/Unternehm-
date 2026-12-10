@@ -1,4 +1,13 @@
-import type { FeedItem, Profile, PublicProfile, Sport } from './types';
+import type {
+  Activity,
+  FeedItem,
+  HealthWorkout,
+  Profile,
+  PublicProfile,
+  Sport,
+  TrackPoint,
+  Venue,
+} from './types';
 
 /**
  * The only way screens access data. Never import AsyncStorage or Supabase in
@@ -39,6 +48,18 @@ export interface DataStore {
   getFeed(): Promise<FeedItem[]>;
   getPostsOfUser(userId: string): Promise<FeedItem[]>;
 
+  // --- Activities --------------------------------------------------------
+  /**
+   * Verifies and stores an activity of the signed-in user and returns it
+   * (status verified or rejected, with reasons). The prototype verifies on
+   * the phone; with Supabase the Edge Function `verify-activity` does it with
+   * the same code from src/verification (step 5). Raw fixes are kept for
+   * 7 days, owner only.
+   */
+  submitActivity(input: ActivitySubmission): Promise<Activity>;
+  /** Own or a friend's activity; null otherwise. */
+  getActivity(activityId: string): Promise<Activity | null>;
+
   // --- Safety ------------------------------------------------------------
   blockUser(userId: string): Promise<void>;
   unblockUser(userId: string): Promise<void>;
@@ -55,6 +76,23 @@ export interface NewProfileInput {
   birthdate: string;
   favoriteSports: Sport[];
 }
+
+/** A sports pitch as found on OpenStreetMap (the store assigns the id). */
+export type NewVenue = Omit<Venue, 'id'>;
+
+/** Raw input for verification. Times are Unix epoch milliseconds. */
+export type ActivitySubmission =
+  | { source: 'gps'; sport: 'run' | 'ride'; startedAt: number; endedAt: number; points: TrackPoint[] }
+  | { source: 'health'; sport: 'gym'; workout: HealthWorkout }
+  | {
+      source: 'checkin';
+      sport: 'team';
+      venue: NewVenue;
+      startedAt: number;
+      endedAt: number;
+      /** Location queries every 3 min; the first one is the check-in. */
+      pings: TrackPoint[];
+    };
 
 export class DataStoreError extends Error {
   constructor(

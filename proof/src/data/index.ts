@@ -4,7 +4,7 @@ import type { DataStore } from './DataStore';
 import { LocalDataStore } from './local/LocalDataStore';
 import { withMemoryFallback } from './safeStorage';
 
-export type { DataStore } from './DataStore';
+export type { ActivitySubmission, DataStore, NewVenue } from './DataStore';
 export { DataStoreError } from './DataStore';
 
 /**

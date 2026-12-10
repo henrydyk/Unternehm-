@@ -79,7 +79,7 @@ create table public.activities (
   avg_heart_rate_bpm integer check (avg_heart_rate_bpm > 0),
   active_energy_kcal integer check (active_energy_kcal >= 0),
   status public.activity_status not null default 'pending',
-  reject_reasons text[] not null default '{}',
+  reject_reasons jsonb not null default '[]' check (jsonb_typeof(reject_reasons) = 'array'), -- [{code, ...numbers}]
   verified_at timestamptz,
   venue_id uuid references public.venues (id) on delete set null,
   created_at timestamptz not null default now(),
