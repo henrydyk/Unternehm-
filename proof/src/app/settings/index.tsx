@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { dataStore } from '@/data';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
+import { showDevTools } from '@/lib/devTools';
 import { colors, radius, spacing, type } from '@/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -48,7 +49,7 @@ export default function SettingsScreen() {
       {dataStore.backend === 'local' ? (
         <View style={styles.dev}>
           <Text style={[type.caption, styles.muted]}>{t.settings.prototypeNote}</Text>
-          {__DEV__ ? (
+          {showDevTools ? (
             <Pressable onPress={() => dataStore.resetPrototypeData()} hitSlop={8}>
               <Text style={[type.caption, styles.devLink]}>{t.settings.resetPrototype}</Text>
             </Pressable>

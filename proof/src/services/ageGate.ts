@@ -1,21 +1,24 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { withMemoryFallback } from '@/data/safeStorage';
+
 /**
  * Device-level age gate. After someone enters an under-18 birthdate, the
  * onboarding stays blocked on this device. We store only the fact, never the
  * entered date.
  */
 const KEY = 'proof:ageGateBlocked:v1';
+const storage = withMemoryFallback(AsyncStorage);
 
 export async function isAgeGateBlocked(): Promise<boolean> {
-  return (await AsyncStorage.getItem(KEY)) === '1';
+  return (await storage.getItem(KEY)) === '1';
 }
 
 export async function blockAgeGate(): Promise<void> {
-  await AsyncStorage.setItem(KEY, '1');
+  await storage.setItem(KEY, '1');
 }
 
 /** Dev only, so the 18+ check can be tested repeatedly. */
 export async function resetAgeGate(): Promise<void> {
-  await AsyncStorage.removeItem(KEY);
+  await storage.removeItem(KEY);
 }

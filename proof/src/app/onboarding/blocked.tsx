@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { t } from '@/i18n';
+import { showDevTools } from '@/lib/devTools';
 import { resetAgeGate } from '@/services/ageGate';
 import { colors, spacing, type } from '@/theme';
 
@@ -14,7 +15,7 @@ export default function BlockedScreen() {
   return (
     <Screen
       footer={
-        __DEV__ ? (
+        showDevTools ? (
           <Button
             label={t.onboarding.devReset}
             variant="ghost"
