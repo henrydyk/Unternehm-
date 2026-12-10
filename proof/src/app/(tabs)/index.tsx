@@ -1,25 +1,83 @@
+import { useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
+import { ModerationSheet, type ModerationTarget } from '@/components/ModerationSheet';
 import { PostCard } from '@/components/PostCard';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { dataStore } from '@/data';
+import { useSession } from '@/data/session';
+import type { FeedItem, ReactionEmoji } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
+import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
+import { toggledReactions } from '@/lib/reactions';
 import { colors, spacing } from '@/theme';
 
-/** Feed: only me and confirmed friends. Interactions follow in step 3. */
+/** Feed: only me and confirmed friends, newest first. */
 export default function FeedScreen() {
-  const { data, refreshing, refresh, loading } = useFocusData(() => dataStore.getFeed());
-  const now = new Date();
+  const router = useRouter();
+  const { userId: me } = useSession();
+  const { data, refreshing, refresh, loading, update } = useFocusData(() => dataStore.getFeed());
+  const nowMs = useNow(true, 60_000);
+  const now = useMemo(() => new Date(nowMs), [nowMs]);
+  const [menu, setMenu] = useState<ModerationTarget | null>(null);
+
+  const setReactions = useCallback(
+    (postId: string, reactions: FeedItem['reactions']) =>
+      update((items) => items?.map((i) => (i.post.id === postId ? { ...i, reactions } : i))),
+    [update],
+  );
+
+  const onReact = useCallback(
+    async (item: FeedItem, emoji: ReactionEmoji) => {
+      // Show the tap at once; the DataStore answer replaces it.
+      setReactions(item.post.id, toggledReactions(item.reactions, emoji));
+      try {
+        setReactions(item.post.id, await dataStore.toggleReaction(item.post.id, emoji));
+      } catch {
+        await refresh();
+      }
+    },
+    [setReactions, refresh],
+  );
+
+  const onOpenComments = useCallback(
+    (item: FeedItem) => router.push({ pathname: '/comments/[postId]', params: { postId: item.post.id } }),
+    [router],
+  );
+
+  const onOpenAuthor = useCallback(
+    (item: FeedItem) => {
+      if (item.author.id === me) router.navigate('/profile');
+      else router.push({ pathname: '/user/[id]', params: { id: item.author.id } });
+    },
+    [router, me],
+  );
+
+  const onMore = useCallback(
+    (item: FeedItem) => setMenu({ type: 'post', id: item.post.id, user: item.author }),
+    [],
+  );
 
   return (
     <Screen bottomInset={false} contentStyle={styles.noPad}>
       <FlatList
         data={data ?? []}
         keyExtractor={(item) => item.post.id}
-        renderItem={({ item }) => <PostCard item={item} now={now} />}
+        renderItem={({ item }) => (
+          <PostCard
+            item={item}
+            now={now}
+            isOwn={item.author.id === me}
+            onReact={onReact}
+            onOpenComments={onOpenComments}
+            onOpenAuthor={onOpenAuthor}
+            onMore={onMore}
+          />
+        )}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={<ScreenHeader title={t.feed.title} />}
         ListEmptyComponent={
@@ -29,6 +87,12 @@ export default function FeedScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />
         }
+      />
+      <ModerationSheet
+        key={menu?.id ?? 'closed'}
+        target={menu}
+        onClose={() => setMenu(null)}
+        onBlocked={() => void refresh()}
       />
     </Screen>
   );
