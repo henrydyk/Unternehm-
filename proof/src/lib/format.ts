@@ -1,0 +1,42 @@
+import { t } from '@/i18n';
+
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
+}
+
+/** 754 -> "12:34", 3723 -> "1:02:03" */
+export function formatDuration(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(s / 3600);
+  const minutes = Math.floor((s % 3600) / 60);
+  const seconds = s % 60;
+  if (hours > 0) return `${hours}:${pad2(minutes)}:${pad2(seconds)}`;
+  return `${minutes}:${pad2(seconds)}`;
+}
+
+/** 5234 -> "5,23" (km, German decimal comma) */
+export function formatKm(meters: number): string {
+  const km = Math.max(0, meters) / 1000;
+  return km.toFixed(2).replace('.', ',');
+}
+
+/** Seconds per km -> "5:12". Returns "–" for missing or absurd values. */
+export function formatPace(secondsPerKm: number | null): string {
+  if (secondsPerKm === null || !Number.isFinite(secondsPerKm) || secondsPerKm <= 0) return '–';
+  if (secondsPerKm >= 60 * 60) return '–';
+  const rounded = Math.round(secondsPerKm);
+  return `${Math.floor(rounded / 60)}:${pad2(rounded % 60)}`;
+}
+
+/** Relative time in German, e.g. "vor 5 Min.", "gestern". */
+export function formatTimeAgo(iso: string, now: Date): string {
+  const diffS = Math.max(0, (now.getTime() - new Date(iso).getTime()) / 1000);
+  if (diffS < 60) return t.time.justNow;
+  const minutes = Math.floor(diffS / 60);
+  if (minutes < 60) return t.time.minutesAgo(minutes);
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return t.time.hoursAgo(hours);
+  const days = Math.floor(hours / 24);
+  if (days === 1) return t.time.yesterday;
+  return t.time.daysAgo(days);
+}
