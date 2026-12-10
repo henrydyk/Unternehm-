@@ -115,7 +115,8 @@ create index posts_created_idx on public.posts (created_at desc);
 create table public.reactions (
   post_id uuid not null references public.posts (id) on delete cascade,
   user_id uuid not null references public.profiles (id) on delete cascade,
-  emoji text not null check (char_length(emoji) between 1 and 8),
+  -- Same set as REACTION_EMOJIS in src/data/types.ts.
+  emoji text not null check (emoji in ('🔥', '💪', '👏', '⚡')),
   created_at timestamptz not null default now(),
   primary key (post_id, user_id, emoji)
 );
@@ -124,7 +125,8 @@ create table public.comments (
   id uuid primary key default gen_random_uuid(),
   post_id uuid not null references public.posts (id) on delete cascade,
   user_id uuid not null references public.profiles (id) on delete cascade,
-  text text not null check (char_length(btrim(text)) between 1 and 500),
+  -- Clients send trimmed text (src/lib/comment.ts); whitespace only is refused.
+  text text not null check (char_length(text) between 1 and 500 and btrim(text, E' \t\r\n') <> ''),
   created_at timestamptz not null default now()
 );
 create index comments_post_idx on public.comments (post_id, created_at);

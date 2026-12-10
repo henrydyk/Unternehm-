@@ -1,5 +1,6 @@
-import { validateUsername, normalizeUsername } from '@/lib/username';
+import { normalizeComment } from '@/lib/comment';
 import { newId } from '@/lib/id';
+import { validateUsername, normalizeUsername } from '@/lib/username';
 import { checkBirthdate } from '@/verification/age';
 import { verifyCheckin } from '@/verification/checkin';
 import { verifyGpsActivity } from '@/verification/gps';
@@ -16,19 +17,26 @@ import {
   type DataStore,
   type NewPostInput,
   type NewProfileInput,
+  type NewReport,
   type NewVenue,
 } from '../DataStore';
 import { isPlaceholderPhoto, type PhotoStore } from '../photos';
 import { createSeed, emptyDatabase, SEED_USER_IDS } from '../seed';
 import {
+  REACTION_EMOJIS,
+  REPORT_REASONS,
   SPORTS,
   type Activity,
+  type Comment,
+  type CommentItem,
   type Database,
   type FeedItem,
   type LatLng,
   type Post,
   type Profile,
   type PublicProfile,
+  type ReactionCount,
+  type ReactionEmoji,
   type TrackPoint,
 } from '../types';
 import { canSeeContentOf } from '../visibility';
@@ -291,20 +299,6 @@ export class LocalDataStore implements DataStore {
     const author = this.findProfile(post.userId);
     const activity = this.db.activities.find((a) => a.id === post.activityId);
     if (!author || !activity) return null;
-
-    const counts = new Map<string, { count: number; mine: boolean }>();
-    for (const r of this.db.reactions) {
-      if (r.postId !== post.id || !canSeeContentOf(this.db, viewer, r.userId)) continue;
-      const entry = counts.get(r.emoji) ?? { count: 0, mine: false };
-      entry.count += 1;
-      entry.mine ||= r.userId === viewer;
-      counts.set(r.emoji, entry);
-    }
-
-    const commentCount = this.db.comments.filter(
-      (c) => c.postId === post.id && canSeeContentOf(this.db, viewer, c.userId),
-    ).length;
-
     const track = this.db.tracksPublic.find((tp) => tp.activityId === activity.id);
 
     return {
@@ -313,11 +307,100 @@ export class LocalDataStore implements DataStore {
       author: toPublic(author),
       activity,
       route: track?.polyline ?? null,
-      reactions: [...counts.entries()]
-        .map(([emoji, v]) => ({ emoji, ...v }))
-        .sort((a, b) => b.count - a.count),
-      commentCount,
+      reactions: this.reactionsOf(viewer, post.id),
+      commentCount: this.visibleComments(viewer, post.id).length,
     };
+  }
+
+  // --- Reactions and comments --------------------------------------------
+
+  async getPost(postId: string): Promise<FeedItem | null> {
+    const viewer = this.requireUser();
+    const post = this.visiblePost(viewer, postId);
+    return post ? this.toFeedItem(viewer, post) : null;
+  }
+
+  async toggleReaction(postId: string, emoji: ReactionEmoji): Promise<ReactionCount[]> {
+    const me = this.requireUser();
+    if (!(REACTION_EMOJIS as readonly string[]).includes(emoji)) throw new DataStoreError('notAllowed');
+    if (!this.visiblePost(me, postId)) throw new DataStoreError('notFound');
+
+    const index = this.db.reactions.findIndex((r) => r.postId === postId && r.userId === me && r.emoji === emoji);
+    if (index >= 0) this.db.reactions.splice(index, 1);
+    else this.db.reactions.push({ postId, userId: me, emoji, createdAt: this.clock().toISOString() });
+    await this.persist();
+    return this.reactionsOf(me, postId);
+  }
+
+  async getComments(postId: string): Promise<CommentItem[]> {
+    const viewer = this.requireUser();
+    const post = this.visiblePost(viewer, postId);
+    if (!post) throw new DataStoreError('notFound');
+    return this.visibleComments(viewer, postId)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((comment) => this.toCommentItem(viewer, post, comment))
+      .filter((item): item is CommentItem => item !== null);
+  }
+
+  async addComment(postId: string, text: string): Promise<CommentItem> {
+    const me = this.requireUser();
+    const post = this.visiblePost(me, postId);
+    if (!post) throw new DataStoreError('notFound');
+    const normalized = normalizeComment(text);
+    if (normalized === null) throw new DataStoreError('commentInvalid');
+
+    const comment: Comment = {
+      id: newId(),
+      postId,
+      userId: me,
+      text: normalized,
+      createdAt: this.clock().toISOString(),
+    };
+    this.db.comments.push(comment);
+    await this.persist();
+    const item = this.toCommentItem(me, post, comment);
+    if (!item) throw new DataStoreError('notFound');
+    return item;
+  }
+
+  async deleteComment(commentId: string): Promise<void> {
+    const me = this.requireUser();
+    const comment = this.db.comments.find((c) => c.id === commentId);
+    const post = comment ? this.visiblePost(me, comment.postId) : undefined;
+    if (!comment || !post || !canSeeContentOf(this.db, me, comment.userId)) throw new DataStoreError('notFound');
+    if (comment.userId !== me && post.userId !== me) throw new DataStoreError('notAllowed');
+    this.db.comments = this.db.comments.filter((c) => c.id !== commentId);
+    await this.persist();
+  }
+
+  /** A post the viewer may see (own or a friend's, no block either way). */
+  private visiblePost(viewer: string, postId: string): Post | undefined {
+    const post = this.db.posts.find((p) => p.id === postId);
+    return post && canSeeContentOf(this.db, viewer, post.userId) ? post : undefined;
+  }
+
+  /** Like the RLS policy: reactions only of people the viewer may see. */
+  private reactionsOf(viewer: string, postId: string): ReactionCount[] {
+    const counts = new Map<string, { count: number; mine: boolean }>();
+    for (const r of this.db.reactions) {
+      if (r.postId !== postId || !canSeeContentOf(this.db, viewer, r.userId)) continue;
+      const entry = counts.get(r.emoji) ?? { count: 0, mine: false };
+      entry.count += 1;
+      entry.mine ||= r.userId === viewer;
+      counts.set(r.emoji, entry);
+    }
+    return [...counts.entries()].map(([emoji, v]) => ({ emoji, ...v })).sort((a, b) => b.count - a.count);
+  }
+
+  /** Like the RLS policy: comments only of people the viewer may see. */
+  private visibleComments(viewer: string, postId: string): Comment[] {
+    return this.db.comments.filter((c) => c.postId === postId && canSeeContentOf(this.db, viewer, c.userId));
+  }
+
+  private toCommentItem(viewer: string, post: Post, comment: Comment): CommentItem | null {
+    const author = this.findProfile(comment.userId);
+    if (!author) return null;
+    return { comment, author: toPublic(author), canDelete: comment.userId === viewer || post.userId === viewer };
   }
 
   // --- Activities ------------------------------------------------------
@@ -444,6 +527,45 @@ export class LocalDataStore implements DataStore {
   }
 
   // --- Safety ----------------------------------------------------------
+
+  async report(input: NewReport): Promise<void> {
+    const me = this.requireUser();
+    if (!(REPORT_REASONS as readonly string[]).includes(input.reason)) throw new DataStoreError('notAllowed');
+    const ownerId = this.reportTargetOwner(me, input);
+    if (ownerId === me) throw new DataStoreError('notAllowed');
+
+    this.db.reports.push({
+      id: newId(),
+      reporterId: me,
+      targetType: input.targetType,
+      targetId: input.targetId,
+      reason: input.reason,
+      createdAt: this.clock().toISOString(),
+    });
+    await this.persist();
+  }
+
+  /**
+   * Who the reported thing belongs to. Posts and comments must be visible to
+   * the reporter; a profile only has to exist (friend requests come from
+   * strangers too).
+   */
+  private reportTargetOwner(viewer: string, { targetType, targetId }: NewReport): string {
+    if (targetType === 'profile') {
+      if (!this.findProfile(targetId)) throw new DataStoreError('notFound');
+      return targetId;
+    }
+    if (targetType === 'post') {
+      const post = this.visiblePost(viewer, targetId);
+      if (!post) throw new DataStoreError('notFound');
+      return post.userId;
+    }
+    const comment = this.db.comments.find((c) => c.id === targetId);
+    if (!comment || !this.visiblePost(viewer, comment.postId) || !canSeeContentOf(this.db, viewer, comment.userId)) {
+      throw new DataStoreError('notFound');
+    }
+    return comment.userId;
+  }
 
   async blockUser(userId: string): Promise<void> {
     const me = this.requireUser();

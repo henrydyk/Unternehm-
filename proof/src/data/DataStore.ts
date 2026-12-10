@@ -1,10 +1,15 @@
 import type {
   Activity,
+  CommentItem,
   FeedItem,
   HealthWorkout,
   LatLng,
   Profile,
   PublicProfile,
+  ReactionCount,
+  ReactionEmoji,
+  ReportReason,
+  ReportTargetType,
   Sport,
   TrackPoint,
   Venue,
@@ -57,6 +62,21 @@ export interface DataStore {
   createPost(input: NewPostInput): Promise<FeedItem>;
   /** The post of a visible activity, or null if there is none (yet). */
   getPostOfActivity(activityId: string): Promise<FeedItem | null>;
+  /** A post of me or a friend; null otherwise (e.g. after a block). */
+  getPost(postId: string): Promise<FeedItem | null>;
+
+  // --- Reactions and comments -------------------------------------------
+  /**
+   * Gives my reaction with this emoji, or takes it back if I already gave it
+   * (one per user and emoji). Returns the post's reactions afterwards.
+   */
+  toggleReaction(postId: string, emoji: ReactionEmoji): Promise<ReactionCount[]>;
+  /** Comments of a visible post, oldest first, only by people I may see. */
+  getComments(postId: string): Promise<CommentItem[]>;
+  /** Stores the trimmed text (1–500 characters, else `commentInvalid`). */
+  addComment(postId: string, text: string): Promise<CommentItem>;
+  /** The author deletes their comment; the post owner deletes any on their post. */
+  deleteComment(commentId: string): Promise<void>;
 
   // --- Activities --------------------------------------------------------
   /**
@@ -76,6 +96,15 @@ export interface DataStore {
   getPublicRoute(activityId: string): Promise<LatLng[] | null>;
 
   // --- Safety ------------------------------------------------------------
+  /**
+   * Reports a post, comment or profile for moderation. Nobody else sees the
+   * report. The prototype only stores it; review comes with Supabase (step 5).
+   */
+  report(input: NewReport): Promise<void>;
+  /**
+   * Ends the friendship (and open requests) and hides all content in both
+   * directions. Unblocking does not restore the friendship.
+   */
   blockUser(userId: string): Promise<void>;
   unblockUser(userId: string): Promise<void>;
   listBlockedUsers(): Promise<PublicProfile[]>;
@@ -97,6 +126,12 @@ export interface NewPostInput {
   /** Photos as the camera returned them (temporary file URIs, data URIs on web). */
   photoBackUri: string;
   photoFrontUri: string;
+}
+
+export interface NewReport {
+  targetType: ReportTargetType;
+  targetId: string;
+  reason: ReportReason;
 }
 
 /** A sports pitch as found on OpenStreetMap (the store assigns the id). */
@@ -128,7 +163,8 @@ export class DataStoreError extends Error {
       | 'notAllowed'
       | 'notVerified'
       | 'postWindowClosed'
-      | 'alreadyPosted',
+      | 'alreadyPosted'
+      | 'commentInvalid',
     message?: string,
   ) {
     super(message ?? code);

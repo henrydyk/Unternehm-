@@ -122,6 +122,38 @@ do $$ begin
 exception when unique_violation then raise notice 'ok - exactly one post per activity';
 end $$;
 
+-- Reactions and comments on a friend's post; reports stay with the reporter.
+insert into public.reactions (post_id, user_id, emoji) values ('00000000-0000-4000-8002-000000000002', auth.uid(), '💪');
+select pg_temp.check((select count(*) from public.reactions where post_id = '00000000-0000-4000-8002-000000000002') = 1, 'Lena reacts on Jonas'' post');
+
+do $$ begin
+  insert into public.reactions (post_id, user_id, emoji) values ('00000000-0000-4000-8002-000000000002', auth.uid(), 'lol');
+  raise exception 'FAILED: reaction outside the emoji set';
+exception when check_violation then raise notice 'ok - only the four reaction emojis';
+end $$;
+
+do $$ begin
+  insert into public.reactions (post_id, user_id, emoji) values ('00000000-0000-4000-8002-000000000005', auth.uid(), '🔥');
+  raise exception 'FAILED: reaction on a post Lena may not see';
+exception when insufficient_privilege then raise notice 'ok - no reactions on posts of non-friends';
+end $$;
+
+do $$ begin
+  insert into public.comments (post_id, user_id, text) values ('00000000-0000-4000-8002-000000000002', auth.uid(), E' \n ');
+  raise exception 'FAILED: whitespace-only comment';
+exception when check_violation then raise notice 'ok - no empty comments';
+end $$;
+
+do $$ begin
+  insert into public.comments (post_id, user_id, text) values ('00000000-0000-4000-8002-000000000005', auth.uid(), 'hi');
+  raise exception 'FAILED: comment on a post Lena may not see';
+exception when insufficient_privilege then raise notice 'ok - no comments on posts of non-friends';
+end $$;
+
+insert into public.reports (reporter_id, target_type, target_id, reason)
+values (auth.uid(), 'post', '00000000-0000-4000-8002-000000000004', 'spam');
+select pg_temp.check((select count(*) from public.reports) = 1, 'Lena reads her own report');
+
 -- Block Jonas: friendship ends, content disappears both ways.
 insert into public.blocks (blocker_id, blocked_id) values (auth.uid(), '00000000-0000-4000-8000-000000000002');
 select pg_temp.check(not exists (select 1 from public.posts where user_id = '00000000-0000-4000-8000-000000000002'), 'after blocking, Jonas'' posts are gone for Lena');
@@ -131,6 +163,7 @@ select pg_temp.check(exists (select 1 from public.profiles where id = '00000000-
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
 select pg_temp.check(not exists (select 1 from public.posts where user_id = '00000000-0000-4000-8000-000000000001'), 'blocked Jonas no longer sees Lena');
 select pg_temp.check((select count(*) from public.tracks_raw) = 0, 'Jonas never sees Lena''s raw GPS');
+select pg_temp.check((select count(*) from public.reports) = 0, 'reports are private to the reporter');
 select pg_temp.check((select count(*) from public.find_user_by_username('lena.laeuft')) = 0, 'search hides users who blocked you');
 
 do $$ begin
@@ -138,6 +171,18 @@ do $$ begin
   raise exception 'FAILED: friend request despite block';
 exception when insufficient_privilege then raise notice 'ok - no friend request while blocked';
 end $$;
+
+-- ---------------------------------------------------------------- comment deletion
+-- Can owns post 4: he may delete Lena's comment there; Sophie may not delete Can's.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
+insert into public.comments (post_id, user_id, text) values ('00000000-0000-4000-8002-000000000004', auth.uid(), 'wir natürlich');
+select pg_temp.check((select count(*) from public.comments where post_id = '00000000-0000-4000-8002-000000000004') = 3, 'Can sees all comments on his post');
+with d as (delete from public.comments where user_id = '00000000-0000-4000-8000-000000000001' returning 1)
+select pg_temp.check((select count(*) from d) = 1, 'the post owner deletes a friend''s comment on his post');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', false);
+with d as (delete from public.comments where user_id = '00000000-0000-4000-8000-000000000004' returning 1)
+select pg_temp.check((select count(*) from d) = 0, 'nobody else deletes someone''s comment');
 
 -- ---------------------------------------------------------------- under 18 and anon
 reset role;

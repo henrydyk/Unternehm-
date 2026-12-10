@@ -17,6 +17,14 @@ export type FriendshipStatus = 'pending' | 'accepted';
 export type ReportTargetType = 'post' | 'comment' | 'profile';
 export type ChallengeMetric = 'distance' | 'minutes' | 'proofs';
 
+/** The reactions a post can get, each once per user. Same list as the check in the SQL schema. */
+export const REACTION_EMOJIS = ['🔥', '💪', '👏', '⚡'] as const;
+export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
+
+/** Why something is reported. Stored as the code; moderation reads it (step 5). */
+export const REPORT_REASONS = ['spam', 'harassment', 'nudity', 'violence', 'fake_activity', 'other'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
 export const SOURCE_BY_SPORT: Record<Sport, ActivitySource> = {
   run: 'gps',
   ride: 'gps',
@@ -162,6 +170,21 @@ export interface Database {
   challengeMembers: ChallengeMember[];
 }
 
+/** How often an emoji was given to a post, by people the viewer may see. */
+export interface ReactionCount {
+  emoji: string;
+  count: number;
+  mine: boolean;
+}
+
+/** A comment with what the comment list needs. */
+export interface CommentItem {
+  comment: Comment;
+  author: PublicProfile;
+  /** The viewer wrote it or owns the post. */
+  canDelete: boolean;
+}
+
 /** A post with everything a feed card needs. */
 export interface FeedItem {
   post: Post;
@@ -170,6 +193,6 @@ export interface FeedItem {
   author: PublicProfile;
   activity: Activity;
   route: LatLng[] | null;
-  reactions: { emoji: string; count: number; mine: boolean }[];
+  reactions: ReactionCount[];
   commentCount: number;
 }

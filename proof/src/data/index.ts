@@ -5,7 +5,7 @@ import { devicePhotoStore } from './local/devicePhotoStore';
 import { LocalDataStore } from './local/LocalDataStore';
 import { withMemoryFallback } from './safeStorage';
 
-export type { ActivitySubmission, DataStore, NewPostInput, NewVenue } from './DataStore';
+export type { ActivitySubmission, DataStore, NewPostInput, NewReport, NewVenue } from './DataStore';
 export { DataStoreError } from './DataStore';
 
 /**
