@@ -13,6 +13,15 @@ Aktueller Stand: **Prototyp (Schritt 0)**. Alle Daten bleiben auf deinem Handy, 
 | 5 | Supabase (echter Server) | offen |
 | 6 | Development Build, Login, Health, Stores | offen |
 
+## Ohne Installation ansehen
+
+Es gibt eine klickbare Vorschau im Browser (für dich privat):
+https://claude.ai/artifact/VWcYC2UFHQkNP3tspo6WkD
+
+Das ist die Web-Version derselben App. Kamera, GPS und Health gehen dort nicht, und
+die Daten können beim Neuladen zurückgesetzt werden. Für den echten Test (ab Schritt 1)
+brauchst du Expo Go auf dem Handy, siehe unten.
+
 ## Voraussetzungen
 
 - **Node.js LTS** auf deinem Computer: https://nodejs.org (den grünen „LTS“-Button nehmen)
@@ -76,6 +85,7 @@ npm run check     # Typecheck + Lint + Unit-Tests (muss vor jedem Commit grün s
 npm test          # nur Unit-Tests (Vitest)
 npm run test:db   # Supabase-Migration + RLS-Tests gegen ein lokales Wegwerf-Postgres (braucht PostgreSQL 15+)
 npx expo-doctor   # prüft Paketversionen
+npm run preview:web  # baut die Browser-Vorschau nach dist/preview (relative Pfade, Dev-Schalter sichtbar)
 ```
 
 Aufbau und Regeln: siehe [`CLAUDE.md`](./CLAUDE.md). Kurz:

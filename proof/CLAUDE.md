@@ -196,3 +196,5 @@ Halte `README.md` (in diesem Ordner) laufend aktuell, auf Deutsch: Voraussetzung
 - Europe/Berlin-Datum wird in `verification/time.ts` per EU-Sommerzeitregel berechnet (nicht per `Intl`), damit Hermes, Node und Deno identisch rechnen.
 - Bei einer Unter-18-Eingabe merkt sich das Gerät nur die Sperre, nicht das Datum. Im Dev-Modus gibt es einen Reset-Link.
 - RLS-Tests: `npm run test:db` (startet ein Wegwerf-Postgres mit Supabase-Stubs).
+- Browser-Vorschau für Tim (ohne Installation): `npm run preview:web` baut einen Web-Export mit relativen Pfaden. Dafür sind Async Routes im Web aus (`asyncRoutes.web: false`, ein einziges Bundle). Web ist keine Zielplattform, nur Vorschau.
+- `EXPO_PUBLIC_PREVIEW=1` zeigt die Dev-Schalter auch im Vorschau-Build (`src/lib/devTools.ts`). Speicher fällt auf In-Memory zurück, wenn `localStorage` gesperrt ist (`src/data/safeStorage.ts`).
