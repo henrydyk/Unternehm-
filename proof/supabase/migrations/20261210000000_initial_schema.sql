@@ -148,12 +148,17 @@ create table public.challenges (
   week_end date not null,
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now(),
-  check (week_end = week_start + 6)
+  check (week_end = week_start + 6),
+  check (extract(isodow from week_start) = 1) -- Monday to Sunday
 );
 
+-- Members are invited by the creator (joined_at null) and join themselves.
+-- Only joined members appear in the leaderboard: nobody's name and score is
+-- shown to the group without their consent.
 create table public.challenge_members (
   challenge_id uuid not null references public.challenges (id) on delete cascade,
   user_id uuid not null references public.profiles (id) on delete cascade,
+  joined_at timestamptz,
   primary key (challenge_id, user_id)
 );
 create index challenge_members_user_idx on public.challenge_members (user_id);
@@ -346,6 +351,39 @@ as $$
   select count(*)::integer from reset;
 $$;
 
+-- Weekly challenge leaderboard, readable by joined members only. Lists the
+-- joined members except anyone blocked in either direction. Counts proofs
+-- (verified activities with a post) by the post's Berlin calendar day, like
+-- src/verification/challenge.ts. Distance in meters, minutes in seconds.
+create function public.challenge_leaderboard(p_challenge_id uuid)
+returns table (user_id uuid, username text, value bigint)
+language sql stable security definer set search_path = ''
+as $$
+  select m.user_id,
+         p.username,
+         coalesce((
+           select case c.metric
+                    when 'distance' then sum(coalesce(a.distance_m, 0))::bigint
+                    when 'minutes' then sum(a.duration_s)::bigint
+                    else count(*)::bigint
+                  end
+           from public.posts po
+           join public.activities a on a.id = po.activity_id
+           where po.user_id = m.user_id
+             and a.status = 'verified'
+             and (po.created_at at time zone 'Europe/Berlin')::date between c.week_start and c.week_end
+         ), 0)
+  from public.challenges c
+  join public.challenge_members m on m.challenge_id = c.id and m.joined_at is not null
+  join public.profiles p on p.id = m.user_id
+  where c.id = p_challenge_id
+    and exists (
+      select 1 from public.challenge_members me
+      where me.challenge_id = c.id and me.user_id = auth.uid() and me.joined_at is not null
+    )
+    and (m.user_id = auth.uid() or not private.is_blocked_either_way(auth.uid(), m.user_id));
+$$;
+
 -- Removes raw GPS after 7 days. Scheduled with pg_cron in step 5.
 create function public.purge_expired_tracks()
 returns integer
@@ -363,6 +401,7 @@ revoke execute on all functions in schema public, private from public, anon, aut
 grant execute on all functions in schema private to authenticated;
 grant execute on function public.find_user_by_username(text) to authenticated;
 grant execute on function public.friend_requests() to authenticated;
+grant execute on function public.challenge_leaderboard(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Privileges: least privilege per column; RLS decides which rows.
@@ -394,6 +433,7 @@ grant insert (reporter_id, target_type, target_id, reason) on public.reports to 
 grant select on public.reports to authenticated;
 grant select, insert, delete on public.challenges to authenticated;
 grant select, insert, delete on public.challenge_members to authenticated;
+grant update (joined_at) on public.challenge_members to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Row Level Security
@@ -517,20 +557,29 @@ create policy "reports: read own"
 create policy "challenges: members and creator"
   on public.challenges for select to authenticated
   using (created_by = auth.uid() or private.is_challenge_member(id));
-create policy "challenges: create own"
-  on public.challenges for insert to authenticated with check (created_by = auth.uid());
+create policy "challenges: create own, this week or later"
+  on public.challenges for insert to authenticated
+  with check (created_by = auth.uid()
+              and week_start >= date_trunc('week', (now() at time zone 'Europe/Berlin')::date)::date);
 create policy "challenges: creator deletes"
   on public.challenges for delete to authenticated using (created_by = auth.uid());
 
 create policy "challenge_members: fellow members"
   on public.challenge_members for select to authenticated
   using (private.is_challenge_member(challenge_id));
-create policy "challenge_members: creator adds self or friends"
+create policy "challenge_members: creator joins and invites friends"
   on public.challenge_members for insert to authenticated
   with check (
     exists (select 1 from public.challenges c where c.id = challenge_id and c.created_by = auth.uid())
-    and (user_id = auth.uid() or private.are_friends(auth.uid(), user_id))
+    and ((user_id = auth.uid() and joined_at is not null)
+         or (joined_at is null
+             and private.are_friends(auth.uid(), user_id)
+             and not private.is_blocked_either_way(auth.uid(), user_id)))
   );
+create policy "challenge_members: invitee joins"
+  on public.challenge_members for update to authenticated
+  using (user_id = auth.uid() and joined_at is null)
+  with check (user_id = auth.uid() and joined_at is not null);
 create policy "challenge_members: leave or creator removes"
   on public.challenge_members for delete to authenticated
   using (user_id = auth.uid()

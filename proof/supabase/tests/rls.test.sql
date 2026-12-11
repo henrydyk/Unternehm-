@@ -225,6 +225,70 @@ with d as (delete from public.friendships where requester_id = '00000000-0000-40
 select pg_temp.check((select count(*) from d) = 1, 'the addressee declines a request');
 select pg_temp.check((select count(*) from public.friend_requests()) = 0, 'no open requests left for Lena');
 
+-- ---------------------------------------------------------------- challenges
+-- Lena (1) and Can (4) are friends; Sophie (5) is Can's friend, not Lena's.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
+do $$ begin
+  insert into public.challenges (name, metric, week_start, week_end, created_by)
+  values ('Zu spät', 'proofs', date_trunc('week', (now() at time zone 'Europe/Berlin')::date)::date - 7,
+          date_trunc('week', (now() at time zone 'Europe/Berlin')::date)::date - 1, auth.uid());
+  raise exception 'FAILED: challenge for a past week';
+exception when insufficient_privilege then raise notice 'ok - no challenges for past weeks';
+end $$;
+do $$ begin
+  insert into public.challenges (name, metric, week_start, week_end, created_by)
+  values ('Dienstag', 'proofs', date_trunc('week', (now() at time zone 'Europe/Berlin')::date)::date + 8,
+          date_trunc('week', (now() at time zone 'Europe/Berlin')::date)::date + 14, auth.uid());
+  raise exception 'FAILED: week starting on a Tuesday';
+exception when check_violation then raise notice 'ok - a challenge week starts on Monday';
+end $$;
+insert into public.challenges (id, name, metric, week_start, week_end, created_by)
+values ('00000000-0000-4000-8004-000000000001', 'Proof-Woche', 'proofs',
+        date_trunc('week', (now() at time zone 'Europe/Berlin')::date)::date,
+        date_trunc('week', (now() at time zone 'Europe/Berlin')::date)::date + 6, auth.uid());
+insert into public.challenge_members (challenge_id, user_id, joined_at)
+values ('00000000-0000-4000-8004-000000000001', auth.uid(), now());
+do $$ begin
+  insert into public.challenge_members (challenge_id, user_id, joined_at)
+  values ('00000000-0000-4000-8004-000000000001', '00000000-0000-4000-8000-000000000004', now());
+  raise exception 'FAILED: friend joined without accepting';
+exception when insufficient_privilege then raise notice 'ok - friends are invited, they join themselves';
+end $$;
+do $$ begin
+  insert into public.challenge_members (challenge_id, user_id)
+  values ('00000000-0000-4000-8004-000000000001', '00000000-0000-4000-8000-000000000005');
+  raise exception 'FAILED: invited a non-friend';
+exception when insufficient_privilege then raise notice 'ok - only friends can be invited';
+end $$;
+insert into public.challenge_members (challenge_id, user_id)
+values ('00000000-0000-4000-8004-000000000001', '00000000-0000-4000-8000-000000000004');
+select pg_temp.check((select count(*) from public.challenge_leaderboard('00000000-0000-4000-8004-000000000001')) = 1,
+  'the leaderboard lists only joined members');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
+select pg_temp.check((select count(*) from public.challenges) = 1, 'an invited friend sees the challenge');
+select pg_temp.check((select count(*) from public.challenge_leaderboard('00000000-0000-4000-8004-000000000001')) = 0,
+  'no scores before joining');
+with u as (update public.challenge_members set joined_at = now() where user_id <> auth.uid() returning 1)
+select pg_temp.check((select count(*) from u) = 0, 'nobody joins in someone else''s name');
+with u as (update public.challenge_members set joined_at = now() where user_id = auth.uid() returning 1)
+select pg_temp.check((select count(*) from u) = 1, 'the invited friend joins');
+select pg_temp.check((select value from public.challenge_leaderboard('00000000-0000-4000-8004-000000000001')
+                      where username = 'can.kickt') = 1, 'Can''s proof this week counts 1');
+select pg_temp.check((select value from public.challenge_leaderboard('00000000-0000-4000-8004-000000000001')
+                      where username = 'lena.laeuft') = 2, 'Lena''s two proofs count 2');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', false);
+select pg_temp.check((select count(*) from public.challenges) = 0, 'outsiders do not see the challenge');
+select pg_temp.check((select count(*) from public.challenge_leaderboard('00000000-0000-4000-8004-000000000001')) = 0,
+  'outsiders get no leaderboard');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
+with d as (delete from public.challenges returning 1)
+select pg_temp.check((select count(*) from d) = 0, 'only the creator deletes a challenge');
+with d as (delete from public.challenge_members where user_id = auth.uid() returning 1)
+select pg_temp.check((select count(*) from d) = 1, 'a member leaves');
+
 -- ---------------------------------------------------------------- under 18 and anon
 reset role;
 insert into auth.users (id) values ('00000000-0000-4000-8000-000000000099');

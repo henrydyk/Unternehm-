@@ -4,9 +4,11 @@
  */
 import type { RejectReason } from '@/verification/reasons';
 import type { LatLng, LngLatRing, TrackPoint } from '@/verification/types';
+import type { ChallengeMetric } from '@/verification/challenge';
 
 export type { RejectReason } from '@/verification/reasons';
 export type { HealthWorkout, LatLng, LngLatRing, TrackPoint } from '@/verification/types';
+export { CHALLENGE_METRICS, CHALLENGE_NAME_MAX, type ChallengeMetric } from '@/verification/challenge';
 
 export const SPORTS = ['run', 'ride', 'gym', 'team'] as const;
 export type Sport = (typeof SPORTS)[number];
@@ -15,7 +17,6 @@ export type ActivitySource = 'gps' | 'health' | 'checkin';
 export type ActivityStatus = 'pending' | 'verified' | 'rejected';
 export type FriendshipStatus = 'pending' | 'accepted';
 export type ReportTargetType = 'post' | 'comment' | 'profile';
-export type ChallengeMetric = 'distance' | 'minutes' | 'proofs';
 
 /** The reactions a post can get, each once per user. Same list as the check in the SQL schema. */
 export const REACTION_EMOJIS = ['🔥', '💪', '👏', '⚡'] as const;
@@ -151,6 +152,8 @@ export interface Challenge {
 export interface ChallengeMember {
   challengeId: string;
   userId: string;
+  /** null while only invited; the leaderboard shows joined members only. */
+  joinedAt: string | null;
 }
 
 /** Everything the local prototype persists. Same shape as the SQL schema. */
@@ -201,6 +204,31 @@ export interface FriendRequest {
   username: string;
   direction: 'incoming' | 'outgoing';
   createdAt: string;
+}
+
+export type ChallengeMembership = 'joined' | 'invited';
+
+export interface LeaderboardRow {
+  userId: string;
+  username: string;
+  /** Meters, seconds or number of proofs, depending on the metric. */
+  value: number;
+  /** 1 = first; equal values share a rank. */
+  rank: number;
+  isMe: boolean;
+}
+
+/** A challenge as the list and the detail screen show it. */
+export interface ChallengeView {
+  challenge: Challenge;
+  /** Null if the creator is gone or not visible any more. */
+  creatorUsername: string | null;
+  isCreator: boolean;
+  membership: ChallengeMembership;
+  /** Joined members, best first. Empty while I am only invited. */
+  leaderboard: LeaderboardRow[];
+  /** Invited friends who have not joined (yet). */
+  invitedCount: number;
 }
 
 /** A post with everything a feed card needs. */

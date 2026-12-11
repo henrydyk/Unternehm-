@@ -1,5 +1,7 @@
 import type {
   Activity,
+  ChallengeMetric,
+  ChallengeView,
   CommentItem,
   FeedItem,
   FriendRelation,
@@ -72,6 +74,24 @@ export interface DataStore {
   acceptFriendRequest(userId: string): Promise<void>;
   /** Declines an incoming request, withdraws my own, or ends the friendship. */
   removeFriendship(userId: string): Promise<void>;
+
+  // --- Challenges --------------------------------------------------------
+  /** Weekly challenges I joined or am invited to, newest week first. */
+  listChallenges(): Promise<ChallengeView[]>;
+  /** A challenge I am in or invited to; null otherwise. */
+  getChallenge(challengeId: string): Promise<ChallengeView | null>;
+  /**
+   * Creates a challenge for this week or a later one (Monday to Sunday,
+   * Europe/Berlin), joins it and invites friends, who join themselves.
+   * Name 1–40 characters and at least one friend, else `challengeInvalid`.
+   */
+  createChallenge(input: NewChallengeInput): Promise<ChallengeView>;
+  /** Accepts an invitation. */
+  joinChallenge(challengeId: string): Promise<void>;
+  /** Leaves, or declines an invitation. The creator deletes instead. */
+  leaveChallenge(challengeId: string): Promise<void>;
+  /** Creator only: deletes the challenge for everyone. */
+  deleteChallenge(challengeId: string): Promise<void>;
 
   // --- Posts / feed ----------------------------------------------------
   /** Posts of me and my friends, newest first, without blocked users. */
@@ -152,6 +172,15 @@ export interface NewPostInput {
   photoFrontUri: string;
 }
 
+export interface NewChallengeInput {
+  name: string;
+  metric: ChallengeMetric;
+  /** Monday, YYYY-MM-DD (Europe/Berlin). */
+  weekStart: string;
+  /** Friends to invite (at least one). */
+  inviteIds: string[];
+}
+
 export interface NewReport {
   targetType: ReportTargetType;
   targetId: string;
@@ -188,7 +217,8 @@ export class DataStoreError extends Error {
       | 'notVerified'
       | 'postWindowClosed'
       | 'alreadyPosted'
-      | 'commentInvalid',
+      | 'commentInvalid'
+      | 'challengeInvalid',
     message?: string,
   ) {
     super(message ?? code);

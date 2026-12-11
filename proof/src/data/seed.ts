@@ -1,8 +1,9 @@
-import { berlinDate } from '@/verification/time';
+import { addDays, berlinDate, weekStartOf } from '@/verification/time';
 
 import type {
   Activity,
   Challenge,
+  ChallengeMember,
   Comment,
   Database,
   Friendship,
@@ -18,7 +19,7 @@ import { SOURCE_BY_SPORT } from './types';
 
 /**
  * Prototype seed: 5 test users with different sports, friendships, 2–3 posts
- * each (placeholder photos), reactions, comments, streaks and one challenge.
+ * each (placeholder photos), reactions, comments, streaks and challenges.
  * All timestamps are relative to `now`, so a fresh seed always looks alive.
  */
 
@@ -173,14 +174,15 @@ function iso(ms: number): string {
   return new Date(ms).toISOString();
 }
 
-/** Monday (YYYY-MM-DD) of the Berlin calendar week containing `date`. */
-function mondayOf(date: string): string {
-  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  const utc = new Date(Date.UTC(y, m - 1, d));
-  const dow = (utc.getUTCDay() + 6) % 7; // 0 = Monday
-  utc.setUTCDate(utc.getUTCDate() - dow);
-  return utc.toISOString().slice(0, 10);
-}
+/**
+ * [name, metric, creator, week offset, joined members, invited members].
+ * Everyone involved is a friend of the creator (like the RLS policy demands).
+ */
+const CHALLENGES: [string, Challenge['metric'], SeedUserKey, 0 | 1, SeedUserKey[], SeedUserKey[]][] = [
+  ['Proof-Woche', 'proofs', 'lena', 0, ['jonas', 'mia'], ['can']],
+  ['Kilometer-Krieg', 'distance', 'jonas', 0, ['lena'], ['mia']],
+  ['Winter Arc', 'minutes', 'lena', 1, [], ['jonas', 'mia']],
+];
 
 export function createSeed(now: Date): Database {
   const nowMs = now.getTime();
@@ -295,18 +297,29 @@ export function createSeed(now: Date): Database {
     };
   });
 
-  const weekStart = mondayOf(berlinDate(now));
-  const [wy, wm, wd] = weekStart.split('-').map(Number) as [number, number, number];
-  const weekEnd = new Date(Date.UTC(wy, wm - 1, wd + 6)).toISOString().slice(0, 10);
-  const challenge: Challenge = {
-    id: seedId(4, 1),
-    name: 'Proof-Woche',
-    metric: 'proofs',
-    weekStart,
-    weekEnd,
-    createdBy: SEED_USER_IDS.lena,
-    createdAt: iso(nowMs - 2 * DAY),
-  };
+  const thisWeek = weekStartOf(berlinDate(now));
+  const challenges: Challenge[] = [];
+  const challengeMembers: ChallengeMember[] = [];
+  CHALLENGES.forEach(([name, metric, creator, weekOffset, joined, invited], i) => {
+    const weekStart = addDays(thisWeek, weekOffset * 7);
+    const createdAt = iso(nowMs - (3 - i) * DAY);
+    const challenge: Challenge = {
+      id: seedId(4, i + 1),
+      name,
+      metric,
+      weekStart,
+      weekEnd: addDays(weekStart, 6),
+      createdBy: SEED_USER_IDS[creator],
+      createdAt,
+    };
+    challenges.push(challenge);
+    for (const u of [creator, ...joined]) {
+      challengeMembers.push({ challengeId: challenge.id, userId: SEED_USER_IDS[u], joinedAt: createdAt });
+    }
+    for (const u of invited) {
+      challengeMembers.push({ challengeId: challenge.id, userId: SEED_USER_IDS[u], joinedAt: null });
+    }
+  });
 
   return {
     profiles,
@@ -320,11 +333,8 @@ export function createSeed(now: Date): Database {
     reactions,
     comments,
     reports: [],
-    challenges: [challenge],
-    challengeMembers: (['lena', 'jonas', 'mia'] as const).map((u) => ({
-      challengeId: challenge.id,
-      userId: SEED_USER_IDS[u],
-    })),
+    challenges,
+    challengeMembers,
   };
 }
 

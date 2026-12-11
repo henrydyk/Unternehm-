@@ -5,16 +5,18 @@ import { checkBirthdate } from '@/verification/age';
 import { verifyCheckin } from '@/verification/checkin';
 import { verifyGpsActivity } from '@/verification/gps';
 import { verifyHealthWorkout } from '@/verification/health';
+import { challengeValue, rankLeaderboard } from '@/verification/challenge';
 import { checkPostAllowed, type PostRefusal } from '@/verification/post';
 import { publicRoute } from '@/verification/privacy';
 import { RULES } from '@/verification/rules';
 import { effectiveStreak, streakAfterProof } from '@/verification/streak';
-import { berlinDate } from '@/verification/time';
+import { addDays, berlinDate, weekStartOf } from '@/verification/time';
 
 import {
   DataStoreError,
   type ActivitySubmission,
   type DataStore,
+  type NewChallengeInput,
   type NewPostInput,
   type NewProfileInput,
   type NewReport,
@@ -23,10 +25,14 @@ import {
 import { isPlaceholderPhoto, type PhotoStore } from '../photos';
 import { createSeed, emptyDatabase, SEED_USER_IDS } from '../seed';
 import {
+  CHALLENGE_METRICS,
+  CHALLENGE_NAME_MAX,
   REACTION_EMOJIS,
   REPORT_REASONS,
   SPORTS,
   type Activity,
+  type Challenge,
+  type ChallengeView,
   type Comment,
   type CommentItem,
   type Database,
@@ -34,6 +40,7 @@ import {
   type FriendRelation,
   type FriendRequest,
   type LatLng,
+  type LeaderboardRow,
   type Post,
   type Profile,
   type PublicProfile,
@@ -42,7 +49,7 @@ import {
   type TrackPoint,
   type UserSearchResult,
 } from '../types';
-import { canSeeContentOf, friendIdsOf, isBlockedEitherWay } from '../visibility';
+import { areFriends, canSeeContentOf, friendIdsOf, isBlockedEitherWay } from '../visibility';
 
 /** Subset of AsyncStorage, so tests can pass an in-memory map. */
 export interface KeyValueStorage {
@@ -113,6 +120,12 @@ export class LocalDataStore implements DataStore {
     }
     if (loaded) {
       this.db = loaded;
+      // Data from before invitations existed: everybody counted as joined.
+      for (const m of this.db.challengeMembers) {
+        if (m.joinedAt === undefined) {
+          m.joinedAt = this.db.challenges.find((c) => c.id === m.challengeId)?.createdAt ?? null;
+        }
+      }
       // Same jobs as pg_cron on the server: raw fixes live 7 days, broken streaks drop to 0.
       const purged = this.purgeExpiredTracks();
       const reset = this.resetBrokenStreaks();
@@ -297,6 +310,139 @@ export class LocalDataStore implements DataStore {
 
   private isPair(f: { requesterId: string; addresseeId: string }, a: string, b: string): boolean {
     return (f.requesterId === a && f.addresseeId === b) || (f.requesterId === b && f.addresseeId === a);
+  }
+
+  // --- Challenges --------------------------------------------------------
+
+  async listChallenges(): Promise<ChallengeView[]> {
+    const me = this.requireUser();
+    return this.db.challenges
+      .filter((c) => this.membershipOf(me, c.id))
+      .sort((a, b) => b.weekStart.localeCompare(a.weekStart) || a.name.localeCompare(b.name))
+      .map((c) => this.toChallengeView(me, c))
+      .filter((v): v is ChallengeView => v !== null);
+  }
+
+  async getChallenge(challengeId: string): Promise<ChallengeView | null> {
+    const me = this.requireUser();
+    const challenge = this.db.challenges.find((c) => c.id === challengeId);
+    return challenge ? this.toChallengeView(me, challenge) : null;
+  }
+
+  async createChallenge(input: NewChallengeInput): Promise<ChallengeView> {
+    const me = this.requireUser();
+    const name = input.name.trim();
+    const length = [...name].length; // like char_length() in Postgres
+    const thisWeek = weekStartOf(berlinDate(this.clock()));
+    const invites = [...new Set(input.inviteIds)];
+    if (
+      length < 1 ||
+      length > CHALLENGE_NAME_MAX ||
+      !(CHALLENGE_METRICS as readonly string[]).includes(input.metric) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(input.weekStart) ||
+      weekStartOf(input.weekStart) !== input.weekStart ||
+      input.weekStart < thisWeek ||
+      invites.length === 0
+    ) {
+      throw new DataStoreError('challengeInvalid');
+    }
+    // Only friends can be invited (same as the RLS policy).
+    if (invites.some((id) => id === me || !areFriends(this.db, me, id) || isBlockedEitherWay(this.db, me, id))) {
+      throw new DataStoreError('notAllowed');
+    }
+
+    const now = this.clock().toISOString();
+    const challenge: Challenge = {
+      id: newId(),
+      name,
+      metric: input.metric,
+      weekStart: input.weekStart,
+      weekEnd: addDays(input.weekStart, 6),
+      createdBy: me,
+      createdAt: now,
+    };
+    this.db.challenges.push(challenge);
+    this.db.challengeMembers.push({ challengeId: challenge.id, userId: me, joinedAt: now });
+    for (const id of invites) this.db.challengeMembers.push({ challengeId: challenge.id, userId: id, joinedAt: null });
+    await this.persist();
+    const view = this.toChallengeView(me, challenge);
+    if (!view) throw new DataStoreError('notFound');
+    return view;
+  }
+
+  async joinChallenge(challengeId: string): Promise<void> {
+    const me = this.requireUser();
+    const member = this.db.challengeMembers.find((m) => m.challengeId === challengeId && m.userId === me);
+    if (!member) throw new DataStoreError('notFound');
+    member.joinedAt ??= this.clock().toISOString();
+    await this.persist();
+  }
+
+  async leaveChallenge(challengeId: string): Promise<void> {
+    const me = this.requireUser();
+    const challenge = this.db.challenges.find((c) => c.id === challengeId);
+    if (!challenge || !this.membershipOf(me, challengeId)) throw new DataStoreError('notFound');
+    if (challenge.createdBy === me) throw new DataStoreError('notAllowed');
+    this.db.challengeMembers = this.db.challengeMembers.filter(
+      (m) => !(m.challengeId === challengeId && m.userId === me),
+    );
+    await this.persist();
+  }
+
+  async deleteChallenge(challengeId: string): Promise<void> {
+    const me = this.requireUser();
+    const challenge = this.db.challenges.find((c) => c.id === challengeId);
+    if (!challenge || !this.membershipOf(me, challengeId)) throw new DataStoreError('notFound');
+    if (challenge.createdBy !== me) throw new DataStoreError('notAllowed');
+    this.db.challenges = this.db.challenges.filter((c) => c.id !== challengeId);
+    this.db.challengeMembers = this.db.challengeMembers.filter((m) => m.challengeId !== challengeId);
+    await this.persist();
+  }
+
+  private membershipOf(userId: string, challengeId: string): 'joined' | 'invited' | null {
+    const m = this.db.challengeMembers.find((x) => x.challengeId === challengeId && x.userId === userId);
+    if (!m) return null;
+    return m.joinedAt ? 'joined' : 'invited';
+  }
+
+  private toChallengeView(viewer: string, challenge: Challenge): ChallengeView | null {
+    const membership = this.membershipOf(viewer, challenge.id);
+    if (!membership) return null;
+    const leaderboard = membership === 'joined' ? this.leaderboardOf(viewer, challenge) : [];
+    const creator = challenge.createdBy ? this.findProfile(challenge.createdBy) : undefined;
+    const creatorVisible =
+      creator && (leaderboard.some((r) => r.userId === creator.id) || canSeeContentOf(this.db, viewer, creator.id));
+    return {
+      challenge,
+      creatorUsername: creatorVisible ? creator.username : null,
+      isCreator: challenge.createdBy === viewer,
+      membership,
+      leaderboard,
+      invitedCount: this.db.challengeMembers.filter((m) => m.challengeId === challenge.id && m.joinedAt === null)
+        .length,
+    };
+  }
+
+  /** Like public.challenge_leaderboard(): joined members, no blocks, proofs dated by Berlin day. */
+  private leaderboardOf(viewer: string, challenge: Challenge): LeaderboardRow[] {
+    const rows = this.db.challengeMembers
+      .filter((m) => m.challengeId === challenge.id && m.joinedAt !== null)
+      .filter((m) => m.userId === viewer || !isBlockedEitherWay(this.db, viewer, m.userId))
+      .map((m) => {
+        const profile = this.findProfile(m.userId);
+        if (!profile) return null;
+        const proofs = this.db.posts
+          .filter((post) => post.userId === m.userId)
+          .filter((post) => {
+            const day = berlinDate(new Date(post.createdAt));
+            return day >= challenge.weekStart && day <= challenge.weekEnd;
+          })
+          .map((post) => this.db.activities.find((a) => a.id === post.activityId))
+          .filter((a): a is Activity => a !== undefined && a.status === 'verified');
+        return { userId: m.userId, username: profile.username, value: challengeValue(challenge.metric, proofs) };
+      })
+      .filter((r): r is { userId: string; username: string; value: number } => r !== null);
+    return rankLeaderboard(rows).map((r) => ({ ...r, isMe: r.userId === viewer }));
   }
 
   // --- Feed ------------------------------------------------------------

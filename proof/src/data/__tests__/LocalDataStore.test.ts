@@ -151,8 +151,8 @@ describe('LocalDataStore persistence and deletion', () => {
     expect(json).not.toContain(lena);
     // Posts Lena reacted to / commented on still exist, her reactions do not.
     expect(raw.posts!.length).toBe(12 - 3);
-    // Challenge she created survives without a creator.
-    expect(raw.challenges).toHaveLength(1);
+    // Challenges she created survive without a creator (like ON DELETE SET NULL).
+    expect(raw.challenges).toHaveLength(3);
   });
 
   it('resetPrototypeData re-creates the seed and signs out', async () => {
