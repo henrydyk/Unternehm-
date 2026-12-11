@@ -1,7 +1,7 @@
 # Proof
 
 Social-App für Sport: Posten geht nur nach einer echten, nachgewiesenen Aktivität.
-Aktueller Stand: **Prototyp (Schritt 3)**. Alle Daten bleiben auf deinem Handy, es gibt noch keinen Server.
+Aktueller Stand: **Prototyp (Schritt 4)**. Alle Daten bleiben auf deinem Handy, es gibt noch keinen Server.
 
 | Schritt | Inhalt | Status |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Aktueller Stand: **Prototyp (Schritt 3)**. Alle Daten bleiben auf deinem Handy, 
 | 1 | Aktivität tracken + verifizieren (GPS, Gym simuliert, Sportplatz-Check-in) | ✅ fertig |
 | 2 | Proof-Post: Doppelfoto, Stats-Karte, gekürzte Route | ✅ fertig |
 | 3 | Feed: Reaktionen, Kommentare, Melden, Blockieren | ✅ fertig |
-| 4 | Freunde, Streaks, Challenges | offen |
+| 4 | Freunde, Streaks, Challenges | ✅ fertig |
 | 5 | Supabase (echter Server) | offen |
 | 6 | Development Build, Login, Health, Stores | offen |
 
@@ -59,13 +59,17 @@ Auf dem Startbildschirm „Als Testnutzer starten“ wählen:
 | Nutzer | Sport | Streak | Freunde |
 | --- | --- | --- | --- |
 | `lena.laeuft` | Laufen | 12 | jonas_rad, mia.lifts, can.kickt (+ offene Anfrage von sophie.moves) |
-| `jonas_rad` | Rad | 4 | lena.laeuft, mia.lifts |
+| `jonas_rad` | Rad | 4 | lena.laeuft, mia.lifts (+ offene Anfrage von can.kickt) |
 | `mia.lifts` | Gym | 27 | lena.laeuft, jonas_rad, sophie.moves |
 | `can.kickt` | Fußball | 2 | lena.laeuft, sophie.moves |
 | `sophie.moves` | Laufen + Gym | 0 (gerissen) | mia.lifts, can.kickt |
 
 Jeder sieht nur Posts von sich und bestätigten Freunden. Reaktionen und Kommentare
 von Leuten, mit denen du nicht befreundet bist, siehst du nicht.
+
+Challenges in den Testdaten: „Proof-Woche“ (von lena, Can ist eingeladen), „Kilometer-Krieg“
+(von jonas, Mia ist eingeladen) und „Winter Arc“ für nächste Woche (von lena, Jonas und Mia
+sind eingeladen).
 
 **Testdaten neu laden:** Profil → Zahnrad → „Dev: Testdaten neu laden“. Die Beispiel-Posts
 werden dann wieder auf „gerade eben“ gesetzt (Streaks reißen sonst nach zwei Tagen).
@@ -127,6 +131,21 @@ Die Fotos bleiben nur auf deinem Handy (im App-Speicher, nicht in deiner Galerie
 - **Blockieren:** ⋯ → „… blockieren“ → bestätigen. Die Freundschaft endet, ihr seht nichts mehr
   voneinander (Posts, Kommentare, Reaktionen). Aufheben: Profil → Zahnrad → „Blockierte Nutzer“.
   Befreundet seid ihr danach nicht wieder automatisch.
+
+## Freunde, Streaks, Challenges (Schritt 4)
+
+- **Freunde:** Feed oder Profil → Personen-Symbol oben rechts. Dort steht dein Benutzername
+  zum Teilen. Suchen geht nur mit dem **genauen** Namen (Profile sind privat, es gibt keine
+  Vorschläge). Anfragen kannst du annehmen, ablehnen oder zurückziehen. Ein roter Punkt am
+  Symbol zeigt neue Anfragen. Freundschaft beenden: Profil des Freundes → ⋯.
+- **Streak:** Ein Tag (deutsche Zeit) ohne Proof setzt sie auf 0, ohne Ruhetage. Im Profil und
+  auf „Start“ siehst du, ob du heute schon dran warst. Wenn nicht, läuft ein Countdown bis
+  Mitternacht.
+- **Challenges:** Tab „Challenges“ → ＋. Name, was zählt (Kilometer, Minuten oder Anzahl
+  Proofs), diese oder nächste Woche, Freunde einladen. Eingeladene sehen die Rangliste erst,
+  wenn sie „Mitmachen“ tippen. Es zählen nur Proofs (verifizierte Aktivität **mit** Post),
+  Montag bis Sonntag. Wer die Challenge erstellt hat, kann sie löschen, alle anderen können
+  sie verlassen.
 
 ## Umgebungsvariablen
 
