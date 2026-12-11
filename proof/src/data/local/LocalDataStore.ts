@@ -8,7 +8,7 @@ import { verifyHealthWorkout } from '@/verification/health';
 import { checkPostAllowed, type PostRefusal } from '@/verification/post';
 import { publicRoute } from '@/verification/privacy';
 import { RULES } from '@/verification/rules';
-import { streakAfterProof } from '@/verification/streak';
+import { effectiveStreak, streakAfterProof } from '@/verification/streak';
 import { berlinDate } from '@/verification/time';
 
 import {
@@ -113,10 +113,13 @@ export class LocalDataStore implements DataStore {
     }
     if (loaded) {
       this.db = loaded;
-      // Same job as the pg_cron purge on the server: raw fixes live 7 days.
-      if (this.purgeExpiredTracks()) await this.persist();
+      // Same jobs as pg_cron on the server: raw fixes live 7 days, broken streaks drop to 0.
+      const purged = this.purgeExpiredTracks();
+      const reset = this.resetBrokenStreaks();
+      if (purged || reset) await this.persist();
     } else {
       this.db = createSeed(this.clock());
+      this.resetBrokenStreaks();
       await this.persist();
     }
     const session = await this.storage.getItem(SESSION_KEY);
@@ -154,6 +157,7 @@ export class LocalDataStore implements DataStore {
   async resetPrototypeData(): Promise<void> {
     await this.deletePhotos(this.db.posts);
     this.db = createSeed(this.clock());
+    this.resetBrokenStreaks();
     await this.persist();
     await this.setSession(null);
   }
@@ -609,6 +613,19 @@ export class LocalDataStore implements DataStore {
     const id = newId();
     this.db.venues.push({ id, ...venue });
     return id;
+  }
+
+  /** Like public.reset_broken_streaks(): no proof today or yesterday ends the streak. */
+  private resetBrokenStreaks(): boolean {
+    const today = berlinDate(this.clock());
+    let changed = false;
+    for (const p of this.db.profiles) {
+      if (p.streakCurrent > 0 && effectiveStreak(p.streakCurrent, p.lastProofDate, today) === 0) {
+        p.streakCurrent = 0;
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   /** Deletes raw fixes older than 7 days. Returns true if anything was removed. */

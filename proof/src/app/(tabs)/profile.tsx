@@ -41,7 +41,7 @@ export default function ProfileScreen() {
           </View>
         }
       />
-      <ProfileView profile={me} posts={data.posts} />
+      <ProfileView profile={me} posts={data.posts} own />
     </Screen>
   );
 }

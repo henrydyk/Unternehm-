@@ -12,9 +12,17 @@ import { BigNumber } from './BigNumber';
 import { ProofPhoto } from './ProofPhoto';
 import { SportIcon } from './SportIcon';
 import { statsFor } from './StatCard';
+import { StreakStatus } from './StreakStatus';
+
+interface ProfileViewProps {
+  profile: PublicProfile;
+  posts: FeedItem[];
+  /** Own profile: also shows whether today's proof is still missing. */
+  own?: boolean;
+}
 
 /** Streak as a huge number, best streak, proofs, sports and the posts. Own and friends' profiles. */
-export function ProfileView({ profile, posts }: { profile: PublicProfile; posts: FeedItem[] }) {
+export function ProfileView({ profile, posts, own = false }: ProfileViewProps) {
   const streak = effectiveStreak(profile.streakCurrent, profile.lastProofDate, berlinDate(new Date()));
 
   return (
@@ -27,6 +35,12 @@ export function ProfileView({ profile, posts }: { profile: PublicProfile; posts:
         </View>
         <Text style={[type.label, styles.muted]}>{t.profile.streakDays(streak)}</Text>
       </View>
+
+      {own ? (
+        <View style={styles.status}>
+          <StreakStatus profile={profile} />
+        </View>
+      ) : null}
 
       <View style={styles.statsRow}>
         <View style={styles.statBox}>
@@ -81,6 +95,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingVertical: spacing.xl, gap: spacing.sm },
   streakRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   muted: { color: colors.textMuted },
+  status: { marginBottom: spacing.md },
   statsRow: { flexDirection: 'row', gap: spacing.md },
   statBox: {
     flex: 1,

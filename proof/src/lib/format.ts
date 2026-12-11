@@ -51,3 +51,11 @@ export function formatTimeAgo(iso: string, now: Date): string {
   if (days === 1) return t.time.yesterday;
   return t.time.daysAgo(days);
 }
+
+/** Time left as "5 Std. 12 Min.", "12 Min." or "unter 1 Min." (rounded down). */
+export function formatCountdown(ms: number): string {
+  const minutes = Math.floor(Math.max(0, ms) / 60_000);
+  if (minutes < 1) return t.time.underMinute;
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? t.time.hoursMinutes(hours, minutes % 60) : t.time.minutes(minutes);
+}

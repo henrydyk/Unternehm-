@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatClock, formatDuration, formatKm, formatPace, formatSpeedKmh, formatTimeAgo } from '../format';
+import {
+  formatClock,
+  formatCountdown,
+  formatDuration,
+  formatKm,
+  formatPace,
+  formatSpeedKmh,
+  formatTimeAgo,
+} from '../format';
 
 describe('format', () => {
   it('formats durations', () => {
@@ -38,5 +46,15 @@ describe('formatSpeedKmh', () => {
 describe('formatClock', () => {
   it('pads hours and minutes', () => {
     expect(formatClock(new Date(2026, 11, 10, 7, 5))).toBe('07:05');
+  });
+});
+
+describe('formatCountdown', () => {
+  it('shows hours and minutes, rounded down', () => {
+    expect(formatCountdown((5 * 60 + 12) * 60_000 + 59_000)).toBe('5 Std. 12 Min.');
+    expect(formatCountdown(60 * 60_000)).toBe('1 Std. 0 Min.');
+    expect(formatCountdown(12 * 60_000)).toBe('12 Min.');
+    expect(formatCountdown(59_000)).toBe('unter 1 Min.');
+    expect(formatCountdown(-5)).toBe('unter 1 Min.');
   });
 });

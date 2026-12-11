@@ -45,6 +45,16 @@ export const de = {
     hoursAgo: (n: number) => `vor ${n} Std.`,
     yesterday: 'gestern',
     daysAgo: (n: number) => `vor ${n} Tagen`,
+    hoursMinutes: (h: number, m: number) => `${h} Std. ${m} Min.`,
+    minutes: (m: number) => `${m} Min.`,
+    underMinute: 'unter 1 Min.',
+  },
+  streak: {
+    atRiskTitle: 'Deine Streak endet heute',
+    atRiskText: (left: string, n: number) =>
+      `Noch ${left} bis Mitternacht. Ohne Proof heute fällt sie von ${n} auf 0.`,
+    safe: (n: number) => `Heute erledigt. ${n === 1 ? '1 Tag' : `${n} Tage`} in Folge.`,
+    none: 'Noch keine Streak. Dein nächster Proof startet sie.',
   },
   onboarding: {
     start: "Los geht's",

@@ -245,4 +245,26 @@ exception when insufficient_privilege then raise notice 'ok - anonymous users re
 end $$;
 reset role;
 
+-- ---------------------------------------------------------------- nightly streak reset (as superuser, like pg_cron)
+update public.profiles set streak_current = 5, streak_best = 9,
+  last_proof_date = (now() at time zone 'Europe/Berlin')::date - 2
+  where username = 'sophie.moves';
+update public.profiles set streak_current = 3, last_proof_date = (now() at time zone 'Europe/Berlin')::date - 1
+  where username = 'can.kickt';
+select pg_temp.check(public.reset_broken_streaks() = 1, 'the nightly reset ends exactly one broken streak');
+select pg_temp.check((select streak_current = 0 and streak_best = 9 from public.profiles where username = 'sophie.moves'),
+  'a day without proof sets the streak to 0 and keeps the best');
+select pg_temp.check((select streak_current from public.profiles where username = 'can.kickt') = 3,
+  'a proof yesterday keeps the streak alive today');
+select pg_temp.check((select streak_current from public.profiles where username = 'lena.laeuft') >= 1,
+  'a proof today keeps the streak');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+do $$ begin
+  perform public.reset_broken_streaks();
+  raise exception 'FAILED: app users can run the streak reset';
+exception when insufficient_privilege then raise notice 'ok - only the server runs the streak reset';
+end $$;
+reset role;
+
 do $$ begin raise notice 'ALL RLS TESTS PASSED'; end $$;

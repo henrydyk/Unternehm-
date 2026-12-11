@@ -164,3 +164,30 @@ describe('LocalDataStore persistence and deletion', () => {
     expect(await store.listBlockedUsers()).toEqual([]);
   });
 });
+
+describe('LocalDataStore hard streak', () => {
+  it('stores 0 for a streak without a proof today or yesterday, like the nightly server job', async () => {
+    const { store } = await storeAs(sophie); // last proof 3 days ago in the seed
+    expect(await store.getMyProfile()).toMatchObject({ streakCurrent: 0, streakBest: 6 });
+  });
+
+  it('keeps a streak alive through the day after the last proof, then drops it at Berlin midnight', async () => {
+    const storage = memoryStorage();
+    let clock = new Date('2026-12-10T12:00:00Z');
+    const open = async () => {
+      const store = new LocalDataStore(storage, { clock: () => clock });
+      await store.init();
+      await store.signInAsTestUser(lena);
+      return store;
+    };
+    const first = await open();
+    const before = await first.getMyProfile(); // Lena posted today (seed)
+    expect(before?.streakCurrent).toBe(12);
+
+    clock = new Date('2026-12-11T22:59:00Z'); // 23:59 in Berlin the next day
+    expect((await (await open()).getMyProfile())?.streakCurrent).toBe(12);
+
+    clock = new Date('2026-12-11T23:00:00Z'); // 00:00 in Berlin: a whole day without proof
+    expect(await (await open()).getMyProfile()).toMatchObject({ streakCurrent: 0, streakBest: 30 });
+  });
+});

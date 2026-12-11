@@ -4,7 +4,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SportTile } from '@/components/SportTile';
+import { StreakStatus } from '@/components/StreakStatus';
+import { dataStore } from '@/data';
 import { SPORTS, type Sport } from '@/data/types';
+import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
 import { showDevTools } from '@/lib/devTools';
 import { colors, spacing, type } from '@/theme';
@@ -19,10 +22,16 @@ const ROUTES: Record<Sport, Href> = {
 /** Pick a sport: GPS for run/ride, Health for gym, check-in for team sport. */
 export default function StartScreen() {
   const router = useRouter();
+  const { data: me } = useFocusData(() => dataStore.getMyProfile());
 
   return (
     <Screen scroll bottomInset={false}>
       <ScreenHeader title={t.start.title} />
+      {me ? (
+        <View style={styles.status}>
+          <StreakStatus profile={me} />
+        </View>
+      ) : null}
       <Text style={[type.body, styles.hint]}>{t.start.hint}</Text>
       <View style={styles.grid}>
         {SPORTS.map((sport) => (
@@ -44,6 +53,7 @@ export default function StartScreen() {
 }
 
 const styles = StyleSheet.create({
+  status: { marginBottom: spacing.lg },
   hint: { color: colors.textMuted, marginBottom: spacing.xl },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   dev: { alignSelf: 'center', marginTop: spacing.xl, padding: spacing.sm },

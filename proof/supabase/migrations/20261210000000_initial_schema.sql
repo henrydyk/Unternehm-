@@ -327,6 +327,25 @@ as $$
   where f.status = 'pending' and auth.uid() in (f.requester_id, f.addressee_id);
 $$;
 
+-- Hard streak: a Europe/Berlin day without a proof post ends it. The trigger
+-- above only runs on new posts, so this sets the stored counter to 0 for
+-- everyone whose last proof is older than yesterday. Scheduled with pg_cron
+-- shortly after midnight Berlin time in step 5; apps already show the
+-- effective value (src/verification/streak.ts) in between.
+create function public.reset_broken_streaks()
+returns integer
+language sql security definer set search_path = ''
+as $$
+  with reset as (
+    update public.profiles
+    set streak_current = 0
+    where streak_current > 0
+      and (last_proof_date is null or last_proof_date < (now() at time zone 'Europe/Berlin')::date - 1)
+    returning 1
+  )
+  select count(*)::integer from reset;
+$$;
+
 -- Removes raw GPS after 7 days. Scheduled with pg_cron in step 5.
 create function public.purge_expired_tracks()
 returns integer
