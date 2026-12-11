@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FriendsButton } from '@/components/FriendsButton';
 import { ProfileView } from '@/components/ProfileView';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { dataStore } from '@/data';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
-import { colors } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 async function loadProfile() {
   const me = await dataStore.getMyProfile();
@@ -27,17 +28,24 @@ export default function ProfileScreen() {
       <ScreenHeader
         title={me.username}
         right={
-          <Pressable
-            onPress={() => router.push('/settings')}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={t.profile.settings}
-          >
-            <Ionicons name="settings-outline" size={26} color={colors.text} />
-          </Pressable>
+          <View style={styles.actions}>
+            <FriendsButton />
+            <Pressable
+              onPress={() => router.push('/settings')}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={t.profile.settings}
+            >
+              <Ionicons name="settings-outline" size={26} color={colors.text} />
+            </Pressable>
+          </View>
         }
       />
       <ProfileView profile={me} posts={data.posts} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
+});

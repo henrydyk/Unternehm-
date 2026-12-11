@@ -270,7 +270,8 @@ export function createSeed(now: Date): Database {
     requesterId: SEED_USER_IDS[a],
     addresseeId: SEED_USER_IDS[b],
     status,
-    createdAt: iso(nowMs - (60 - i) * DAY),
+    // Friends for weeks; open requests are fresh (a few hours old).
+    createdAt: iso(nowMs - (status === 'pending' ? (i - 3) * HOUR : (60 - i) * DAY)),
   }));
 
   const reactions: Reaction[] = REACTIONS.map(([postIndex, user, emoji], i) => {

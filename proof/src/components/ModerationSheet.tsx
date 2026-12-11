@@ -20,6 +20,8 @@ export interface ExtraAction {
   label: string;
   icon: ComponentProps<typeof SheetAction>['icon'];
   destructive?: boolean;
+  /** Ask first (e.g. ending a friendship): the action runs after the confirm button. */
+  confirm?: { title: string; message: string; label: string };
   onPress: () => Promise<void> | void;
 }
 
@@ -33,7 +35,7 @@ interface ModerationSheetProps {
   extraActions?: ExtraAction[];
 }
 
-type Step = 'menu' | 'reasons' | 'reported' | 'confirmBlock';
+type Step = 'menu' | 'reasons' | 'reported' | 'confirmBlock' | 'confirmExtra';
 
 /**
  * The ⋯ menu everywhere (feed, comments, profiles): report with a reason,
@@ -44,6 +46,7 @@ export function ModerationSheet({ target, onClose, onBlocked, extraActions = [] 
   const [step, setStep] = useState<Step>('menu');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState<ExtraAction | null>(null);
 
   if (!target) return null;
   const { username } = target.user;
@@ -75,6 +78,28 @@ export function ModerationSheet({ target, onClose, onBlocked, extraActions = [] 
     });
 
   const error = failed ? <Text style={[type.caption, styles.error]}>{t.common.error}</Text> : null;
+
+  const runExtra = (action: ExtraAction) =>
+    run(async () => {
+      await action.onPress();
+      onClose();
+    });
+
+  if (step === 'confirmExtra' && pending?.confirm) {
+    return (
+      <Sheet visible onClose={onClose} title={pending.confirm.title} message={pending.confirm.message}>
+        <SheetAction
+          icon={pending.icon}
+          label={pending.confirm.label}
+          destructive={pending.destructive}
+          onPress={() => runExtra(pending)}
+          disabled={busy}
+        />
+        <SheetAction icon="close" label={t.common.cancel} onPress={onClose} />
+        {error}
+      </Sheet>
+    );
+  }
 
   if (step === 'reasons') {
     return (
@@ -126,12 +151,14 @@ export function ModerationSheet({ target, onClose, onBlocked, extraActions = [] 
           label={action.label}
           destructive={action.destructive}
           disabled={busy}
-          onPress={() =>
-            run(async () => {
-              await action.onPress();
-              onClose();
-            })
-          }
+          onPress={() => {
+            if (action.confirm) {
+              setPending(action);
+              setStep('confirmExtra');
+            } else {
+              void runExtra(action);
+            }
+          }}
         />
       ))}
       {isOwn ? null : (

@@ -14,7 +14,7 @@ import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
 import { colors } from '@/theme';
 
-/** A friend's profile, with ⋯ → Melden / Blockieren. Strangers see nothing. */
+/** A friend's profile, with ⋯ → Freundschaft beenden / Melden / Blockieren. Strangers see nothing. */
 export default function UserProfileScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,6 +25,7 @@ export default function UserProfileScreen() {
     return { profile, posts };
   });
   const [menuOpen, setMenuOpen] = useState(false);
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   if (id === me) return <Redirect href="/profile" />;
   if (loading || !data) return <Screen>{null}</Screen>;
@@ -61,7 +62,23 @@ export default function UserProfileScreen() {
         key={menuOpen ? 'open' : 'closed'}
         target={menuOpen ? { type: 'profile', id: profile.id, user: profile } : null}
         onClose={() => setMenuOpen(false)}
-        onBlocked={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        onBlocked={leave}
+        extraActions={[
+          {
+            label: t.friends.remove,
+            icon: 'person-remove-outline',
+            destructive: true,
+            confirm: {
+              title: t.friends.removeTitle(profile.username),
+              message: t.friends.removeText,
+              label: t.friends.removeConfirm,
+            },
+            onPress: async () => {
+              await dataStore.removeFriendship(profile.id);
+              leave();
+            },
+          },
+        ]}
       />
     </Screen>
   );

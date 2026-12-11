@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
+import { FriendsButton } from '@/components/FriendsButton';
 import { ModerationSheet, type ModerationTarget } from '@/components/ModerationSheet';
 import { PostCard } from '@/components/PostCard';
 import { Screen } from '@/components/Screen';
@@ -79,9 +80,16 @@ export default function FeedScreen() {
           />
         )}
         ItemSeparatorComponent={Separator}
-        ListHeaderComponent={<ScreenHeader title={t.feed.title} />}
+        ListHeaderComponent={<ScreenHeader title={t.feed.title} right={<FriendsButton />} />}
         ListEmptyComponent={
-          loading ? undefined : <EmptyState icon="people-outline" title={t.feed.emptyTitle} text={t.feed.emptyText} />
+          loading ? undefined : (
+            <EmptyState
+              icon="people-outline"
+              title={t.feed.emptyTitle}
+              text={t.feed.emptyText}
+              action={{ label: t.feed.findFriends, onPress: () => router.push('/friends') }}
+            />
+          )
         }
         contentContainerStyle={styles.list}
         refreshControl={
