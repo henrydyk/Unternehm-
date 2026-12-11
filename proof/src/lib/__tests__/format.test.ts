@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
   formatClock,
   formatCountdown,
+  formatDayMonth,
   formatDuration,
   formatKm,
   formatPace,
   formatSpeedKmh,
   formatTimeAgo,
+  formatWeekRange,
 } from '../format';
 
 describe('format', () => {
@@ -56,5 +58,12 @@ describe('formatCountdown', () => {
     expect(formatCountdown(12 * 60_000)).toBe('12 Min.');
     expect(formatCountdown(59_000)).toBe('unter 1 Min.');
     expect(formatCountdown(-5)).toBe('unter 1 Min.');
+  });
+});
+
+describe('formatWeekRange', () => {
+  it('writes day and month the German way', () => {
+    expect(formatDayMonth('2026-01-05')).toBe('05.01.');
+    expect(formatWeekRange('2026-12-28', '2027-01-03')).toBe('28.12. – 03.01.');
   });
 });

@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useMemo, useState, type ComponentProps, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { ModerationSheet, type ModerationTarget } from '@/components/ModerationSheet';
+import { Pill } from '@/components/Pill';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { dataStore } from '@/data';
@@ -307,37 +308,6 @@ function SearchResult({ result, busy, onAdd, onAccept, onWithdraw, onOpen }: Sea
   );
 }
 
-interface PillProps {
-  label: string;
-  onPress: () => void;
-  primary?: boolean;
-  disabled?: boolean;
-  icon?: ComponentProps<typeof Ionicons>['name'];
-  testID?: string;
-}
-
-function Pill({ label, onPress, primary = false, disabled = false, icon, testID }: PillProps) {
-  const color = primary ? colors.accentText : colors.text;
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      testID={testID}
-      style={({ pressed }) => [
-        styles.pill,
-        primary && styles.pillPrimary,
-        pressed && styles.pressed,
-        disabled && styles.disabled,
-      ]}
-    >
-      {icon ? <Ionicons name={icon} size={16} color={color} /> : null}
-      <Text style={[type.caption, { color }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
@@ -374,16 +344,5 @@ const styles = StyleSheet.create({
   text: { color: colors.text },
   muted: { color: colors.textMuted },
   error: { color: colors.danger, marginTop: spacing.lg },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
-  },
-  pillPrimary: { backgroundColor: colors.accent },
   pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.4 },
 });

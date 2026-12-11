@@ -59,3 +59,14 @@ export function formatCountdown(ms: number): string {
   const hours = Math.floor(minutes / 60);
   return hours > 0 ? t.time.hoursMinutes(hours, minutes % 60) : t.time.minutes(minutes);
 }
+
+/** "2026-12-07" -> "07.12." */
+export function formatDayMonth(isoDate: string): string {
+  const [, m, d] = isoDate.split('-');
+  return `${d}.${m}.`;
+}
+
+/** "07.12. – 13.12." */
+export function formatWeekRange(weekStart: string, weekEnd: string): string {
+  return `${formatDayMonth(weekStart)} – ${formatDayMonth(weekEnd)}`;
+}

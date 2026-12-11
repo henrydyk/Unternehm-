@@ -1,14 +1,140 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRouter } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { ChallengeCard } from '@/components/ChallengeParts';
 import { EmptyState } from '@/components/EmptyState';
+import { Pill } from '@/components/Pill';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { dataStore } from '@/data';
+import { useFocusData } from '@/hooks/useFocusData';
+import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
+import { groupChallenges } from '@/lib/challenge';
+import { colors, spacing, type } from '@/theme';
+import { berlinDate } from '@/verification/time';
 
-/** Weekly challenges with leaderboard follow in step 4. */
+/** My weekly challenges: invitations, running and upcoming, finished. */
 export default function ChallengesScreen() {
+  const router = useRouter();
+  const { data, loading, refresh } = useFocusData(() => dataStore.listChallenges());
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const today = berlinDate(new Date(useNow(true, 60_000)));
+
+  const openNew = () => router.push('/challenge/new');
+  const open = (id: string) => router.push({ pathname: '/challenge/[id]', params: { id } });
+
+  const act = async (id: string, action: () => Promise<void>) => {
+    setBusy(id);
+    setFailed(false);
+    try {
+      await action();
+      await refresh();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const header = (
+    <ScreenHeader
+      title={t.challenges.title}
+      right={
+        <Pressable
+          onPress={openNew}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={t.challenges.new}
+          testID="new-challenge"
+        >
+          <Ionicons name="add-circle" size={32} color={colors.accent} />
+        </Pressable>
+      }
+    />
+  );
+
+  if (loading) return <Screen bottomInset={false}>{header}</Screen>;
+
+  const groups = groupChallenges(data ?? [], today);
+  if (groups.invites.length + groups.active.length + groups.finished.length === 0) {
+    return (
+      <Screen bottomInset={false}>
+        {header}
+        <EmptyState
+          icon="trophy-outline"
+          title={t.challenges.emptyTitle}
+          text={t.challenges.emptyText}
+          action={{ label: t.challenges.start, onPress: openNew }}
+        />
+      </Screen>
+    );
+  }
+
   return (
-    <Screen bottomInset={false}>
-      <ScreenHeader title={t.challenges.title} />
-      <EmptyState icon="trophy-outline" title={t.common.comingInStep(4)} />
+    <Screen scroll bottomInset={false}>
+      {header}
+      {groups.invites.length > 0 ? (
+        <Section title={t.challenges.invitesTitle}>
+          {groups.invites.map((view) => (
+            <ChallengeCard
+              key={view.challenge.id}
+              view={view}
+              today={today}
+              onPress={() => open(view.challenge.id)}
+              actions={
+                <>
+                  <Pill
+                    label={t.challenges.accept}
+                    primary
+                    disabled={busy === view.challenge.id}
+                    onPress={() => act(view.challenge.id, () => dataStore.joinChallenge(view.challenge.id))}
+                    testID={`join-${view.challenge.name}`}
+                  />
+                  <Pill
+                    label={t.challenges.decline}
+                    disabled={busy === view.challenge.id}
+                    onPress={() => act(view.challenge.id, () => dataStore.leaveChallenge(view.challenge.id))}
+                  />
+                </>
+              }
+            />
+          ))}
+        </Section>
+      ) : null}
+      {groups.active.length > 0 ? (
+        <Section title={t.challenges.activeTitle}>
+          {groups.active.map((view) => (
+            <ChallengeCard key={view.challenge.id} view={view} today={today} onPress={() => open(view.challenge.id)} />
+          ))}
+        </Section>
+      ) : null}
+      {groups.finished.length > 0 ? (
+        <Section title={t.challenges.finishedTitle}>
+          {groups.finished.map((view) => (
+            <ChallengeCard key={view.challenge.id} view={view} today={today} onPress={() => open(view.challenge.id)} />
+          ))}
+        </Section>
+      ) : null}
+      {failed ? <Text style={[type.caption, styles.error]}>{t.common.error}</Text> : null}
     </Screen>
   );
 }
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text style={[type.label, styles.muted]}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { marginTop: spacing.lg, gap: spacing.md },
+  muted: { color: colors.textMuted },
+  error: { color: colors.danger, marginTop: spacing.lg },
+});

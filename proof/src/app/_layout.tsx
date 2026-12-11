@@ -42,6 +42,8 @@ function RootStack() {
         <Stack.Screen name="comments/[postId]" />
         <Stack.Screen name="user/[id]" />
         <Stack.Screen name="friends" />
+        <Stack.Screen name="challenge/[id]" />
+        <Stack.Screen name="challenge/new" />
         <Stack.Screen name="settings" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
