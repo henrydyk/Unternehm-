@@ -2,6 +2,8 @@ import type {
   Activity,
   CommentItem,
   FeedItem,
+  FriendRelation,
+  FriendRequest,
   HealthWorkout,
   LatLng,
   Profile,
@@ -12,6 +14,7 @@ import type {
   ReportTargetType,
   Sport,
   TrackPoint,
+  UserSearchResult,
   Venue,
 } from './types';
 
@@ -48,6 +51,27 @@ export interface DataStore {
   getMyProfile(): Promise<Profile | null>;
   /** Own profile or a friend's; null for strangers and blocked users. */
   getProfile(userId: string): Promise<PublicProfile | null>;
+
+  // --- Friends ---------------------------------------------------------
+  /**
+   * Exact username search (like find_user_by_username): returns nothing but
+   * id, name and how we are related. Null for no match, for myself and if a
+   * block exists in either direction.
+   */
+  findUserByUsername(username: string): Promise<UserSearchResult | null>;
+  /** Confirmed friends, sorted by username. */
+  listFriends(): Promise<PublicProfile[]>;
+  /** Open requests in both directions, newest first (like friend_requests()). */
+  listFriendRequests(): Promise<FriendRequest[]>;
+  /**
+   * Asks someone to be friends. If they already asked me, this accepts their
+   * request instead. Sending twice changes nothing. Returns the relation after.
+   */
+  sendFriendRequest(userId: string): Promise<FriendRelation>;
+  /** Accepts an incoming request (only the addressee can). */
+  acceptFriendRequest(userId: string): Promise<void>;
+  /** Declines an incoming request, withdraws my own, or ends the friendship. */
+  removeFriendship(userId: string): Promise<void>;
 
   // --- Posts / feed ----------------------------------------------------
   /** Posts of me and my friends, newest first, without blocked users. */

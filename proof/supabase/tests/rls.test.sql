@@ -184,6 +184,47 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005
 with d as (delete from public.comments where user_id = '00000000-0000-4000-8000-000000000004' returning 1)
 select pg_temp.check((select count(*) from d) = 0, 'nobody else deletes someone''s comment');
 
+-- ---------------------------------------------------------------- friend requests
+-- Jonas (2) and Can (4) have no relation yet.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+do $$ begin
+  insert into public.friendships (requester_id, addressee_id) values ('00000000-0000-4000-8000-000000000004', auth.uid());
+  raise exception 'FAILED: request in someone else''s name';
+exception when insufficient_privilege then raise notice 'ok - nobody sends a request in someone else''s name';
+end $$;
+do $$ begin
+  insert into public.friendships (requester_id, addressee_id, status) values (auth.uid(), '00000000-0000-4000-8000-000000000004', 'accepted');
+  raise exception 'FAILED: friendship accepted without the other side';
+exception when insufficient_privilege then raise notice 'ok - a new request is always pending';
+end $$;
+insert into public.friendships (requester_id, addressee_id) values (auth.uid(), '00000000-0000-4000-8000-000000000004');
+select pg_temp.check((select direction from public.friend_requests() where user_id = '00000000-0000-4000-8000-000000000004') = 'outgoing', 'Jonas sees his outgoing request');
+with u as (update public.friendships set status = 'accepted' where requester_id = auth.uid() returning 1)
+select pg_temp.check((select count(*) from u) = 0, 'the requester cannot accept his own request');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
+select pg_temp.check((select count(*) from public.posts where user_id = '00000000-0000-4000-8000-000000000002') = 0, 'a pending request shows no posts');
+do $$ begin
+  insert into public.friendships (requester_id, addressee_id) values (auth.uid(), '00000000-0000-4000-8000-000000000002');
+  raise exception 'FAILED: second relationship for the same pair';
+exception when unique_violation then raise notice 'ok - one relationship per pair, whoever asked first';
+end $$;
+select pg_temp.check((select username from public.friend_requests() where direction = 'incoming') = 'jonas_rad', 'Can sees the incoming request with the username only');
+with u as (update public.friendships set status = 'accepted' where requester_id = '00000000-0000-4000-8000-000000000002' and addressee_id = auth.uid() returning 1)
+select pg_temp.check((select count(*) from u) = 1, 'the addressee accepts');
+select pg_temp.check((select count(*) from public.posts where user_id = '00000000-0000-4000-8000-000000000002') = 1, 'after accepting, Can sees Jonas'' post');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+with d as (delete from public.friendships where '00000000-0000-4000-8000-000000000004' in (requester_id, addressee_id) returning 1)
+select pg_temp.check((select count(*) from d) = 1, 'either side ends the friendship');
+select pg_temp.check((select count(*) from public.posts where user_id = '00000000-0000-4000-8000-000000000004') = 0, 'after ending it, the posts are gone');
+
+-- Lena declines Sophie's open request.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
+with d as (delete from public.friendships where requester_id = '00000000-0000-4000-8000-000000000005' and addressee_id = auth.uid() returning 1)
+select pg_temp.check((select count(*) from d) = 1, 'the addressee declines a request');
+select pg_temp.check((select count(*) from public.friend_requests()) = 0, 'no open requests left for Lena');
+
 -- ---------------------------------------------------------------- under 18 and anon
 reset role;
 insert into auth.users (id) values ('00000000-0000-4000-8000-000000000099');

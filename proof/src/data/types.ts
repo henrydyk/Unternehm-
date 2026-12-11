@@ -185,6 +185,24 @@ export interface CommentItem {
   canDelete: boolean;
 }
 
+/** How the signed-in user relates to another user. */
+export type FriendRelation = 'none' | 'friends' | 'outgoing' | 'incoming';
+
+/** Result of the exact username search: nothing but the name (profiles are private). */
+export interface UserSearchResult {
+  id: string;
+  username: string;
+  relation: FriendRelation;
+}
+
+/** An open friend request, like public.friend_requests(): only id and username. */
+export interface FriendRequest {
+  userId: string;
+  username: string;
+  direction: 'incoming' | 'outgoing';
+  createdAt: string;
+}
+
 /** A post with everything a feed card needs. */
 export interface FeedItem {
   post: Post;

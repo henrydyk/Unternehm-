@@ -31,6 +31,8 @@ import {
   type CommentItem,
   type Database,
   type FeedItem,
+  type FriendRelation,
+  type FriendRequest,
   type LatLng,
   type Post,
   type Profile,
@@ -38,8 +40,9 @@ import {
   type ReactionCount,
   type ReactionEmoji,
   type TrackPoint,
+  type UserSearchResult,
 } from '../types';
-import { canSeeContentOf } from '../visibility';
+import { canSeeContentOf, friendIdsOf, isBlockedEitherWay } from '../visibility';
 
 /** Subset of AsyncStorage, so tests can pass an in-memory map. */
 export interface KeyValueStorage {
@@ -200,6 +203,96 @@ export class LocalDataStore implements DataStore {
     const profile = this.findProfile(userId);
     if (!profile || !canSeeContentOf(this.db, viewer, userId)) return null;
     return toPublic(profile);
+  }
+
+  // --- Friends -----------------------------------------------------------
+
+  async findUserByUsername(username: string): Promise<UserSearchResult | null> {
+    const me = this.requireUser();
+    const name = normalizeUsername(username);
+    if (validateUsername(name)) return null;
+    const profile = this.db.profiles.find((p) => p.username === name);
+    if (!profile || profile.id === me || isBlockedEitherWay(this.db, me, profile.id)) return null;
+    return { id: profile.id, username: profile.username, relation: this.relationTo(me, profile.id) };
+  }
+
+  async listFriends(): Promise<PublicProfile[]> {
+    const me = this.requireUser();
+    return friendIdsOf(this.db, me)
+      .filter((id) => canSeeContentOf(this.db, me, id))
+      .map((id) => this.findProfile(id))
+      .filter((p): p is Profile => p !== undefined)
+      .map(toPublic)
+      .sort((a, b) => a.username.localeCompare(b.username));
+  }
+
+  async listFriendRequests(): Promise<FriendRequest[]> {
+    const me = this.requireUser();
+    const requests: FriendRequest[] = [];
+    for (const f of this.db.friendships) {
+      if (f.status !== 'pending' || (f.requesterId !== me && f.addresseeId !== me)) continue;
+      const otherId = f.requesterId === me ? f.addresseeId : f.requesterId;
+      const other = this.findProfile(otherId);
+      if (!other) continue;
+      requests.push({
+        userId: other.id,
+        username: other.username,
+        direction: f.requesterId === me ? 'outgoing' : 'incoming',
+        createdAt: f.createdAt,
+      });
+    }
+    return requests.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async sendFriendRequest(userId: string): Promise<FriendRelation> {
+    const me = this.requireUser();
+    if (userId === me) throw new DataStoreError('notAllowed');
+    // A block looks like "nobody there", just like the server's search does.
+    if (!this.findProfile(userId) || isBlockedEitherWay(this.db, me, userId)) throw new DataStoreError('notFound');
+
+    const relation = this.relationTo(me, userId);
+    if (relation === 'incoming') {
+      await this.acceptFriendRequest(userId);
+      return 'friends';
+    }
+    if (relation === 'none') {
+      this.db.friendships.push({
+        requesterId: me,
+        addresseeId: userId,
+        status: 'pending',
+        createdAt: this.clock().toISOString(),
+      });
+      await this.persist();
+      return 'outgoing';
+    }
+    return relation;
+  }
+
+  async acceptFriendRequest(userId: string): Promise<void> {
+    const me = this.requireUser();
+    const request = this.db.friendships.find(
+      (f) => f.status === 'pending' && f.requesterId === userId && f.addresseeId === me,
+    );
+    if (!request || isBlockedEitherWay(this.db, me, userId)) throw new DataStoreError('notFound');
+    request.status = 'accepted';
+    await this.persist();
+  }
+
+  async removeFriendship(userId: string): Promise<void> {
+    const me = this.requireUser();
+    this.db.friendships = this.db.friendships.filter((f) => !this.isPair(f, me, userId));
+    await this.persist();
+  }
+
+  private relationTo(me: string, other: string): FriendRelation {
+    const f = this.db.friendships.find((x) => this.isPair(x, me, other));
+    if (!f) return 'none';
+    if (f.status === 'accepted') return 'friends';
+    return f.requesterId === me ? 'outgoing' : 'incoming';
+  }
+
+  private isPair(f: { requesterId: string; addresseeId: string }, a: string, b: string): boolean {
+    return (f.requesterId === a && f.addresseeId === b) || (f.requesterId === b && f.addresseeId === a);
   }
 
   // --- Feed ------------------------------------------------------------
@@ -576,13 +669,7 @@ export class LocalDataStore implements DataStore {
       this.db.blocks.push({ blockerId: me, blockedId: userId, createdAt: this.clock().toISOString() });
     }
     // Blocking ends any friendship or open request in both directions.
-    this.db.friendships = this.db.friendships.filter(
-      (f) =>
-        !(
-          (f.requesterId === me && f.addresseeId === userId) ||
-          (f.requesterId === userId && f.addresseeId === me)
-        ),
-    );
+    this.db.friendships = this.db.friendships.filter((f) => !this.isPair(f, me, userId));
     await this.persist();
   }
 
