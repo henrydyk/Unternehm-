@@ -1,0 +1,869 @@
+import { FunctionsHttpError, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
+
+import { normalizeComment } from '@/lib/comment';
+import { newId } from '@/lib/id';
+import { normalizeUsername, validateUsername } from '@/lib/username';
+import { checkBirthdate } from '@/verification/age';
+import { rankLeaderboard } from '@/verification/challenge';
+import { checkPostAllowed, type PostRefusal } from '@/verification/post';
+import type { ActivitySubmission } from '@/verification/submission';
+import { berlinDate, weekStartOf } from '@/verification/time';
+
+import {
+  DataStoreError,
+  type DataStore,
+  type NewChallengeInput,
+  type NewPostInput,
+  type NewProfileInput,
+  type NewReport,
+} from '../DataStore';
+import { isPlaceholderPhoto } from '../photos';
+import {
+  CHALLENGE_METRICS,
+  CHALLENGE_NAME_MAX,
+  REACTION_EMOJIS,
+  REPORT_REASONS,
+  SPORTS,
+  type Activity,
+  type ChallengeView,
+  type CommentItem,
+  type FeedItem,
+  type FriendRelation,
+  type FriendRequest,
+  type LatLng,
+  type LeaderboardRow,
+  type Profile,
+  type PublicProfile,
+  type ReactionCount,
+  type ReactionEmoji,
+  type UserSearchResult,
+} from '../types';
+import {
+  countReactions,
+  POST_SELECT,
+  PROFILE_COLUMNS,
+  toActivity,
+  toChallenge,
+  toComment,
+  toPost,
+  toProfile,
+  toPublicProfile,
+  type ActivityRow,
+  type ChallengeRow,
+  type CommentRow,
+  type MyProfileRow,
+  type PostRow,
+  type ProfileRow,
+} from './rows';
+
+export interface SupabaseDataStoreOptions {
+  /** Bytes of a photo the camera took (file URI on the phone, data URI on the web). */
+  readPhoto: (uri: string) => Promise<ArrayBuffer>;
+}
+
+const BUCKET = 'proofs';
+const SIGNED_URL_TTL_S = 60 * 60;
+/** Reuse a signed URL while it is valid for at least this long. */
+const SIGNED_URL_MIN_LEFT_MS = 10 * 60 * 1000;
+const FEED_LIMIT = 100;
+
+const REFUSAL_ERROR: Record<PostRefusal, DataStoreError['code']> = {
+  not_verified: 'notVerified',
+  post_window_closed: 'postWindowClosed',
+  already_posted: 'alreadyPosted',
+};
+
+/** Postgres error codes the app turns into DataStoreErrors. */
+const PG = {
+  uniqueViolation: '23505',
+  foreignKeyViolation: '23503',
+  checkViolation: '23514',
+  insufficientPrivilege: '42501',
+} as const;
+
+/** Unexpected database or network trouble: not a user mistake. */
+function failure(error: PostgrestError | Error): Error {
+  return new Error(`Supabase: ${error.message}`);
+}
+
+/**
+ * Production backend. Supabase Auth (anonymous until Apple/Google sign-in in
+ * step 6), Postgres with the RLS policies from supabase/migrations, Storage
+ * bucket "proofs" with signed URLs, and the Edge Functions verify-activity
+ * and delete-account. RLS decides what a user sees; this class only maps.
+ */
+export class SupabaseDataStore implements DataStore {
+  readonly backend = 'supabase' as const;
+
+  /** Signed in AND onboarded (has a profile). */
+  private userId: string | null = null;
+  private readonly listeners = new Set<(userId: string | null) => void>();
+  private initPromise: Promise<void> | null = null;
+  private readonly signedUrls = new Map<string, { url: string; expiresAt: number }>();
+
+  constructor(
+    private readonly client: SupabaseClient,
+    private readonly options: SupabaseDataStoreOptions,
+  ) {}
+
+  // --- Session ---------------------------------------------------------
+
+  init(): Promise<void> {
+    this.initPromise ??= this.load();
+    return this.initPromise;
+  }
+
+  private async load(): Promise<void> {
+    const { data } = await this.client.auth.getSession();
+    const sessionUser = data.session?.user.id ?? null;
+    if (sessionUser) {
+      try {
+        // A session without a profile is an onboarding that never finished.
+        this.userId = (await this.fetchMyProfile()) ? sessionUser : null;
+      } catch {
+        // Offline at start: trust the stored session rather than sending an
+        // existing user back into onboarding.
+        this.userId = sessionUser;
+      }
+    }
+    this.client.auth.onAuthStateChange((event) => {
+      // No Supabase calls in here (they would wait for this callback).
+      if (event === 'SIGNED_OUT') this.setUser(null);
+    });
+  }
+
+  getSessionUserId(): string | null {
+    return this.userId;
+  }
+
+  onSessionChange(listener: (userId: string | null) => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  async signOut(): Promise<void> {
+    await this.client.auth.signOut();
+    this.setUser(null);
+  }
+
+  // --- Prototype only: there are no test users on a real server ----------
+
+  async listTestUsers(): Promise<PublicProfile[]> {
+    return [];
+  }
+
+  async signInAsTestUser(): Promise<void> {
+    throw new DataStoreError('notAllowed');
+  }
+
+  async resetPrototypeData(): Promise<void> {
+    throw new DataStoreError('notAllowed');
+  }
+
+  // --- Profiles --------------------------------------------------------
+
+  async isUsernameAvailable(username: string): Promise<boolean> {
+    const name = normalizeUsername(username);
+    if (validateUsername(name)) return false;
+    const { data, error } = await this.client.rpc('username_available', { p_username: name });
+    if (error) throw failure(error);
+    return data === true;
+  }
+
+  async createProfile(input: NewProfileInput): Promise<Profile> {
+    const username = normalizeUsername(input.username);
+    if (validateUsername(username)) throw new DataStoreError('usernameInvalid');
+    const age = checkBirthdate(input.birthdate, berlinDate(new Date()));
+    if (!age.ok) throw new DataStoreError(age.reason === 'tooYoung' ? 'tooYoung' : 'birthdateInvalid');
+
+    // Reuse the session of an onboarding that broke off, else start a new account.
+    let authUser = (await this.client.auth.getSession()).data.session?.user.id ?? null;
+    if (!authUser) {
+      const { data, error } = await this.client.auth.signInAnonymously();
+      if (error || !data.user) throw failure(error ?? new Error('no user'));
+      authUser = data.user.id;
+    }
+
+    const favoriteSports = SPORTS.filter((s) => input.favoriteSports.includes(s));
+    const { error } = await this.client
+      .from('profiles')
+      .insert({ id: authUser, username, birthdate: input.birthdate, favorite_sports: favoriteSports });
+    if (error) {
+      if (error.code === PG.uniqueViolation && error.message.includes('username')) {
+        throw new DataStoreError('usernameTaken');
+      }
+      if (error.code === PG.checkViolation) {
+        if (error.message.includes('18')) throw new DataStoreError('tooYoung');
+        if (error.message.includes('birthdate')) throw new DataStoreError('birthdateInvalid');
+        throw new DataStoreError('usernameInvalid');
+      }
+      // A retry after a lost answer: the profile is already there.
+      if (error.code !== PG.uniqueViolation) throw failure(error);
+    }
+    const profile = await this.fetchMyProfile();
+    if (!profile) throw new DataStoreError('notFound');
+    this.setUser(profile.id);
+    return profile;
+  }
+
+  async getMyProfile(): Promise<Profile | null> {
+    if (!this.userId) return null;
+    return this.fetchMyProfile();
+  }
+
+  private async fetchMyProfile(): Promise<Profile | null> {
+    const { data, error } = await this.client.rpc('my_profile').maybeSingle<MyProfileRow>();
+    if (error) throw failure(error);
+    return data ? toProfile(data) : null;
+  }
+
+  async getProfile(userId: string): Promise<PublicProfile | null> {
+    const me = this.requireUser();
+    const [profile, blocked] = await Promise.all([
+      this.client.from('profiles').select(PROFILE_COLUMNS).eq('id', userId).maybeSingle<ProfileRow>(),
+      this.blockedIds(me),
+    ]);
+    if (profile.error) throw failure(profile.error);
+    // RLS also shows whom I blocked (for the block list); that is not "visible".
+    if (!profile.data || blocked.has(userId)) return null;
+    return toPublicProfile(profile.data);
+  }
+
+  // --- Friends -----------------------------------------------------------
+
+  async findUserByUsername(username: string): Promise<UserSearchResult | null> {
+    const me = this.requireUser();
+    const name = normalizeUsername(username);
+    if (validateUsername(name)) return null;
+    const { data, error } = await this.client
+      .rpc('find_user_by_username', { p_username: name })
+      .maybeSingle<{ id: string; username: string }>();
+    if (error) throw failure(error);
+    if (!data) return null;
+    return { id: data.id, username: data.username, relation: await this.relationTo(me, data.id) };
+  }
+
+  async listFriends(): Promise<PublicProfile[]> {
+    const me = this.requireUser();
+    // Visible profiles are me, my friends and whom I blocked (no longer friends).
+    const [profiles, blocked] = await Promise.all([
+      this.client.from('profiles').select(PROFILE_COLUMNS).neq('id', me).returns<ProfileRow[]>(),
+      this.blockedIds(me),
+    ]);
+    if (profiles.error) throw failure(profiles.error);
+    return (profiles.data ?? [])
+      .filter((p) => !blocked.has(p.id))
+      .map(toPublicProfile)
+      .sort((a, b) => a.username.localeCompare(b.username));
+  }
+
+  async listFriendRequests(): Promise<FriendRequest[]> {
+    this.requireUser();
+    const { data, error } = await this.client.rpc('friend_requests');
+    if (error) throw failure(error);
+    const rows = (data ?? []) as {
+      user_id: string;
+      username: string;
+      direction: 'incoming' | 'outgoing';
+      created_at: string;
+    }[];
+    return rows
+      .map((r) => ({ userId: r.user_id, username: r.username, direction: r.direction, createdAt: r.created_at }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async sendFriendRequest(userId: string): Promise<FriendRelation> {
+    const me = this.requireUser();
+    if (userId === me) throw new DataStoreError('notAllowed');
+    const relation = await this.relationTo(me, userId);
+    if (relation === 'incoming') {
+      await this.acceptFriendRequest(userId);
+      return 'friends';
+    }
+    if (relation !== 'none') return relation;
+
+    const { error } = await this.client.from('friendships').insert({ requester_id: me, addressee_id: userId });
+    if (error) {
+      // Blocked (either way) or no such user: both look like "nobody there".
+      if (error.code === PG.insufficientPrivilege || error.code === PG.foreignKeyViolation) {
+        throw new DataStoreError('notFound');
+      }
+      // They asked me at the same moment.
+      if (error.code === PG.uniqueViolation) return this.relationTo(me, userId);
+      throw failure(error);
+    }
+    return 'outgoing';
+  }
+
+  async acceptFriendRequest(userId: string): Promise<void> {
+    const me = this.requireUser();
+    const { data, error } = await this.client
+      .from('friendships')
+      .update({ status: 'accepted' })
+      .eq('requester_id', userId)
+      .eq('addressee_id', me)
+      .eq('status', 'pending')
+      .select('requester_id');
+    if (error) throw failure(error);
+    if (!data || data.length === 0) throw new DataStoreError('notFound');
+  }
+
+  async removeFriendship(userId: string): Promise<void> {
+    const me = this.requireUser();
+    const { error } = await this.client.from('friendships').delete().or(this.pairFilter(me, userId));
+    if (error) throw failure(error);
+  }
+
+  private async relationTo(me: string, other: string): Promise<FriendRelation> {
+    const { data, error } = await this.client
+      .from('friendships')
+      .select('requester_id, status')
+      .or(this.pairFilter(me, other))
+      .maybeSingle<{ requester_id: string; status: 'pending' | 'accepted' }>();
+    if (error) throw failure(error);
+    if (!data) return 'none';
+    if (data.status === 'accepted') return 'friends';
+    return data.requester_id === me ? 'outgoing' : 'incoming';
+  }
+
+  /** PostgREST filter for the friendship row of two users, in either direction. */
+  private pairFilter(a: string, b: string): string {
+    const uuid = /^[0-9a-f-]{36}$/i;
+    if (!uuid.test(a) || !uuid.test(b)) throw new DataStoreError('notFound');
+    return `and(requester_id.eq.${a},addressee_id.eq.${b}),and(requester_id.eq.${b},addressee_id.eq.${a})`;
+  }
+
+  // --- Challenges --------------------------------------------------------
+
+  async listChallenges(): Promise<ChallengeView[]> {
+    const me = this.requireUser();
+    const views = await this.challengeViews(me);
+    return views.sort(
+      (a, b) =>
+        b.challenge.weekStart.localeCompare(a.challenge.weekStart) || a.challenge.name.localeCompare(b.challenge.name),
+    );
+  }
+
+  async getChallenge(challengeId: string): Promise<ChallengeView | null> {
+    const me = this.requireUser();
+    return (await this.challengeViews(me, challengeId))[0] ?? null;
+  }
+
+  async createChallenge(input: NewChallengeInput): Promise<ChallengeView> {
+    this.requireUser();
+    const name = input.name.trim();
+    const length = [...name].length;
+    const thisWeek = weekStartOf(berlinDate(new Date()));
+    const invites = [...new Set(input.inviteIds)];
+    if (
+      length < 1 ||
+      length > CHALLENGE_NAME_MAX ||
+      !(CHALLENGE_METRICS as readonly string[]).includes(input.metric) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(input.weekStart) ||
+      weekStartOf(input.weekStart) !== input.weekStart ||
+      input.weekStart < thisWeek ||
+      invites.length === 0
+    ) {
+      throw new DataStoreError('challengeInvalid');
+    }
+    const { data, error } = await this.client.rpc('create_challenge', {
+      p_name: name,
+      p_metric: input.metric,
+      p_week_start: input.weekStart,
+      p_invite_ids: invites,
+    });
+    if (error) {
+      // An invite for someone who is not (or no longer) a friend.
+      if (error.code === PG.insufficientPrivilege) throw new DataStoreError('notAllowed');
+      if (error.code === PG.checkViolation) throw new DataStoreError('challengeInvalid');
+      throw failure(error);
+    }
+    const view = await this.getChallenge(data as string);
+    if (!view) throw new DataStoreError('notFound');
+    return view;
+  }
+
+  async joinChallenge(challengeId: string): Promise<void> {
+    const me = this.requireUser();
+    const { data, error } = await this.client
+      .from('challenge_members')
+      .update({ joined_at: new Date().toISOString() })
+      .eq('challenge_id', challengeId)
+      .eq('user_id', me)
+      .is('joined_at', null)
+      .select('user_id');
+    if (error) throw failure(error);
+    if (data && data.length > 0) return;
+    // Nothing to update: already joined is fine, not invited is not.
+    const member = await this.client
+      .from('challenge_members')
+      .select('user_id')
+      .eq('challenge_id', challengeId)
+      .eq('user_id', me)
+      .maybeSingle();
+    if (member.error) throw failure(member.error);
+    if (!member.data) throw new DataStoreError('notFound');
+  }
+
+  async leaveChallenge(challengeId: string): Promise<void> {
+    const me = this.requireUser();
+    const view = await this.getChallenge(challengeId);
+    if (!view) throw new DataStoreError('notFound');
+    if (view.isCreator) throw new DataStoreError('notAllowed');
+    const { error } = await this.client
+      .from('challenge_members')
+      .delete()
+      .eq('challenge_id', challengeId)
+      .eq('user_id', me);
+    if (error) throw failure(error);
+  }
+
+  async deleteChallenge(challengeId: string): Promise<void> {
+    this.requireUser();
+    const view = await this.getChallenge(challengeId);
+    if (!view) throw new DataStoreError('notFound');
+    if (!view.isCreator) throw new DataStoreError('notAllowed');
+    const { error } = await this.client.from('challenges').delete().eq('id', challengeId);
+    if (error) throw failure(error);
+  }
+
+  private async challengeViews(me: string, onlyId?: string): Promise<ChallengeView[]> {
+    let query = this.client.from('challenges').select('*, challenge_members(user_id, joined_at)');
+    if (onlyId) query = query.eq('id', onlyId);
+    const { data, error } = await query.returns<
+      (ChallengeRow & { challenge_members: { user_id: string; joined_at: string | null }[] })[]
+    >();
+    if (error) throw failure(error);
+
+    const rows = (data ?? []).filter((c) => c.challenge_members.some((m) => m.user_id === me));
+    const creatorIds = [...new Set(rows.map((c) => c.created_by).filter((id): id is string => id !== null))];
+    const [creators, blocked] = await Promise.all([this.profilesById(creatorIds), this.blockedIds(me)]);
+
+    return Promise.all(
+      rows.map(async (row): Promise<ChallengeView> => {
+        const mine = row.challenge_members.find((m) => m.user_id === me)!;
+        const membership = mine.joined_at ? 'joined' : 'invited';
+        const leaderboard = membership === 'joined' ? await this.leaderboard(me, row.id) : [];
+        const creator = row.created_by ? creators.get(row.created_by) : undefined;
+        const creatorUsername =
+          leaderboard.find((r) => r.userId === row.created_by)?.username ??
+          (creator && !blocked.has(creator.id) ? creator.username : null);
+        return {
+          challenge: toChallenge(row),
+          creatorUsername,
+          isCreator: row.created_by === me,
+          membership,
+          leaderboard,
+          invitedCount: row.challenge_members.filter((m) => m.joined_at === null).length,
+        };
+      }),
+    );
+  }
+
+  private async leaderboard(me: string, challengeId: string): Promise<LeaderboardRow[]> {
+    const { data, error } = await this.client.rpc('challenge_leaderboard', { p_challenge_id: challengeId });
+    if (error) throw failure(error);
+    const rows = ((data ?? []) as { user_id: string; username: string; value: number | string }[]).map((r) => ({
+      userId: r.user_id,
+      username: r.username,
+      value: Number(r.value),
+    }));
+    return rankLeaderboard(rows).map((r) => ({ ...r, isMe: r.userId === me }));
+  }
+
+  // --- Feed ------------------------------------------------------------
+
+  async getFeed(): Promise<FeedItem[]> {
+    const me = this.requireUser();
+    const { data, error } = await this.client
+      .from('posts')
+      .select(POST_SELECT)
+      .order('created_at', { ascending: false })
+      .limit(FEED_LIMIT)
+      .returns<PostRow[]>();
+    if (error) throw failure(error);
+    return this.toFeedItems(me, data ?? []);
+  }
+
+  async getPostsOfUser(userId: string): Promise<FeedItem[]> {
+    const me = this.requireUser();
+    const { data, error } = await this.client
+      .from('posts')
+      .select(POST_SELECT)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(FEED_LIMIT)
+      .returns<PostRow[]>();
+    if (error) throw failure(error);
+    return this.toFeedItems(me, data ?? []);
+  }
+
+  async createPost(input: NewPostInput): Promise<FeedItem> {
+    const me = this.requireUser();
+    const activity = await this.getActivity(input.activityId);
+    if (!activity) throw new DataStoreError('notFound');
+    if (activity.userId !== me) throw new DataStoreError('notAllowed');
+    await this.assertMayPost(activity);
+    // Dev "test photos" are placeholders; a real post needs real camera photos.
+    if (isPlaceholderPhoto(input.photoBackUri) || isPlaceholderPhoto(input.photoFrontUri)) {
+      throw new DataStoreError('notAllowed');
+    }
+
+    const postId = newId();
+    const paths = { back: `${me}/${postId}/back.jpg`, front: `${me}/${postId}/front.jpg` };
+    const uploaded: string[] = [];
+    try {
+      for (const side of ['back', 'front'] as const) {
+        const bytes = await this.options.readPhoto(side === 'back' ? input.photoBackUri : input.photoFrontUri);
+        const { error } = await this.client.storage
+          .from(BUCKET)
+          .upload(paths[side], bytes, { contentType: 'image/jpeg', upsert: false });
+        if (error) throw failure(error);
+        uploaded.push(paths[side]);
+      }
+      const { error } = await this.client.from('posts').insert({
+        id: postId,
+        activity_id: activity.id,
+        user_id: me,
+        photo_back_path: paths.back,
+        photo_front_path: paths.front,
+      });
+      if (error) {
+        if (error.code === PG.uniqueViolation) throw new DataStoreError('alreadyPosted');
+        if (error.code === PG.insufficientPrivilege) {
+          // The insert policy said no: find out which rule (usually the 1-h window).
+          await this.assertMayPost(activity);
+          throw new DataStoreError('notAllowed');
+        }
+        throw failure(error);
+      }
+    } catch (error) {
+      if (uploaded.length > 0) await this.client.storage.from(BUCKET).remove(uploaded);
+      throw error;
+    }
+
+    const item = await this.getPost(postId);
+    if (!item) throw new DataStoreError('notFound');
+    return item;
+  }
+
+  async getPostOfActivity(activityId: string): Promise<FeedItem | null> {
+    const me = this.requireUser();
+    const { data, error } = await this.client
+      .from('posts')
+      .select(POST_SELECT)
+      .eq('activity_id', activityId)
+      .maybeSingle<PostRow>();
+    if (error) throw failure(error);
+    return data ? ((await this.toFeedItems(me, [data]))[0] ?? null) : null;
+  }
+
+  async getPost(postId: string): Promise<FeedItem | null> {
+    const me = this.requireUser();
+    const { data, error } = await this.client.from('posts').select(POST_SELECT).eq('id', postId).maybeSingle<PostRow>();
+    if (error) throw failure(error);
+    return data ? ((await this.toFeedItems(me, [data]))[0] ?? null) : null;
+  }
+
+  /** The client-side preview of the insert policy (the server decides). */
+  private async assertMayPost(activity: Activity): Promise<void> {
+    const { count, error } = await this.client
+      .from('posts')
+      .select('id', { count: 'exact', head: true })
+      .eq('activity_id', activity.id);
+    if (error) throw failure(error);
+    const refusal = checkPostAllowed(activity, (count ?? 0) > 0, Date.now());
+    if (refusal) throw new DataStoreError(REFUSAL_ERROR[refusal]);
+  }
+
+  private async toFeedItems(me: string, rows: PostRow[]): Promise<FeedItem[]> {
+    const complete = rows.filter(
+      (r): r is PostRow & { author: ProfileRow; activity: NonNullable<PostRow['activity']> } =>
+        r.author !== null && r.activity !== null,
+    );
+    const urls = await this.signedUrlsFor(complete.flatMap((r) => [r.photo_back_path, r.photo_front_path]));
+    return complete.map((row) => ({
+      post: toPost(row),
+      photos: { back: urls.get(row.photo_back_path) ?? '', front: urls.get(row.photo_front_path) ?? '' },
+      author: toPublicProfile(row.author),
+      activity: toActivity(row.activity),
+      route: row.activity.tracks_public?.polyline ?? null,
+      reactions: countReactions(row.reactions ?? [], me),
+      commentCount: row.comments?.[0]?.count ?? 0,
+    }));
+  }
+
+  /** Signed URLs (1 h) for photos; Storage checks the same friend rule. Cached. */
+  private async signedUrlsFor(paths: string[]): Promise<Map<string, string>> {
+    const now = Date.now();
+    const result = new Map<string, string>();
+    const missing: string[] = [];
+    for (const path of new Set(paths)) {
+      const cached = this.signedUrls.get(path);
+      if (cached && cached.expiresAt - now > SIGNED_URL_MIN_LEFT_MS) result.set(path, cached.url);
+      else missing.push(path);
+    }
+    if (missing.length > 0) {
+      const { data, error } = await this.client.storage.from(BUCKET).createSignedUrls(missing, SIGNED_URL_TTL_S);
+      if (error) throw failure(error);
+      for (const entry of data ?? []) {
+        if (!entry.path || entry.error || !entry.signedUrl) continue;
+        this.signedUrls.set(entry.path, { url: entry.signedUrl, expiresAt: now + SIGNED_URL_TTL_S * 1000 });
+        result.set(entry.path, entry.signedUrl);
+      }
+    }
+    return result;
+  }
+
+  // --- Reactions and comments --------------------------------------------
+
+  async toggleReaction(postId: string, emoji: ReactionEmoji): Promise<ReactionCount[]> {
+    const me = this.requireUser();
+    if (!(REACTION_EMOJIS as readonly string[]).includes(emoji)) throw new DataStoreError('notAllowed');
+    await this.requireVisiblePost(postId);
+
+    const removed = await this.client
+      .from('reactions')
+      .delete()
+      .eq('post_id', postId)
+      .eq('user_id', me)
+      .eq('emoji', emoji)
+      .select('emoji');
+    if (removed.error) throw failure(removed.error);
+    if (!removed.data || removed.data.length === 0) {
+      const { error } = await this.client.from('reactions').insert({ post_id: postId, user_id: me, emoji });
+      if (error && error.code !== PG.uniqueViolation) {
+        if (error.code === PG.insufficientPrivilege) throw new DataStoreError('notFound');
+        throw failure(error);
+      }
+    }
+
+    const { data, error } = await this.client.from('reactions').select('emoji, user_id').eq('post_id', postId);
+    if (error) throw failure(error);
+    return countReactions(data ?? [], me);
+  }
+
+  async getComments(postId: string): Promise<CommentItem[]> {
+    const me = this.requireUser();
+    const post = await this.requireVisiblePost(postId);
+    const { data, error } = await this.client
+      .from('comments')
+      .select(`id, post_id, user_id, text, created_at, author:profiles!comments_user_id_fkey(${PROFILE_COLUMNS})`)
+      .eq('post_id', postId)
+      .order('created_at', { ascending: true })
+      .returns<(CommentRow & { author: ProfileRow | null })[]>();
+    if (error) throw failure(error);
+    return (data ?? [])
+      .filter((row): row is CommentRow & { author: ProfileRow } => row.author !== null)
+      .map((row) => ({
+        comment: toComment(row),
+        author: toPublicProfile(row.author),
+        canDelete: row.user_id === me || post.userId === me,
+      }));
+  }
+
+  async addComment(postId: string, text: string): Promise<CommentItem> {
+    const me = this.requireUser();
+    await this.requireVisiblePost(postId);
+    const normalized = normalizeComment(text);
+    if (normalized === null) throw new DataStoreError('commentInvalid');
+    const { data, error } = await this.client
+      .from('comments')
+      .insert({ post_id: postId, user_id: me, text: normalized })
+      .select(`id, post_id, user_id, text, created_at, author:profiles!comments_user_id_fkey(${PROFILE_COLUMNS})`)
+      .single<CommentRow & { author: ProfileRow }>();
+    if (error) {
+      if (error.code === PG.insufficientPrivilege) throw new DataStoreError('notFound');
+      if (error.code === PG.checkViolation) throw new DataStoreError('commentInvalid');
+      throw failure(error);
+    }
+    // My own comment: I can always delete it.
+    return { comment: toComment(data), author: toPublicProfile(data.author), canDelete: true };
+  }
+
+  async deleteComment(commentId: string): Promise<void> {
+    const me = this.requireUser();
+    const { data, error } = await this.client
+      .from('comments')
+      .select('id, user_id, post:posts!comments_post_id_fkey(user_id)')
+      .eq('id', commentId)
+      .maybeSingle<{ id: string; user_id: string; post: { user_id: string } | null }>();
+    if (error) throw failure(error);
+    if (!data || !data.post) throw new DataStoreError('notFound');
+    if (data.user_id !== me && data.post.user_id !== me) throw new DataStoreError('notAllowed');
+    const removed = await this.client.from('comments').delete().eq('id', commentId);
+    if (removed.error) throw failure(removed.error);
+  }
+
+  private async requireVisiblePost(postId: string): Promise<{ userId: string }> {
+    const { data, error } = await this.client
+      .from('posts')
+      .select('user_id')
+      .eq('id', postId)
+      .maybeSingle<{ user_id: string }>();
+    if (error) throw failure(error);
+    if (!data) throw new DataStoreError('notFound');
+    return { userId: data.user_id };
+  }
+
+  // --- Activities ------------------------------------------------------
+
+  async submitActivity(input: ActivitySubmission): Promise<Activity> {
+    this.requireUser();
+    const { data, error } = await this.client.functions.invoke<{ activity: ActivityRow }>('verify-activity', {
+      body: input,
+    });
+    if (error) {
+      if (error instanceof FunctionsHttpError) {
+        const status = (error.context as Response).status;
+        if (status === 401 || status === 403) throw new DataStoreError('notSignedIn');
+      }
+      throw failure(error);
+    }
+    if (!data?.activity) throw new Error('Supabase: verify-activity returned no activity');
+    return toActivity(data.activity);
+  }
+
+  async getActivity(activityId: string): Promise<Activity | null> {
+    this.requireUser();
+    const { data, error } = await this.client
+      .from('activities')
+      .select('*')
+      .eq('id', activityId)
+      .maybeSingle<ActivityRow>();
+    if (error) throw failure(error);
+    return data ? toActivity(data) : null;
+  }
+
+  async getPublicRoute(activityId: string): Promise<LatLng[] | null> {
+    this.requireUser();
+    const { data, error } = await this.client
+      .from('tracks_public')
+      .select('polyline')
+      .eq('activity_id', activityId)
+      .maybeSingle<{ polyline: LatLng[] }>();
+    if (error) throw failure(error);
+    return data?.polyline ?? null;
+  }
+
+  // --- Safety ----------------------------------------------------------
+
+  async report(input: NewReport): Promise<void> {
+    const me = this.requireUser();
+    if (!(REPORT_REASONS as readonly string[]).includes(input.reason)) throw new DataStoreError('notAllowed');
+    const ownerId = await this.reportTargetOwner(input);
+    if (ownerId === me) throw new DataStoreError('notAllowed');
+    const { error } = await this.client.from('reports').insert({
+      reporter_id: me,
+      target_type: input.targetType,
+      target_id: input.targetId,
+      reason: input.reason,
+    });
+    if (error) throw failure(error);
+  }
+
+  /** Posts and comments must be visible; profiles of strangers can be reported (requests). */
+  private async reportTargetOwner({ targetType, targetId }: NewReport): Promise<string> {
+    if (targetType === 'profile') return targetId;
+    const table = targetType === 'post' ? 'posts' : 'comments';
+    const { data, error } = await this.client
+      .from(table)
+      .select('user_id')
+      .eq('id', targetId)
+      .maybeSingle<{ user_id: string }>();
+    if (error) throw failure(error);
+    if (!data) throw new DataStoreError('notFound');
+    return data.user_id;
+  }
+
+  async blockUser(userId: string): Promise<void> {
+    const me = this.requireUser();
+    if (userId === me) throw new DataStoreError('notAllowed');
+    // The trigger blocks_end_friendship removes friendship and open requests.
+    const { error } = await this.client.from('blocks').insert({ blocker_id: me, blocked_id: userId });
+    if (error) {
+      if (error.code === PG.uniqueViolation) return;
+      if (error.code === PG.foreignKeyViolation) throw new DataStoreError('notFound');
+      throw failure(error);
+    }
+  }
+
+  async unblockUser(userId: string): Promise<void> {
+    const me = this.requireUser();
+    const { error } = await this.client.from('blocks').delete().eq('blocker_id', me).eq('blocked_id', userId);
+    if (error) throw failure(error);
+  }
+
+  async listBlockedUsers(): Promise<PublicProfile[]> {
+    const me = this.requireUser();
+    const { data, error } = await this.client
+      .from('blocks')
+      .select(`created_at, profile:profiles!blocks_blocked_id_fkey(${PROFILE_COLUMNS})`)
+      .eq('blocker_id', me)
+      .order('created_at', { ascending: true })
+      .returns<{ created_at: string; profile: ProfileRow | null }[]>();
+    if (error) throw failure(error);
+    return (data ?? []).flatMap((row) => (row.profile ? [toPublicProfile(row.profile)] : []));
+  }
+
+  private async blockedIds(me: string): Promise<Set<string>> {
+    const { data, error } = await this.client.from('blocks').select('blocked_id').eq('blocker_id', me);
+    if (error) throw failure(error);
+    return new Set((data ?? []).map((b: { blocked_id: string }) => b.blocked_id));
+  }
+
+  private async profilesById(ids: string[]): Promise<Map<string, PublicProfile>> {
+    if (ids.length === 0) return new Map();
+    const { data, error } = await this.client
+      .from('profiles')
+      .select(PROFILE_COLUMNS)
+      .in('id', ids)
+      .returns<ProfileRow[]>();
+    if (error) throw failure(error);
+    return new Map((data ?? []).map((row) => [row.id, toPublicProfile(row)]));
+  }
+
+  // --- Account ---------------------------------------------------------
+
+  async deleteAccount(): Promise<void> {
+    this.requireUser();
+    const { error } = await this.client.functions.invoke('delete-account', { body: {} });
+    if (error) throw failure(error);
+    // The server session is gone with the user; drop the stored one too.
+    await this.client.auth.signOut({ scope: 'local' });
+    this.signedUrls.clear();
+    this.setUser(null);
+  }
+
+  // --- Realtime --------------------------------------------------------
+
+  subscribeToFeed(onNewPost: () => void): () => void {
+    const me = this.userId;
+    if (!me) return () => {};
+    // Realtime applies the posts select policy: only friends' posts arrive.
+    const channel = this.client
+      .channel(`feed:${me}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, (payload) => {
+        if ((payload.new as { user_id?: string }).user_id !== me) onNewPost();
+      })
+      .subscribe();
+    return () => {
+      void this.client.removeChannel(channel);
+    };
+  }
+
+  // --- Internals -------------------------------------------------------
+
+  private requireUser(): string {
+    if (!this.userId) throw new DataStoreError('notSignedIn');
+    return this.userId;
+  }
+
+  private setUser(userId: string | null): void {
+    if (this.userId === userId) return;
+    this.userId = userId;
+    for (const listener of this.listeners) listener(userId);
+  }
+}

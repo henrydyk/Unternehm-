@@ -551,6 +551,11 @@ export class LocalDataStore implements DataStore {
     };
   }
 
+  /** Only this phone writes here, so no friend's post can arrive from elsewhere. */
+  subscribeToFeed(): () => void {
+    return () => {};
+  }
+
   // --- Reactions and comments --------------------------------------------
 
   async getPost(postId: string): Promise<FeedItem | null> {

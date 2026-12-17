@@ -1,0 +1,164 @@
+import type {
+  Activity,
+  Challenge,
+  Comment,
+  LatLng,
+  Post,
+  Profile,
+  PublicProfile,
+  ReactionCount,
+  RejectReason,
+  Sport,
+} from '../types';
+
+/**
+ * Rows as PostgREST returns them (snake_case) and their app types
+ * (camelCase). Column lists are explicit: the column grants on profiles hide
+ * the birthdate, so "*" is refused there.
+ */
+
+export const PROFILE_COLUMNS = 'id, username, favorite_sports, streak_current, streak_best, last_proof_date, created_at';
+
+export const POST_SELECT = `id, activity_id, user_id, photo_back_path, photo_front_path, created_at,
+  author:profiles!posts_user_id_fkey(${PROFILE_COLUMNS}),
+  activity:activities!posts_activity_id_fkey(*, tracks_public(polyline)),
+  reactions(emoji, user_id),
+  comments(count)`;
+
+export interface ProfileRow {
+  id: string;
+  username: string;
+  favorite_sports: Sport[];
+  streak_current: number;
+  streak_best: number;
+  last_proof_date: string | null;
+  created_at: string;
+}
+
+export interface MyProfileRow extends ProfileRow {
+  birthdate: string;
+}
+
+export interface ActivityRow {
+  id: string;
+  user_id: string;
+  sport: Activity['sport'];
+  source: Activity['source'];
+  started_at: string;
+  ended_at: string;
+  duration_s: number;
+  distance_m: number | null;
+  avg_pace_s_per_km: number | null;
+  avg_heart_rate_bpm: number | null;
+  active_energy_kcal: number | null;
+  status: Activity['status'];
+  reject_reasons: RejectReason[];
+  verified_at: string | null;
+  venue_id: string | null;
+}
+
+export interface PostRow {
+  id: string;
+  activity_id: string;
+  user_id: string;
+  photo_back_path: string;
+  photo_front_path: string;
+  created_at: string;
+  author: ProfileRow | null;
+  activity: (ActivityRow & { tracks_public: { polyline: LatLng[] } | null }) | null;
+  reactions: { emoji: string; user_id: string }[];
+  comments: { count: number }[];
+}
+
+export interface CommentRow {
+  id: string;
+  post_id: string;
+  user_id: string;
+  text: string;
+  created_at: string;
+}
+
+export interface ChallengeRow {
+  id: string;
+  name: string;
+  metric: Challenge['metric'];
+  week_start: string;
+  week_end: string;
+  created_by: string | null;
+  created_at: string;
+}
+
+export function toPublicProfile(row: ProfileRow): PublicProfile {
+  return {
+    id: row.id,
+    username: row.username,
+    favoriteSports: row.favorite_sports ?? [],
+    streakCurrent: row.streak_current,
+    streakBest: row.streak_best,
+    lastProofDate: row.last_proof_date,
+    createdAt: row.created_at,
+  };
+}
+
+export function toProfile(row: MyProfileRow): Profile {
+  return { ...toPublicProfile(row), birthdate: row.birthdate };
+}
+
+export function toActivity(row: ActivityRow): Activity {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    sport: row.sport,
+    source: row.source,
+    startedAt: row.started_at,
+    endedAt: row.ended_at,
+    durationS: row.duration_s,
+    distanceM: row.distance_m,
+    avgPaceSPerKm: row.avg_pace_s_per_km,
+    avgHeartRateBpm: row.avg_heart_rate_bpm,
+    activeEnergyKcal: row.active_energy_kcal,
+    status: row.status,
+    rejectReasons: row.reject_reasons ?? [],
+    verifiedAt: row.verified_at,
+    venueId: row.venue_id,
+  };
+}
+
+export function toPost(row: Omit<PostRow, 'author' | 'activity' | 'reactions' | 'comments'>): Post {
+  return {
+    id: row.id,
+    activityId: row.activity_id,
+    userId: row.user_id,
+    photoBackPath: row.photo_back_path,
+    photoFrontPath: row.photo_front_path,
+    createdAt: row.created_at,
+  };
+}
+
+export function toComment(row: CommentRow): Comment {
+  return { id: row.id, postId: row.post_id, userId: row.user_id, text: row.text, createdAt: row.created_at };
+}
+
+export function toChallenge(row: ChallengeRow): Challenge {
+  return {
+    id: row.id,
+    name: row.name,
+    metric: row.metric,
+    weekStart: row.week_start,
+    weekEnd: row.week_end,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+  };
+}
+
+/** Reactions the viewer may see (RLS already filtered them), most given first. */
+export function countReactions(rows: { emoji: string; user_id: string }[], viewer: string): ReactionCount[] {
+  const counts = new Map<string, { count: number; mine: boolean }>();
+  for (const r of rows) {
+    const entry = counts.get(r.emoji) ?? { count: 0, mine: false };
+    entry.count += 1;
+    entry.mine ||= r.user_id === viewer;
+    counts.set(r.emoji, entry);
+  }
+  return [...counts.entries()].map(([emoji, v]) => ({ emoji, ...v })).sort((a, b) => b.count - a.count);
+}

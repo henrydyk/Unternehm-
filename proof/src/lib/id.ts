@@ -1,6 +1,7 @@
 /**
- * Random UUID v4 for locally created rows. In Supabase mode, Postgres generates
- * ids instead. Uses crypto.randomUUID when the runtime has it.
+ * Random UUID v4 for locally created rows, and in Supabase mode for posts (the
+ * photos are uploaded to <user>/<post id>/ before the row exists). Uses
+ * crypto.randomUUID when the runtime has it.
  */
 export function newId(): string {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;

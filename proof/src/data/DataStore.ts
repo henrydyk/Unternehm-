@@ -108,6 +108,11 @@ export interface DataStore {
   getPostOfActivity(activityId: string): Promise<FeedItem | null>;
   /** A post of me or a friend; null otherwise (e.g. after a block). */
   getPost(postId: string): Promise<FeedItem | null>;
+  /**
+   * Calls `onNewPost` when a friend posts (Supabase Realtime). The prototype
+   * has no other devices, so nothing ever arrives there. Returns an unsubscribe fn.
+   */
+  subscribeToFeed(onNewPost: () => void): () => void;
 
   // --- Reactions and comments -------------------------------------------
   /**
@@ -187,14 +192,12 @@ export interface NewReport {
   reason: ReportReason;
 }
 
-/** A sports pitch as found on OpenStreetMap (the store assigns the id). */
 /** A pitch from OpenStreetMap, before it has a row id. */
 export type NewVenue = VenueInput;
 
 /** What the app sends when an activity ends (same shape the server parses). */
 export type { ActivitySubmission };
 
-/** Raw input for verification. Times are Unix epoch milliseconds. */
 export class DataStoreError extends Error {
   constructor(
     public readonly code:
