@@ -1,4 +1,4 @@
--- RLS tests. Run with: npm run test:db
+-- RLS tests against the local Supabase stack. Run with: npm run test:db
 -- Users: lena, jonas (friend), sophie (pending request only), can (friend of sophie).
 \set ON_ERROR_STOP on
 
@@ -330,5 +330,76 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'ok - only the server runs the streak reset';
 end $$;
 reset role;
+
+-- ---------------------------------------------------------------- step 5: onboarding, own profile, challenge RPC
+-- Earlier sections ended Lena's friendship with Jonas; make them friends again.
+delete from public.blocks where '00000000-0000-4000-8000-000000000001' in (blocker_id, blocked_id) and '00000000-0000-4000-8000-000000000002' in (blocker_id, blocked_id);
+delete from public.friendships where '00000000-0000-4000-8000-000000000001' in (requester_id, addressee_id) and '00000000-0000-4000-8000-000000000002' in (requester_id, addressee_id);
+insert into public.friendships (requester_id, addressee_id, status) values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'accepted');
+set role anon;
+select pg_temp.check(public.username_available(' Neu.Name '), 'anon can check that a username is free');
+select pg_temp.check(not public.username_available('lena.laeuft'), 'a taken username is not available');
+select pg_temp.check(not public.username_available('x'), 'an invalid username is not available');
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
+select pg_temp.check((select birthdate from public.my_profile()) = '2003-04-12', 'my_profile returns the own birthdate');
+select pg_temp.check((select count(*) from public.my_profile()) = 1, 'my_profile returns only the own row');
+do $$ declare v uuid; begin
+  v := public.create_challenge('  RPC-Woche ', 'distance',
+         date_trunc('week', (now() at time zone 'Europe/Berlin')::date)::date,
+         array['00000000-0000-4000-8000-000000000002'::uuid, '00000000-0000-4000-8000-000000000002'::uuid, auth.uid()]);
+  perform pg_temp.check((select name from public.challenges where id = v) = 'RPC-Woche', 'create_challenge stores the trimmed name');
+  perform pg_temp.check((select count(*) from public.challenge_members where challenge_id = v) = 2,
+    'create_challenge: creator joined plus one deduplicated invite');
+  perform pg_temp.check((select joined_at is null from public.challenge_members where challenge_id = v and user_id = '00000000-0000-4000-8000-000000000002'),
+    'create_challenge: the friend is only invited');
+end $$;
+do $$ begin
+  perform public.create_challenge('Fremd', 'proofs', date_trunc('week', (now() at time zone 'Europe/Berlin')::date)::date,
+    array['00000000-0000-4000-8000-000000000005'::uuid]);
+  raise exception 'FAILED: a non-friend was invited';
+exception when insufficient_privilege then
+  perform pg_temp.check(not exists (select 1 from public.challenges where name = 'Fremd'),
+    'inviting a non-friend rolls the whole challenge back');
+end $$;
+do $$ begin
+  perform public.create_challenge('Allein', 'proofs', date_trunc('week', (now() at time zone 'Europe/Berlin')::date)::date, '{}');
+  raise exception 'FAILED: challenge without invites';
+exception when check_violation then raise notice 'ok - a challenge needs at least one invited friend';
+end $$;
+do $$ begin
+  perform public.purge_reports_about_user(auth.uid());
+  raise exception 'FAILED: app users can purge reports';
+exception when insufficient_privilege then raise notice 'ok - only the server purges reports';
+end $$;
+do $$ begin
+  perform public.purge_abandoned_signups();
+  raise exception 'FAILED: app users can delete sign-ups';
+exception when insufficient_privilege then raise notice 'ok - only the server deletes abandoned sign-ups';
+end $$;
+reset role;
+
+-- ---------------------------------------------------------------- step 5: housekeeping jobs (as superuser, like pg_cron)
+insert into auth.users (id, is_anonymous, created_at) values
+  ('00000000-0000-4000-8000-0000000000a1', true, now() - interval '2 days'), -- abandoned onboarding
+  ('00000000-0000-4000-8000-0000000000a2', true, now() - interval '1 hour'); -- still onboarding
+select pg_temp.check(public.purge_abandoned_signups() = 1, 'abandoned anonymous sign-ups older than a day are deleted');
+select pg_temp.check(exists (select 1 from auth.users where id = '00000000-0000-4000-8000-0000000000a2'),
+  'a sign-up from the last hour stays');
+select pg_temp.check(exists (select 1 from auth.users where id = '00000000-0000-4000-8000-000000000001'), 'users with a profile stay');
+insert into public.reports (reporter_id, target_type, target_id, reason) values
+  ('00000000-0000-4000-8000-000000000002', 'profile', '00000000-0000-4000-8000-000000000001', 'spam'),
+  ('00000000-0000-4000-8000-000000000002', 'post', '00000000-0000-4000-8002-000000000001', 'spam'),
+  ('00000000-0000-4000-8000-000000000001', 'profile', '00000000-0000-4000-8000-000000000002', 'spam');
+select public.purge_reports_about_user('00000000-0000-4000-8000-000000000001');
+select pg_temp.check((select count(*) from public.reports where target_id in ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8002-000000000001')) = 0,
+  'reports about a deleted user and their posts are removed');
+select pg_temp.check((select count(*) from public.reports where target_id = '00000000-0000-4000-8000-000000000002') = 1, 'other reports stay');
+select pg_temp.check((select count(*) from cron.job where jobname in
+  ('purge-expired-tracks', 'reset-broken-streaks', 'purge-abandoned-signups')) = 3, 'the three cron jobs are scheduled');
+select pg_temp.check(exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'posts'),
+  'new posts are published to Realtime');
 
 do $$ begin raise notice 'ALL RLS TESTS PASSED'; end $$;

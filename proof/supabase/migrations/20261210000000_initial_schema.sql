@@ -395,6 +395,84 @@ as $$
   select count(*)::integer from deleted;
 $$;
 
+-- Onboarding asks before the account exists, so this one is open to anon too.
+-- It reveals no more than the friend search: whether a name is taken.
+create function public.username_available(p_username text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select lower(btrim(p_username)) ~ '^[a-z0-9._]{3,20}$'
+     and not exists (select 1 from public.profiles p where p.username = lower(btrim(p_username)));
+$$;
+
+-- The own profile including the birthdate (which the column grants hide).
+create function public.my_profile()
+returns table (
+  id uuid, username text, birthdate date, favorite_sports public.sport[],
+  streak_current integer, streak_best integer, last_proof_date date, created_at timestamptz
+)
+language sql stable security definer set search_path = ''
+as $$
+  select p.id, p.username, p.birthdate, p.favorite_sports,
+         p.streak_current, p.streak_best, p.last_proof_date, p.created_at
+  from public.profiles p
+  where p.id = auth.uid();
+$$;
+
+-- Creates a challenge, joins it and invites friends in one transaction.
+-- Security invoker: the RLS policies above decide (own, this week or later,
+-- friends only), so a refused invite rolls the whole challenge back.
+create function public.create_challenge(
+  p_name text, p_metric public.challenge_metric, p_week_start date, p_invite_ids uuid[]
+)
+returns uuid
+language plpgsql security invoker set search_path = ''
+as $$
+declare
+  v_id uuid;
+  v_invites uuid[] := array(select distinct u from unnest(p_invite_ids) u where u <> auth.uid());
+begin
+  if coalesce(array_length(v_invites, 1), 0) = 0 then
+    raise exception 'a challenge needs at least one invited friend' using errcode = 'check_violation';
+  end if;
+  insert into public.challenges (name, metric, week_start, week_end, created_by)
+  values (btrim(p_name), p_metric, p_week_start, p_week_start + 6, auth.uid())
+  returning id into v_id;
+  insert into public.challenge_members (challenge_id, user_id, joined_at) values (v_id, auth.uid(), now());
+  insert into public.challenge_members (challenge_id, user_id, joined_at)
+  select v_id, u, null from unnest(v_invites) u;
+  return v_id;
+end;
+$$;
+
+-- Account deletion (Edge Function delete-account, service role): reports
+-- about the user and their posts/comments go too; the rest cascades from
+-- auth.users. Not callable by app users.
+create function public.purge_reports_about_user(p_user_id uuid)
+returns void
+language sql security definer set search_path = ''
+as $$
+  delete from public.reports r
+  where (r.target_type = 'profile' and r.target_id = p_user_id)
+     or (r.target_type = 'post' and r.target_id in (select id from public.posts where user_id = p_user_id))
+     or (r.target_type = 'comment' and r.target_id in (select id from public.comments where user_id = p_user_id));
+$$;
+
+-- Anonymous sign-ins whose onboarding never finished (no profile after a day).
+create function public.purge_abandoned_signups()
+returns integer
+language sql security definer set search_path = ''
+as $$
+  with deleted as (
+    delete from auth.users u
+    where u.is_anonymous
+      and u.created_at < now() - interval '1 day'
+      and not exists (select 1 from public.profiles p where p.id = u.id)
+    returning 1
+  )
+  select count(*)::integer from deleted;
+$$;
+
 -- Functions: nothing is executable unless granted below (Supabase grants
 -- EXECUTE to anon/authenticated by default, so revoke explicitly).
 revoke execute on all functions in schema public, private from public, anon, authenticated;
@@ -402,6 +480,10 @@ grant execute on all functions in schema private to authenticated;
 grant execute on function public.find_user_by_username(text) to authenticated;
 grant execute on function public.friend_requests() to authenticated;
 grant execute on function public.challenge_leaderboard(uuid) to authenticated;
+grant execute on function public.username_available(text) to anon, authenticated;
+grant execute on function public.my_profile() to authenticated;
+grant execute on function public.create_challenge(text, public.challenge_metric, date, uuid[]) to authenticated;
+grant execute on function public.purge_reports_about_user(uuid) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- Privileges: least privilege per column; RLS decides which rows.
@@ -590,7 +672,8 @@ create policy "challenge_members: leave or creator removes"
 -- Signed URLs are only issued to users who pass the same friend rule.
 -- ---------------------------------------------------------------------------
 
-insert into storage.buckets (id, name, public) values ('proofs', 'proofs', false)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('proofs', 'proofs', false, 5242880, array['image/jpeg'])
 on conflict (id) do nothing;
 
 create policy "proofs: upload own folder"
@@ -602,3 +685,21 @@ create policy "proofs: read self and friends"
 create policy "proofs: delete own"
   on storage.objects for delete to authenticated
   using (bucket_id = 'proofs' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------------------------------------------------------------------------
+-- Realtime: friends' new posts reach the feed (RLS decides who gets them).
+-- ---------------------------------------------------------------------------
+
+alter publication supabase_realtime add table public.posts;
+
+-- ---------------------------------------------------------------------------
+-- Scheduled jobs (pg_cron, times in UTC). All of them are idempotent.
+-- ---------------------------------------------------------------------------
+
+create extension if not exists pg_cron with schema pg_catalog;
+
+-- Raw GPS lives 7 days.
+select cron.schedule('purge-expired-tracks', '7 * * * *', 'select public.purge_expired_tracks()');
+-- Hourly, so the reset lands shortly after midnight Berlin time in summer and winter.
+select cron.schedule('reset-broken-streaks', '3 * * * *', 'select public.reset_broken_streaks()');
+select cron.schedule('purge-abandoned-signups', '13 4 * * *', 'select public.purge_abandoned_signups()');
