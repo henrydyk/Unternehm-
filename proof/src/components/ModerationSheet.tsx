@@ -119,7 +119,11 @@ export function ModerationSheet({ target, onClose, onBlocked, extraActions = [] 
         visible
         onClose={onClose}
         title={t.moderation.reportedTitle}
-        message={`${t.moderation.reportedText(username)}\n\n${t.moderation.reportedPrototype}`}
+        message={
+          dataStore.backend === 'local'
+            ? `${t.moderation.reportedText(username)}\n\n${t.moderation.reportedPrototype}`
+            : t.moderation.reportedText(username)
+        }
       >
         <SheetAction
           icon="ban-outline"

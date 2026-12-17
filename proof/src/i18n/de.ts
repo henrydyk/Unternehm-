@@ -59,6 +59,7 @@ export const de = {
     start: "Los geht's",
     testUser: 'Als Testnutzer starten',
     prototypeHint: 'Prototyp: Alle Daten bleiben auf diesem Handy.',
+    accountHint: 'Dein Account gehört zu diesem Handy. Login mit Apple oder Google kommt später.',
     stepOf: (step: number, total: number) => `${step} / ${total}`,
     birthdateTitle: 'Wann hast du\nGeburtstag?',
     birthdateHint: 'Proof ist ab 18. Dein Geburtsdatum sieht niemand außer dir.',
@@ -104,6 +105,7 @@ export const de = {
     more: 'Mehr Optionen',
     openProfile: (username: string) => `Profil von ${username}`,
     findFriends: 'Freunde finden',
+    newPosts: 'Neue Proofs',
   },
   friends: {
     title: 'Freunde',

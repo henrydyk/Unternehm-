@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
 import { FriendsButton } from '@/components/FriendsButton';
 import { ModerationSheet, type ModerationTarget } from '@/components/ModerationSheet';
+import { Pill } from '@/components/Pill';
 import { PostCard } from '@/components/PostCard';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -25,6 +26,20 @@ export default function FeedScreen() {
   const nowMs = useNow(true, 60_000);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const [menu, setMenu] = useState<ModerationTarget | null>(null);
+  const list = useRef<FlatList<FeedItem>>(null);
+  const [hasNewPosts, setHasNewPosts] = useState(false);
+
+  // Friends' new posts (Supabase Realtime) show a button instead of jumping the list.
+  useEffect(() => {
+    if (!me) return;
+    return dataStore.subscribeToFeed(() => setHasNewPosts(true));
+  }, [me]);
+
+  const showNewPosts = useCallback(async () => {
+    setHasNewPosts(false);
+    list.current?.scrollToOffset({ offset: 0, animated: true });
+    await refresh();
+  }, [refresh]);
 
   const setReactions = useCallback(
     (postId: string, reactions: FeedItem['reactions']) =>
@@ -66,6 +81,7 @@ export default function FeedScreen() {
   return (
     <Screen bottomInset={false} contentStyle={styles.noPad}>
       <FlatList
+        ref={list}
         data={data ?? []}
         keyExtractor={(item) => item.post.id}
         renderItem={({ item }) => (
@@ -93,9 +109,14 @@ export default function FeedScreen() {
         }
         contentContainerStyle={styles.list}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />
+          <RefreshControl refreshing={refreshing} onRefresh={showNewPosts} tintColor={colors.accent} />
         }
       />
+      {hasNewPosts ? (
+        <View style={styles.newPosts} pointerEvents="box-none">
+          <Pill label={t.feed.newPosts} icon="arrow-up" primary onPress={showNewPosts} />
+        </View>
+      ) : null}
       <ModerationSheet
         key={menu?.id ?? 'closed'}
         target={menu}
@@ -114,4 +135,5 @@ const styles = StyleSheet.create({
   noPad: { paddingHorizontal: 0 },
   list: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, flexGrow: 1 },
   separator: { height: spacing.xxl },
+  newPosts: { position: 'absolute', top: spacing.md, left: 0, right: 0, alignItems: 'center' },
 });

@@ -124,7 +124,7 @@ function Verified({ activity, deadline, posted, expired }: VerifiedProps) {
       </Text>
       <StatCard activity={activity} />
       <Text style={[type.body, expired ? styles.muted : styles.text]}>{note}</Text>
-      <Text style={[type.caption, styles.dim]}>{R.serverNote}</Text>
+      {dataStore.backend === 'local' ? <Text style={[type.caption, styles.dim]}>{R.serverNote}</Text> : null}
     </View>
   );
 }
@@ -142,7 +142,7 @@ function Rejected({ activity }: { activity: Activity }) {
       <Text style={[type.label, styles.muted]}>{R.reasonsTitle}</Text>
       <ReasonList reasons={activity.rejectReasons} />
       <StatCard activity={activity} showBadge={false} />
-      <Text style={[type.caption, styles.dim]}>{R.serverNote}</Text>
+      {dataStore.backend === 'local' ? <Text style={[type.caption, styles.dim]}>{R.serverNote}</Text> : null}
     </View>
   );
 }

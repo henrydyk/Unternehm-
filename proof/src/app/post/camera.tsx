@@ -140,7 +140,7 @@ export default function CameraScreen() {
     </View>
   );
 
-  const devLink = showDevTools ? (
+  const devLink = showDevTools && dataStore.backend === 'local' ? (
     <Button label={C.devPhotos} variant="ghost" onPress={pickTestPhotos} />
   ) : null;
 

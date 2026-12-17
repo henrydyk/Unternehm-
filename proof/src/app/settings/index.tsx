@@ -37,7 +37,9 @@ export default function SettingsScreen() {
       </View>
 
       <View style={styles.group}>
-        <Row icon="swap-horizontal-outline" label={t.settings.switchUser} onPress={() => dataStore.signOut()} />
+        {dataStore.backend === 'local' ? (
+          <Row icon="swap-horizontal-outline" label={t.settings.switchUser} onPress={() => dataStore.signOut()} />
+        ) : null}
         <Row
           icon="trash-outline"
           label={t.settings.deleteAccount}

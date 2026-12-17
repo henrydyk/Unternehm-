@@ -4,6 +4,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
+import { dataStore } from '@/data';
 import { t } from '@/i18n';
 import { isAgeGateBlocked } from '@/services/ageGate';
 import { colors, spacing, type } from '@/theme';
@@ -27,12 +28,18 @@ export default function WelcomeScreen() {
       footer={
         <>
           <Button label={t.onboarding.start} onPress={() => router.push('/onboarding/birthdate')} />
-          <Button
-            label={t.onboarding.testUser}
-            variant="secondary"
-            onPress={() => router.push('/onboarding/test-user')}
-          />
-          <Text style={[type.caption, styles.hint]}>{t.onboarding.prototypeHint}</Text>
+          {dataStore.backend === 'local' ? (
+            <>
+              <Button
+                label={t.onboarding.testUser}
+                variant="secondary"
+                onPress={() => router.push('/onboarding/test-user')}
+              />
+              <Text style={[type.caption, styles.hint]}>{t.onboarding.prototypeHint}</Text>
+            </>
+          ) : (
+            <Text style={[type.caption, styles.hint]}>{t.onboarding.accountHint}</Text>
+          )}
         </>
       }
     >

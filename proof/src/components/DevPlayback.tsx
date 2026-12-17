@@ -63,7 +63,10 @@ const GROUPS: { sport: Sport; items: Item[] }[] = [
       }),
     })),
   },
-  { sport: 'team', items: (['teamValid', 'teamOutside', 'teamLeftEarly'] as const).map(checkinItem) },
+  // The test pitch is not on OpenStreetMap, so a real server rejects it (venue_unknown).
+  ...(dataStore.backend === 'local'
+    ? [{ sport: 'team' as const, items: (['teamValid', 'teamOutside', 'teamLeftEarly'] as const).map(checkinItem) }]
+    : []),
 ];
 
 /**
