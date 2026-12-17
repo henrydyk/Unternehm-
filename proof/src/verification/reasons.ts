@@ -6,6 +6,8 @@ export type RejectReason =
   // GPS and check-in
   | { code: 'mocked_location' }
   | { code: 'no_signal' }
+  // Every source: the activity's time does not fit the server's clock
+  | { code: 'time_mismatch' }
   // GPS
   | { code: 'car_sustained'; seconds: number }
   | { code: 'car_stop_and_go'; cycles: number }

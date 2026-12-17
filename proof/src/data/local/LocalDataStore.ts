@@ -2,14 +2,11 @@ import { normalizeComment } from '@/lib/comment';
 import { newId } from '@/lib/id';
 import { validateUsername, normalizeUsername } from '@/lib/username';
 import { checkBirthdate } from '@/verification/age';
-import { verifyCheckin } from '@/verification/checkin';
-import { verifyGpsActivity } from '@/verification/gps';
-import { verifyHealthWorkout } from '@/verification/health';
 import { challengeValue, rankLeaderboard } from '@/verification/challenge';
 import { checkPostAllowed, type PostRefusal } from '@/verification/post';
-import { publicRoute } from '@/verification/privacy';
 import { RULES } from '@/verification/rules';
 import { effectiveStreak, streakAfterProof } from '@/verification/streak';
+import { evaluateSubmission } from '@/verification/submission';
 import { addDays, berlinDate, weekStartOf } from '@/verification/time';
 
 import {
@@ -46,7 +43,6 @@ import {
   type PublicProfile,
   type ReactionCount,
   type ReactionEmoji,
-  type TrackPoint,
   type UserSearchResult,
 } from '../types';
 import { areFriends, canSeeContentOf, friendIdsOf, isBlockedEitherWay } from '../visibility';
@@ -652,58 +648,37 @@ export class LocalDataStore implements DataStore {
     const userId = this.requireUser();
     const now = this.clock();
     const id = newId();
-    const iso = (ms: number) => new Date(ms).toISOString();
-    let rawFixes: TrackPoint[] | null = null;
-    let route: LatLng[] | null = null;
-    let activity: Activity;
-
-    switch (input.source) {
-      case 'gps': {
-        const v = verifyGpsActivity(input);
-        activity = {
-          ...this.activityBase(id, userId, input.sport, 'gps', iso(input.startedAt), iso(input.endedAt), v),
-          durationS: v.durationS,
-          distanceM: Math.round(v.distanceM),
-          avgPaceSPerKm: v.avgPaceSPerKm === null ? null : Math.round(v.avgPaceSPerKm),
-        };
-        rawFixes = input.points;
-        route = v.ok ? publicRoute(v.routePoints) : null;
-        break;
-      }
-      case 'health': {
-        const v = verifyHealthWorkout(input.workout, now.getTime());
-        activity = {
-          ...this.activityBase(id, userId, 'gym', 'health', iso(input.workout.startedAt), iso(input.workout.endedAt), v),
-          durationS: v.durationS,
-          avgHeartRateBpm: v.avgHeartRateBpm,
-          activeEnergyKcal: v.activeEnergyKcal,
-        };
-        break;
-      }
-      case 'checkin': {
-        const venueId = this.upsertVenue(input.venue);
-        const v = verifyCheckin({ ...input, venue: input.venue.polygon });
-        activity = {
-          ...this.activityBase(id, userId, 'team', 'checkin', iso(input.startedAt), iso(input.endedAt), v),
-          durationS: v.durationS,
-          venueId,
-        };
-        rawFixes = input.pings;
-        break;
-      }
-    }
+    // Same judge as the Edge Function verify-activity, but with the phone's clock.
+    const v = evaluateSubmission(input, now.getTime());
+    const activity: Activity = {
+      id,
+      userId,
+      sport: v.sport,
+      source: v.source,
+      startedAt: new Date(v.startedAt).toISOString(),
+      endedAt: new Date(v.endedAt).toISOString(),
+      durationS: v.durationS,
+      distanceM: v.distanceM,
+      avgPaceSPerKm: v.avgPaceSPerKm,
+      avgHeartRateBpm: v.avgHeartRateBpm,
+      activeEnergyKcal: v.activeEnergyKcal,
+      status: v.ok ? 'verified' : 'rejected',
+      rejectReasons: v.reasons,
+      verifiedAt: v.ok ? now.toISOString() : null,
+      venueId: input.source === 'checkin' ? this.upsertVenue(input.venue) : null,
+    };
 
     this.purgeExpiredTracks();
     this.db.activities.push(activity);
-    if (rawFixes) {
+    if (v.rawFixes) {
       this.db.tracksRaw.push({
         activityId: id,
-        points: rawFixes,
+        points: v.rawFixes,
         createdAt: now.toISOString(),
         expiresAt: new Date(now.getTime() + RULES.privacy.rawTrackRetentionDays * DAY_MS).toISOString(),
       });
     }
-    if (route) this.db.tracksPublic.push({ activityId: id, polyline: route });
+    if (v.route) this.db.tracksPublic.push({ activityId: id, polyline: v.route });
     await this.persist();
     return activity;
   }
@@ -719,34 +694,6 @@ export class LocalDataStore implements DataStore {
     const activity = await this.getActivity(activityId);
     if (!activity) return null;
     return this.db.tracksPublic.find((t) => t.activityId === activity.id)?.polyline ?? null;
-  }
-
-  private activityBase(
-    id: string,
-    userId: string,
-    sport: Activity['sport'],
-    source: Activity['source'],
-    startedAt: string,
-    endedAt: string,
-    verification: { ok: boolean; reasons: Activity['rejectReasons'] },
-  ): Activity {
-    return {
-      id,
-      userId,
-      sport,
-      source,
-      startedAt,
-      endedAt,
-      durationS: 0,
-      distanceM: null,
-      avgPaceSPerKm: null,
-      avgHeartRateBpm: null,
-      activeEnergyKcal: null,
-      status: verification.ok ? 'verified' : 'rejected',
-      rejectReasons: verification.ok ? [] : verification.reasons,
-      verifiedAt: verification.ok ? this.clock().toISOString() : null,
-      venueId: null,
-    };
   }
 
   /** Venues are OpenStreetMap data: one row per OSM object. */

@@ -36,7 +36,7 @@ const ROAD: LatLng[] = [
 
 /** A small football pitch in the Hasenheide (same shape as the seed's "Bolzplatz"). */
 export const TEST_PITCH = {
-  osmId: 'way/test-hasenheide',
+  osmId: 'way/0000001',
   name: 'Bolzplatz Hasenheide (Test)',
   sport: 'soccer',
   polygon: [

@@ -1,3 +1,6 @@
+import type { VenueInput } from '@/verification/osm';
+import type { ActivitySubmission } from '@/verification/submission';
+
 import type {
   Activity,
   ChallengeMetric,
@@ -6,7 +9,6 @@ import type {
   FeedItem,
   FriendRelation,
   FriendRequest,
-  HealthWorkout,
   LatLng,
   Profile,
   PublicProfile,
@@ -15,9 +17,7 @@ import type {
   ReportReason,
   ReportTargetType,
   Sport,
-  TrackPoint,
   UserSearchResult,
-  Venue,
 } from './types';
 
 /**
@@ -188,22 +188,13 @@ export interface NewReport {
 }
 
 /** A sports pitch as found on OpenStreetMap (the store assigns the id). */
-export type NewVenue = Omit<Venue, 'id'>;
+/** A pitch from OpenStreetMap, before it has a row id. */
+export type NewVenue = VenueInput;
+
+/** What the app sends when an activity ends (same shape the server parses). */
+export type { ActivitySubmission };
 
 /** Raw input for verification. Times are Unix epoch milliseconds. */
-export type ActivitySubmission =
-  | { source: 'gps'; sport: 'run' | 'ride'; startedAt: number; endedAt: number; points: TrackPoint[] }
-  | { source: 'health'; sport: 'gym'; workout: HealthWorkout }
-  | {
-      source: 'checkin';
-      sport: 'team';
-      venue: NewVenue;
-      startedAt: number;
-      endedAt: number;
-      /** Location queries every 3 min; the first one is the check-in. */
-      pings: TrackPoint[];
-    };
-
 export class DataStoreError extends Error {
   constructor(
     public readonly code:

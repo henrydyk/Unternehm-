@@ -337,6 +337,7 @@ export const de = {
     reasons: {
       mocked_location: 'Fake-GPS erkannt: Der Standort kam nicht vom echten GPS.',
       no_signal: 'Kein brauchbares GPS-Signal. Geh nach draußen und lass die App offen.',
+      time_mismatch: 'Die Uhrzeit der Aktivität passt nicht zur aktuellen Zeit. Stell Datum und Uhrzeit auf deinem Handy auf automatisch.',
       car_sustained: (seconds: number) =>
         `${Math.round(seconds / 60) || 1} Min. am Stück schneller als 30 km/h. Das sieht nach Auto oder Bahn aus.`,
       car_stop_and_go: (cycles: number) =>

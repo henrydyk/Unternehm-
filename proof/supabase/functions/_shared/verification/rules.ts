@@ -53,6 +53,13 @@ export const RULES = {
     minInsideShare: 0.8,
     venueSearchRadiusM: 500,
   },
+  /** Clock check for every submission, against the server's own time. */
+  submission: {
+    /** The phone's clock may be a little ahead. */
+    maxFutureS: 5 * 60,
+    /** Submit within a day (e.g. after being offline). */
+    maxAgeS: 24 * 60 * 60,
+  },
   post: {
     maxDelayAfterVerificationS: 60 * 60,
   },

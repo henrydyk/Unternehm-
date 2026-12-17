@@ -13,6 +13,8 @@ export function describeReason(reason: RejectReason): string {
       return R.mocked_location;
     case 'no_signal':
       return R.no_signal;
+    case 'time_mismatch':
+      return R.time_mismatch;
     case 'car_sustained':
       return R.car_sustained(reason.seconds);
     case 'car_stop_and_go':
