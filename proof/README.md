@@ -1,7 +1,9 @@
 # Proof
 
 Social-App für Sport: Posten geht nur nach einer echten, nachgewiesenen Aktivität.
-Aktueller Stand: **Prototyp (Schritt 4)**. Alle Daten bleiben auf deinem Handy, es gibt noch keinen Server.
+Aktueller Stand: **Schritt 5 gebaut**. Der Server-Teil (Supabase) ist fertig und getestet. Er läuft,
+sobald dein Supabase-Projekt steht (siehe [Supabase einrichten](#supabase-einrichten)). Bis dahin
+läuft die App im Prototyp-Modus: Alle Daten bleiben auf deinem Handy.
 
 | Schritt | Inhalt | Status |
 | --- | --- | --- |
@@ -10,7 +12,7 @@ Aktueller Stand: **Prototyp (Schritt 4)**. Alle Daten bleiben auf deinem Handy, 
 | 2 | Proof-Post: Doppelfoto, Stats-Karte, gekürzte Route | ✅ fertig |
 | 3 | Feed: Reaktionen, Kommentare, Melden, Blockieren | ✅ fertig |
 | 4 | Freunde, Streaks, Challenges | ✅ fertig |
-| 5 | Supabase (echter Server) | offen |
+| 5 | Supabase (echter Server) | ✅ gebaut, wartet auf dein Projekt |
 | 6 | Development Build, Login, Health, Stores | offen |
 
 ## Ohne Installation ansehen
@@ -153,30 +155,111 @@ Kopiere `.env.example` nach `.env` (die `.env` wird nie committet):
 
 | Variable | Bedeutung |
 | --- | --- |
-| `EXPO_PUBLIC_DATA_BACKEND` | `local` (Prototyp, Standard) oder `supabase` (ab Schritt 5) |
-| `EXPO_PUBLIC_SUPABASE_URL` | ab Schritt 5 |
-| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | ab Schritt 5 |
+| `EXPO_PUBLIC_DATA_BACKEND` | `local` (Prototyp, Standard) oder `supabase` (echter Server) |
+| `EXPO_PUBLIC_SUPABASE_URL` | Project URL, z. B. `https://abcd1234.supabase.co` |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable Key (`sb_publishable_…`), darf in die App |
+
+Der **Secret Key** (`sb_secret_…`) und das Datenbank-Passwort gehören **nie** in die `.env` der
+App: Alles mit `EXPO_PUBLIC_` landet in der App und kann ausgelesen werden.
 
 ## Für Entwickler
 
 ```sh
-npm run check     # Typecheck + Lint + Unit-Tests (muss vor jedem Commit grün sein)
+npm run check     # Typecheck + Lint + Unit-Tests + Kopie für die Edge Functions aktuell (vor jedem Commit)
 npm test          # nur Unit-Tests (Vitest)
-npm run test:db   # Supabase-Migration + RLS-Tests gegen ein lokales Wegwerf-Postgres (braucht PostgreSQL 15+)
 npx expo-doctor   # prüft Paketversionen
 npm run preview:web  # baut die Browser-Vorschau nach dist/preview (relative Pfade, Dev-Schalter sichtbar)
+
+# Lokaler Supabase-Server (braucht Docker)
+npx supabase start          # Datenbank, Auth, Storage, Realtime, Edge Functions auf 127.0.0.1:54321
+npm run test:db             # Migration neu einspielen + RLS-Tests (SQL)
+npm run test:integration    # Edge Functions + SupabaseDataStore gegen den lokalen Server
+npm run sync:functions      # src/verification nach supabase/functions/_shared kopieren
 ```
 
 Aufbau und Regeln: siehe [`CLAUDE.md`](./CLAUDE.md). Kurz:
 
 - `src/app/` – nur Screens (Expo Router)
-- `src/data/DataStore.ts` – einzige Schnittstelle für Daten; `local/` = Prototyp, später `supabase/`
-- `src/verification/` – reine Prüf-Logik ohne React Native (läuft später auch auf dem Server)
-- `supabase/migrations/` – Datenbankschema inkl. Row Level Security
+- `src/data/DataStore.ts` – einzige Schnittstelle für Daten; `local/` = Prototyp, `supabase/` = Server
+- `src/verification/` – reine Prüf-Logik ohne React Native (App: Vorschau, Server: verbindlich)
+- `supabase/migrations/` – Datenbankschema inkl. Row Level Security, Storage, Cron, Realtime
+- `supabase/functions/` – Edge Functions `verify-activity` und `delete-account`
 
-## Supabase-Setup
+## Supabase einrichten
 
-Kommt in Schritt 5 (kostenloser Free Tier reicht zum Start).
+Supabase ist der Server: Konten, Datenbank, Fotos, Live-Feed. Der **Free Tier** kostet nichts
+und reicht für den Start.
+
+### 1. Konto und Projekt anlegen (ca. 5 Minuten)
+
+1. Öffne https://supabase.com und tippe **Start your project**. Registriere dich mit GitHub oder
+   mit E-Mail und Passwort. Bei E-Mail kommt eine Bestätigungsmail, den Link darin antippen.
+2. Supabase fragt nach einer **Organization**. Name: z. B. `Proof`. Typ: **Personal**.
+   Plan: **Free – $0/month**. Dann **Create organization**.
+3. Jetzt **New project**:
+   - **Project name:** `proof`
+   - **Database Password:** auf **Generate a password** tippen und das Passwort in deinem
+     Passwort-Manager speichern. Schick es niemandem, auch nicht in den Chat.
+   - **Region:** **Central EU (Frankfurt)**. Das ist nah an deinen Nutzern und die Daten liegen in der EU.
+   - Dann **Create new project**. Nach 1–2 Minuten ist das Projekt bereit.
+4. Sag Claude Bescheid. Claude spielt dann Datenbank, Edge Functions und Einstellungen ein.
+   Dafür fragt Claude dich über ein **sicheres Formular** (nicht im Chat) nach einem
+   **Access Token**. Den erstellst du hier: https://supabase.com/dashboard/account/tokens →
+   **Generate new token**, Name `claude-proof`. Nach dem Einrichten kannst du den Token dort
+   wieder löschen.
+
+### 2. App mit dem Server verbinden
+
+1. Im Supabase-Dashboard oben auf **Connect** tippen (oder **Project Settings → API Keys**).
+   Du brauchst zwei Werte: die **Project URL** und den **Publishable key** (`sb_publishable_…`).
+2. Im Ordner `proof` die Datei `.env` anlegen (Kopie von `.env.example`) und eintragen:
+   ```sh
+   EXPO_PUBLIC_DATA_BACKEND=supabase
+   EXPO_PUBLIC_SUPABASE_URL=https://DEIN-PROJEKT.supabase.co
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+   ```
+3. `npx expo start` neu starten (Ctrl + C, dann wieder starten) und den QR-Code scannen.
+
+Zurück zum Prototyp: `EXPO_PUBLIC_DATA_BACKEND=local` setzen und neu starten.
+
+### Was mit Server anders ist
+
+- **Es gibt keine Testnutzer.** Jeder legt im Onboarding ein echtes Profil an. Zum Testen mit
+  Freunden: Expo Go auf einem zweiten Handy, Profil anlegen, euch gegenseitig per
+  Benutzername hinzufügen.
+- **Der Account hängt am Handy**, bis Login mit Apple/Google kommt (Schritt 6). Wer Expo Go
+  löscht oder die App-Daten leert, verliert seinen Account. Deshalb gibt es mit Server kein
+  „Abmelden“.
+- **Der Server prüft verbindlich**, mit seiner eigenen Uhrzeit. Bei falsch gestellter
+  Handy-Uhr lehnt er ab („Die Uhrzeit der Aktivität passt nicht“). Beim Check-in prüft er den
+  Sportplatz selbst bei OpenStreetMap.
+- **Testfotos und die Check-in-Testrouten** gibt es nur im Prototyp. Mit Server brauchst du die
+  echte Kamera und einen echten Platz. Lauf, Rad und Gym kannst du weiter mit „Dev:
+  Testroute abspielen“ testen.
+- **Neue Posts von Freunden** erscheinen live: Oben im Feed taucht „Neue Proofs“ auf.
+- **GPS-Rohdaten** löscht der Server automatisch nach 7 Tagen (stündlicher Job). Kaputte Streaks
+  setzt er stündlich auf 0, abgebrochene Anmeldungen räumt er nach einem Tag auf.
+- **Meldungen** landen in der Tabelle `reports`. Ansehen kannst du sie im Dashboard unter
+  **Table Editor → reports**. Eine Moderations-Oberfläche gibt es noch nicht.
+
+### Free Tier: gut zu wissen
+
+- Ein Free-Projekt wird **pausiert, wenn es 7 Tage kaum benutzt wird**. Vorher kommt eine
+  Warn-Mail. Wieder anschalten: Dashboard → Projekt → **Resume project** (geht bis zu 1 Jahr
+  lang, Daten bleiben erhalten). Wer dauerhaft live ist, braucht später den Pro Plan.
+- Anonyme Anmeldungen sind pro IP-Adresse auf 30 pro Stunde begrenzt (Schutz vor Spam).
+
+### Selbst einspielen (ohne Claude)
+
+Auf einem Computer mit Node.js im Ordner `proof`:
+```sh
+npx supabase login                          # öffnet den Browser
+npx supabase link --project-ref DEIN-REF    # REF = der Teil vor .supabase.co
+npx supabase db push --remote               # fragt nach dem Datenbank-Passwort
+npx supabase functions deploy --use-api     # verify-activity und delete-account
+```
+Danach im Dashboard unter **Authentication → Sign In / Providers** die anonymen Anmeldungen
+(**Allow anonymous sign-ins**) einschalten: https://supabase.com/dashboard/project/_/auth/providers
 
 ## Builds für TestFlight und Play Store
 
