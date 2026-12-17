@@ -1,4 +1,4 @@
-import { daysBetween } from './time';
+import { daysBetween } from './time.ts';
 
 /**
  * Hard streak: one Europe/Berlin calendar day without a verified proof post

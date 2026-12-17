@@ -1,6 +1,6 @@
-import type { RejectReason } from './reasons';
-import { RULES } from './rules';
-import type { HealthWorkout } from './types';
+import type { RejectReason } from './reasons.ts';
+import { RULES } from './rules.ts';
+import type { HealthWorkout } from './types.ts';
 
 export interface HealthVerification {
   ok: boolean;

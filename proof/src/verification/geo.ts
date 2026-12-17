@@ -1,4 +1,4 @@
-import type { LatLng, LngLatRing } from './types';
+import type { LatLng, LngLatRing } from './types.ts';
 
 /** Mean Earth radius (IUGG), meters. */
 const EARTH_RADIUS_M = 6_371_008.8;

@@ -1,7 +1,7 @@
-import { haversineM } from './geo';
-import type { RejectReason } from './reasons';
-import { RULES, type GpsSport } from './rules';
-import type { TrackPoint } from './types';
+import { haversineM } from './geo.ts';
+import type { RejectReason } from './reasons.ts';
+import { RULES, type GpsSport } from './rules.ts';
+import type { TrackPoint } from './types.ts';
 
 export interface GpsInput {
   sport: GpsSport;

@@ -1,4 +1,4 @@
-import { RULES } from './rules';
+import { RULES } from './rules.ts';
 
 /**
  * Who may post what, and until when. The server enforces the same rules with

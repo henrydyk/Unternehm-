@@ -28,6 +28,7 @@
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "supabase": "3.6.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },
@@ -40,9 +41,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm run lint && npm test",
+    "check": "npm run typecheck && npm run lint && npm test && node scripts/sync-verification.mjs --check",
     "test:db": "bash scripts/test-db.sh",
-    "preview:web": "node scripts/build-web-preview.mjs"
+    "preview:web": "node scripts/build-web-preview.mjs",
+    "sync:functions": "node scripts/sync-verification.mjs"
   },
   "private": true
 }

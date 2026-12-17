@@ -1,7 +1,7 @@
-import { distanceToRingM } from './geo';
-import type { RejectReason } from './reasons';
-import { RULES } from './rules';
-import type { LngLatRing, TrackPoint } from './types';
+import { distanceToRingM } from './geo.ts';
+import type { RejectReason } from './reasons.ts';
+import { RULES } from './rules.ts';
+import type { LngLatRing, TrackPoint } from './types.ts';
 
 export interface CheckinPingResult {
   inside: boolean;

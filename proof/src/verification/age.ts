@@ -1,4 +1,4 @@
-import { RULES } from './rules';
+import { RULES } from './rules.ts';
 
 export interface ParsedDate {
   year: number;

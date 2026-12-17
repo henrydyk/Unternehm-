@@ -1,4 +1,4 @@
-import { daysBetween } from './time';
+import { daysBetween } from './time.ts';
 
 /**
  * Weekly challenges (Monday–Sunday, Europe/Berlin). Only proofs count: a

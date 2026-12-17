@@ -1,6 +1,6 @@
-import { haversineM, interpolate, pathLengthM } from './geo';
-import { RULES } from './rules';
-import type { LatLng } from './types';
+import { haversineM, interpolate, pathLengthM } from './geo.ts';
+import { RULES } from './rules.ts';
+import type { LatLng } from './types.ts';
 
 /**
  * Cuts `trimM` meters off both ends of a route, measured along the route
