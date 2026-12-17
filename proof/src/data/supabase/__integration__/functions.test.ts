@@ -1,0 +1,140 @@
+import { FunctionsHttpError } from '@supabase/supabase-js';
+import { describe, expect, it } from 'vitest';
+
+import { CHECKIN_SCENARIOS, GPS_SCENARIOS, TEST_PITCH } from '@/dev/testRoutes';
+import type { ActivitySubmission } from '@/verification/submission';
+
+import { adminClient, localClient, signedUpClient } from './local';
+
+function run(now = Date.now()): ActivitySubmission {
+  const { sport, startedAt, endedAt, points } = GPS_SCENARIOS.runValid(now);
+  return { source: 'gps', sport, startedAt, endedAt, points };
+}
+
+async function errorOf(promise: Promise<{ error: unknown }>): Promise<{ status: number; body: unknown }> {
+  const { error } = await promise;
+  if (!(error instanceof FunctionsHttpError)) throw new Error(`expected an HTTP error, got ${String(error)}`);
+  return { status: error.context.status, body: await error.context.json() };
+}
+
+describe('verify-activity', () => {
+  it('verifies a valid run, stores the trimmed route and the private raw track', async () => {
+    const { client, userId } = await signedUpClient('fn.run');
+    const { data, error } = await client.functions.invoke('verify-activity', { body: run() });
+    expect(error).toBeNull();
+    expect(data.activity).toMatchObject({ user_id: userId, sport: 'run', source: 'gps', status: 'verified' });
+    expect(data.activity.verified_at).not.toBeNull();
+    expect(data.activity.distance_m).toBeGreaterThan(5000);
+
+    const route = await client.from('tracks_public').select('polyline').eq('activity_id', data.activity.id).single();
+    expect(route.data!.polyline.length).toBeGreaterThan(10);
+    const raw = await client.from('tracks_raw').select('expires_at').eq('activity_id', data.activity.id).single();
+    const days = (Date.parse(raw.data!.expires_at) - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(6.9);
+    expect(days).toBeLessThan(7.1);
+  });
+
+  it("judges with the server's clock", async () => {
+    const { client } = await signedUpClient('fn.clock');
+    const { data } = await client.functions.invoke('verify-activity', { body: run(Date.now() + 60 * 60_000) });
+    expect(data.activity.status).toBe('rejected');
+    expect(data.activity.reject_reasons).toEqual([{ code: 'time_mismatch' }]);
+    expect(data.activity.verified_at).toBeNull();
+  });
+
+  it('checks a check-in against the stored pitch, not the polygon the phone sent', async () => {
+    const { client } = await signedUpClient('fn.team');
+    const { venue, startedAt, endedAt, pings } = CHECKIN_SCENARIOS.teamValid(Date.now());
+    const honest = await client.functions.invoke('verify-activity', {
+      body: { source: 'checkin', sport: 'team', venue, startedAt, endedAt, pings },
+    });
+    expect(honest.data.activity.status).toBe('verified');
+    expect(honest.data.activity.venue_id).not.toBeNull();
+
+    // Same pings, but the phone claims the pitch is 2 km away, around them.
+    const { pings: farPings } = CHECKIN_SCENARIOS.teamOutside(Date.now());
+    const faked = await client.functions.invoke('verify-activity', {
+      body: {
+        source: 'checkin',
+        sport: 'team',
+        venue: { ...TEST_PITCH, polygon: farPings.slice(0, 3).map((p) => [p.lng, p.lat]) },
+        startedAt,
+        endedAt,
+        pings: farPings,
+      },
+    });
+    expect(faked.data.activity.status).toBe('rejected');
+    expect(faked.data.activity.reject_reasons[0].code).toBe('checkin_outside');
+  });
+
+  it('refuses broken input, callers without a profile and strangers', async () => {
+    const { client } = await signedUpClient('fn.bad');
+    const bad = await errorOf(client.functions.invoke('verify-activity', { body: { source: 'gps', sport: 'run' } }));
+    expect(bad).toMatchObject({ status: 400, body: { error: 'invalid_input' } });
+
+    const noProfile = localClient();
+    await noProfile.auth.signInAnonymously();
+    const refused = await errorOf(noProfile.functions.invoke('verify-activity', { body: run() }));
+    expect(refused).toMatchObject({ status: 403, body: { error: 'no_profile' } });
+
+    // Small body: the gateway answers 401 before reading it.
+    const stranger = await errorOf(localClient().functions.invoke('verify-activity', { body: { source: 'gps' } }));
+    expect(stranger.status).toBe(401);
+  });
+
+  it('is the only way to create activities', async () => {
+    const { client, userId } = await signedUpClient('fn.cheat');
+    const insert = await client.from('activities').insert({
+      user_id: userId,
+      sport: 'run',
+      source: 'gps',
+      started_at: new Date().toISOString(),
+      ended_at: new Date().toISOString(),
+      duration_s: 1,
+      status: 'verified',
+      verified_at: new Date().toISOString(),
+    });
+    expect(insert.error?.code).toBe('42501');
+  });
+});
+
+describe('delete-account', () => {
+  it('deletes photos, reports about the user, and the user with everything they made', async () => {
+    const me = await signedUpClient('fn.gone');
+    const friend = await signedUpClient('fn.stay');
+    const activity = (await me.client.functions.invoke('verify-activity', { body: run() })).data.activity;
+    const postId = crypto.randomUUID();
+    const photo = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' });
+    for (const side of ['back', 'front']) {
+      const up = await me.client.storage
+        .from('proofs')
+        .upload(`${me.userId}/${postId}/${side}.jpg`, photo, { contentType: 'image/jpeg' });
+      expect(up.error).toBeNull();
+    }
+    const post = await me.client.from('posts').insert({
+      id: postId,
+      activity_id: activity.id,
+      user_id: me.userId,
+      photo_back_path: `${me.userId}/${postId}/back.jpg`,
+      photo_front_path: `${me.userId}/${postId}/front.jpg`,
+    });
+    expect(post.error).toBeNull();
+    const report = await friend.client
+      .from('reports')
+      .insert({ reporter_id: friend.userId, target_type: 'profile', target_id: me.userId, reason: 'spam' });
+    expect(report.error).toBeNull();
+
+    const { data, error } = await me.client.functions.invoke('delete-account', { body: {} });
+    expect(error).toBeNull();
+    expect(data).toEqual({ deleted: true, photos: 2 });
+
+    const admin = adminClient();
+    expect((await admin.storage.from('proofs').list(`${me.userId}/${postId}`)).data).toEqual([]);
+    expect((await admin.from('profiles').select('id').eq('id', me.userId)).data).toEqual([]);
+    expect((await admin.from('activities').select('id').eq('user_id', me.userId)).data).toEqual([]);
+    expect((await admin.from('posts').select('id').eq('id', postId)).data).toEqual([]);
+    expect((await admin.from('reports').select('id').eq('target_id', me.userId)).data).toEqual([]);
+    expect((await admin.auth.admin.getUserById(me.userId)).data.user).toBeNull();
+    expect((await admin.from('profiles').select('id').eq('id', friend.userId)).data).toHaveLength(1);
+  });
+});
