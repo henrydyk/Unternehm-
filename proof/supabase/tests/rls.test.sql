@@ -110,14 +110,48 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'ok - no post for someone else''s activity';
 end $$;
 
--- Valid post: own, verified 9 minutes ago, photos in own folder -> streak updates.
-insert into public.posts (activity_id, user_id, photo_back_path, photo_front_path)
-values ('00000000-0000-4000-8001-000000000011', auth.uid(), auth.uid() || '/p11/back.jpg', auth.uid() || '/p11/front.jpg');
+do $$ begin
+  insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path)
+  values ('00000000-0000-4000-8002-000000000011', '00000000-0000-4000-8001-000000000011', auth.uid(),
+          auth.uid() || '/00000000-0000-4000-8002-000000000002/back.jpg', auth.uid() || '/00000000-0000-4000-8002-000000000011/front.jpg');
+  raise exception 'FAILED: post pointing at photos of another post';
+exception when insufficient_privilege then raise notice 'ok - a post shows only its own photos';
+end $$;
+
+-- Photos: only <own id>/<post id>/back|front.jpg.
+insert into storage.objects (bucket_id, name)
+values ('proofs', auth.uid() || '/00000000-0000-4000-8002-000000000011/back.jpg'),
+       ('proofs', auth.uid() || '/00000000-0000-4000-8002-000000000011/front.jpg');
+select pg_temp.check(true, 'Lena uploads both photos of her post');
+do $$
+declare
+  bad text;
+begin
+  foreach bad in array array[
+    '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000011/back.jpg',
+    auth.uid() || '/p11/back.jpg',
+    auth.uid() || '/00000000-0000-4000-8002-000000000011/selfie.png',
+    auth.uid() || '/00000000-0000-4000-8002-000000000011/x/back.jpg'
+  ] loop
+    begin
+      insert into storage.objects (bucket_id, name) values ('proofs', bad);
+      raise exception 'FAILED: upload to %', bad;
+    exception when insufficient_privilege then null;
+    end;
+  end loop;
+  raise notice 'ok - uploads only into the own post folder, only back.jpg/front.jpg';
+end $$;
+
+-- Valid post: own, verified 9 minutes ago, its own photos -> streak updates.
+insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path)
+values ('00000000-0000-4000-8002-000000000011', '00000000-0000-4000-8001-000000000011', auth.uid(),
+        auth.uid() || '/00000000-0000-4000-8002-000000000011/back.jpg', auth.uid() || '/00000000-0000-4000-8002-000000000011/front.jpg');
 select pg_temp.check((select streak_current from public.profiles where id = auth.uid()) = 1, 'posting starts the streak');
 
 do $$ begin
-  insert into public.posts (activity_id, user_id, photo_back_path, photo_front_path)
-  values ('00000000-0000-4000-8001-000000000011', auth.uid(), auth.uid() || '/p12/back.jpg', auth.uid() || '/p12/front.jpg');
+  insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path)
+  values ('00000000-0000-4000-8002-000000000012', '00000000-0000-4000-8001-000000000011', auth.uid(),
+          auth.uid() || '/00000000-0000-4000-8002-000000000012/back.jpg', auth.uid() || '/00000000-0000-4000-8002-000000000012/front.jpg');
   raise exception 'FAILED: second post for the same activity';
 exception when unique_violation then raise notice 'ok - exactly one post per activity';
 end $$;
@@ -298,6 +332,12 @@ do $$ begin
   insert into public.profiles (id, username, birthdate) values (auth.uid(), 'kid', (now() - interval '17 years')::date);
   raise exception 'FAILED: under-18 profile created';
 exception when check_violation then raise notice 'ok - under-18 sign-up is refused by the database';
+end $$;
+do $$ begin
+  insert into storage.objects (bucket_id, name)
+  values ('proofs', auth.uid() || '/00000000-0000-4000-8002-000000000099/back.jpg');
+  raise exception 'FAILED: upload without a profile';
+exception when insufficient_privilege then raise notice 'ok - no uploads before onboarding is finished';
 end $$;
 
 reset role;

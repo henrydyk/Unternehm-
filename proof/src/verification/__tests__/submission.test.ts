@@ -83,6 +83,12 @@ describe('evaluateSubmission', () => {
     expect(codes(moved)).toContain('checkin_outside');
     expect(moved.rawFixes).toBe(input.pings);
   });
+
+  it('rejects pitches OpenStreetMap does not know', () => {
+    const unknown = evaluateSubmission(checkin(), NOW, null);
+    expect(codes(unknown)).toEqual(['venue_unknown']);
+    expect(unknown.durationS).toBe(85 * 60);
+  });
 });
 
 describe('parseActivitySubmission', () => {

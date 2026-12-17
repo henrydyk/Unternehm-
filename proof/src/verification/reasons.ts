@@ -27,6 +27,7 @@ export type RejectReason =
   | { code: 'workout_too_short'; durationS: number; minDurationS: number }
   | { code: 'workout_too_old'; endedMinutesAgo: number; maxMinutes: number }
   // Check-in
+  | { code: 'venue_unknown' }
   | { code: 'checkin_outside'; distanceM: number }
   | { code: 'session_too_short'; durationS: number; minDurationS: number }
   | { code: 'inside_share_low'; sharePct: number; minPct: number };

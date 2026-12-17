@@ -506,7 +506,8 @@ grant select on public.activities to authenticated;
 grant select on public.tracks_raw to authenticated;
 grant select on public.tracks_public to authenticated;
 grant select, delete on public.posts to authenticated;
-grant insert (activity_id, user_id, photo_back_path, photo_front_path) on public.posts to authenticated;
+-- The app picks the post id, because the photos are uploaded to <user>/<post id>/ first.
+grant insert (id, activity_id, user_id, photo_back_path, photo_front_path) on public.posts to authenticated;
 grant select, delete on public.reactions to authenticated;
 grant insert (post_id, user_id, emoji) on public.reactions to authenticated;
 grant select, delete on public.comments to authenticated;
@@ -601,8 +602,9 @@ create policy "posts: create for own verified activity"
         and a.status = 'verified'
         and a.verified_at > now() - interval '1 hour'
     )
-    and photo_back_path like auth.uid()::text || '/%'
-    and photo_front_path like auth.uid()::text || '/%'
+    -- Exactly the files the app uploaded for this post (see storage policies).
+    and photo_back_path = auth.uid()::text || '/' || id::text || '/back.jpg'
+    and photo_front_path = auth.uid()::text || '/' || id::text || '/front.jpg'
   );
 create policy "posts: delete own"
   on public.posts for delete to authenticated using (user_id = auth.uid());
@@ -676,9 +678,14 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('proofs', 'proofs', false, 5242880, array['image/jpeg'])
 on conflict (id) do nothing;
 
+-- Only <own id>/<post id>/back.jpg or front.jpg, and only with a finished profile.
 create policy "proofs: upload own folder"
   on storage.objects for insert to authenticated
-  with check (bucket_id = 'proofs' and (storage.foldername(name))[1] = auth.uid()::text);
+  with check (
+    bucket_id = 'proofs'
+    and name ~ ('^' || auth.uid()::text || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(back|front)\.jpg$')
+    and exists (select 1 from public.profiles p where p.id = auth.uid())
+  );
 create policy "proofs: read self and friends"
   on storage.objects for select to authenticated
   using (bucket_id = 'proofs' and private.can_see(((storage.foldername(name))[1])::uuid));

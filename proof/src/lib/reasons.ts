@@ -38,6 +38,8 @@ export function describeReason(reason: RejectReason): string {
       return R.workout_too_short(minutes(reason.durationS), minutes(reason.minDurationS));
     case 'workout_too_old':
       return R.workout_too_old(reason.maxMinutes / 60);
+    case 'venue_unknown':
+      return R.venue_unknown;
     case 'checkin_outside':
       return R.checkin_outside(reason.distanceM);
     case 'session_too_short':

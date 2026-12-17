@@ -62,13 +62,14 @@ function timeMismatch(endedAt: number, nowMs: number, checkAge: boolean): Reject
 
 /**
  * Judges a submission at `nowMs`. For a check-in, `venuePolygon` is the pitch
- * as the judge knows it (the server looks it up in OpenStreetMap itself);
- * without it, the polygon the phone sent is used.
+ * as the judge knows it (the server looks it up in OpenStreetMap itself):
+ * `null` means OpenStreetMap has no such pitch; left out, the polygon the
+ * phone sent is used.
  */
 export function evaluateSubmission(
   input: ActivitySubmission,
   nowMs: number,
-  venuePolygon?: LngLatRing,
+  venuePolygon?: LngLatRing | null,
 ): EvaluatedActivity {
   const base = {
     sport: input.sport,
@@ -122,11 +123,12 @@ export function evaluateSubmission(
         startedAt: input.startedAt,
         endedAt: input.endedAt,
       });
+      const reasons: RejectReason[] = venuePolygon === null ? [{ code: 'venue_unknown' }] : v.reasons;
       return {
         ...base,
         startedAt: input.startedAt,
         endedAt: input.endedAt,
-        ...withClock(v.reasons, input.endedAt),
+        ...withClock(reasons, input.endedAt),
         durationS: v.durationS,
         rawFixes: input.pings,
       };

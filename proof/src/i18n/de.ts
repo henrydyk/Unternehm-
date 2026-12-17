@@ -355,6 +355,7 @@ export const de = {
         `Zu kurz: ${minutes} Min. Nötig sind ${minMinutes} Min.`,
       workout_too_old: (maxHours: number) =>
         `Das Workout ist schon länger als ${maxHours} Std. vorbei. Prüf es direkt nach dem Training.`,
+      venue_unknown: 'Diesen Sportplatz gibt es in OpenStreetMap nicht. Wähl einen Platz aus der Liste.',
       checkin_outside: (meters: number) => `Beim Check-in warst du ${meters} m vom Platz entfernt.`,
       session_too_short: (minutes: number, minMinutes: number) =>
         `Zu kurz: ${minutes} Min. Nötig sind ${minMinutes} Min. auf dem Platz.`,
