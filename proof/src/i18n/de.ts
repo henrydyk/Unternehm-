@@ -420,7 +420,7 @@ export const de = {
   },
   post: {
     verified: 'Verifiziert',
-    photoPlaceholder: 'Platzhalterbild',
+    photoPlaceholder: 'Beispielbild',
     distance: 'Distanz',
     duration: 'Zeit',
     pace: 'Tempo',

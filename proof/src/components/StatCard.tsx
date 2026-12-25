@@ -1,12 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { Activity } from '@/data/types';
+import type { Activity, LatLng } from '@/data/types';
 import { t } from '@/i18n';
 import { formatDuration, formatKm, formatPace, formatSpeedKmh } from '@/lib/format';
 import { colors, radius, spacing, sportColors, type } from '@/theme';
 
 import { BigNumber } from './BigNumber';
 import { ProofBadge } from './ProofBadge';
+import { RouteMap } from './RouteMap';
 import { SportIcon } from './SportIcon';
 
 interface Stat {
@@ -32,8 +33,16 @@ export function statsFor(activity: Activity): Stat[] {
   return [duration];
 }
 
-/** Sport + big stats + "Verifiziert" (hidden for rejected activities). */
-export function StatCard({ activity, showBadge = true }: { activity: Activity; showBadge?: boolean }) {
+interface StatCardProps {
+  activity: Activity;
+  /** "Verifiziert" (hidden for rejected activities, or when the photo shows it). */
+  showBadge?: boolean;
+  /** The trimmed public route, drawn inside the card. */
+  route?: LatLng[] | null;
+}
+
+/** Sport + big stats, optionally the badge and the trimmed route. */
+export function StatCard({ activity, showBadge = true, route }: StatCardProps) {
   const stats = statsFor(activity);
   return (
     <View style={styles.card}>
@@ -51,6 +60,7 @@ export function StatCard({ activity, showBadge = true }: { activity: Activity; s
           </View>
         ))}
       </View>
+      {route ? <RouteMap route={route} sport={activity.sport} height={150} style={styles.map} /> : null}
     </View>
   );
 }
@@ -66,4 +76,5 @@ const styles = StyleSheet.create({
   sport: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   stats: { flexDirection: 'row', gap: spacing.lg },
   stat: { flex: 1 },
+  map: { backgroundColor: colors.surfaceAlt, borderRadius: radius.md, marginTop: spacing.xs },
 });

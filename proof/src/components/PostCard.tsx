@@ -10,8 +10,8 @@ import { reactionButtons } from '@/lib/reactions';
 import { colors, radius, spacing, type } from '@/theme';
 
 import { Avatar } from './Avatar';
+import { ProofBadge } from './ProofBadge';
 import { ProofPhoto } from './ProofPhoto';
-import { RouteMap } from './RouteMap';
 import { StatCard } from './StatCard';
 
 interface PostCardProps {
@@ -63,9 +63,12 @@ export const PostCard = memo(function PostCard({
         )}
       </View>
 
-      <ProofPhoto back={item.photos.back} front={item.photos.front} />
-      <StatCard activity={activity} />
-      {route ? <RouteMap route={route} sport={activity.sport} /> : null}
+      <ProofPhoto back={item.photos.back} front={item.photos.front}>
+        <View style={styles.badge}>
+          <ProofBadge />
+        </View>
+      </ProofPhoto>
+      <StatCard activity={activity} showBadge={false} route={route} />
 
       <View style={styles.footer}>
         {reactionButtons(item.reactions).map((r) => (
@@ -101,10 +104,11 @@ export const PostCard = memo(function PostCard({
 });
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.md },
+  card: { gap: spacing.sm + 2 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   headerText: { flex: 1 },
+  badge: { position: 'absolute', top: spacing.md, right: spacing.md },
   username: { color: colors.text },
   muted: { color: colors.textMuted },
   footer: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },

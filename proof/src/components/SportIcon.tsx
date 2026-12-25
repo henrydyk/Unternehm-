@@ -9,7 +9,7 @@ type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 export const SPORT_ICONS: Record<Sport, IconName> = {
   run: 'run-fast',
   ride: 'bike-fast',
-  gym: 'dumbbell',
+  gym: 'weight-lifter',
   team: 'soccer',
 };
 

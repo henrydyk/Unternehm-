@@ -134,6 +134,6 @@ function Separator() {
 const styles = StyleSheet.create({
   noPad: { paddingHorizontal: 0 },
   list: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, flexGrow: 1 },
-  separator: { height: spacing.xxl },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.xl },
   newPosts: { position: 'absolute', top: spacing.md, left: 0, right: 0, alignItems: 'center' },
 });

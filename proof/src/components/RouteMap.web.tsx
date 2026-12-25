@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { LatLng, Sport } from '@/data/types';
 import { t } from '@/i18n';
@@ -10,14 +10,15 @@ interface RouteMapProps {
   route: LatLng[];
   sport: Sport;
   height?: number;
+  style?: StyleProp<ViewStyle>;
 }
 
 /** Browser preview: react-native-maps has no web version, so the route is drawn without a map. */
-export function RouteMap({ route, sport, height = 180 }: RouteMapProps) {
+export function RouteMap({ route, sport, height = 180, style }: RouteMapProps) {
   const [width, setWidth] = useState(0);
   const points = width > 0 ? projectRoute(route, width, height, 20) : [];
   return (
-    <View style={[styles.wrap, { height }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    <View style={[styles.wrap, { height }, style]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {points.length > 1 ? (
         <svg width={width} height={height} style={{ position: 'absolute', left: 0, top: 0 }} aria-hidden>
           <polyline

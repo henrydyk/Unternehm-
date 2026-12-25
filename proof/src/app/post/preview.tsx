@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { ProofBadge } from '@/components/ProofBadge';
 import { ProofPhoto } from '@/components/ProofPhoto';
-import { RouteMap } from '@/components/RouteMap';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StatCard } from '@/components/StatCard';
@@ -99,17 +99,20 @@ export default function PreviewScreen() {
     <Screen scroll footer={footer}>
       <ScreenHeader back title={P.title} />
       <View style={styles.block}>
-        <ProofPhoto back={draft.back} front={draft.front} />
+        <ProofPhoto back={draft.back} front={draft.front}>
+          {activity ? (
+            <View style={styles.badge}>
+              <ProofBadge />
+            </View>
+          ) : null}
+        </ProofPhoto>
         {!data ? (
           <ActivityIndicator color={colors.accent} />
         ) : activity ? (
           <>
-            <StatCard activity={activity} />
+            <StatCard activity={activity} showBadge={false} route={data.route} />
             {data.route ? (
-              <View style={styles.route}>
-                <RouteMap route={data.route} sport={activity.sport} />
-                <Text style={[type.caption, styles.dim]}>{P.routeNote}</Text>
-              </View>
+              <Text style={[type.caption, styles.dim]}>{P.routeNote}</Text>
             ) : activity.source === 'gps' ? (
               <Text style={[type.caption, styles.dim]}>{P.noMap}</Text>
             ) : null}
@@ -130,7 +133,7 @@ export default function PreviewScreen() {
 
 const styles = StyleSheet.create({
   block: { gap: spacing.lg, paddingBottom: spacing.lg },
-  route: { gap: spacing.sm },
+  badge: { position: 'absolute', top: spacing.md, right: spacing.md },
   muted: { color: colors.textMuted },
   dim: { color: colors.textDim },
   error: { color: colors.danger },

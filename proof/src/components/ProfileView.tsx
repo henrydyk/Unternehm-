@@ -77,7 +77,7 @@ function PostThumb({ item }: { item: FeedItem }) {
   const main = statsFor(item.activity)[0];
   return (
     <View style={styles.thumb}>
-      <ProofPhoto back={item.photos.back} front={item.photos.front} />
+      <ProofPhoto back={item.photos.back} front={item.photos.front} thumb />
       <View style={styles.thumbStat}>
         <SportIcon sport={item.activity.sport} size={14} />
         {main ? (

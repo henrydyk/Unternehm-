@@ -1,49 +1,66 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ReactNode } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { SEED_PHOTO_SCHEME } from '@/data/seed';
 import { SPORTS, type Sport } from '@/data/types';
 import { t } from '@/i18n';
-import { colors, radius, spacing, sportColors, type } from '@/theme';
+import { colors, radius, spacing, type } from '@/theme';
 
-import { SportIcon } from './SportIcon';
+import { SEED_PHOTOS } from './seedPhotos';
 
-function sportFromSeedPath(path: string): Sport {
-  const part = path.slice(SEED_PHOTO_SCHEME.length).split('/')[1];
-  return (SPORTS as readonly string[]).includes(part ?? '') ? (part as Sport) : 'run';
+/** Seed paths look like `seed://<user>/<sport>/<n>/back`. */
+function parseSeedPath(path: string): { sport: Sport; variant: number } {
+  const [, sportPart, n] = path.slice(SEED_PHOTO_SCHEME.length).split('/');
+  const sport = (SPORTS as readonly string[]).includes(sportPart ?? '') ? (sportPart as Sport) : 'run';
+  return { sport, variant: Number(n) || 0 };
 }
 
-function Placeholder({ path, front }: { path: string; front: boolean }) {
-  const sport = sportFromSeedPath(path);
-  const tint = sportColors[sport];
-  return (
-    <View style={[StyleSheet.absoluteFill, styles.placeholder, { backgroundColor: `${tint}26` }]}>
-      {front ? (
-        <MaterialCommunityIcons name="account" size={40} color={tint} />
-      ) : (
-        <>
-          <SportIcon sport={sport} size={96} color={tint} />
-          <Text style={[type.label, styles.placeholderText]}>{t.post.photoPlaceholder}</Text>
-        </>
-      )}
-    </View>
-  );
-}
+const isSeed = (uri: string) => uri.startsWith(SEED_PHOTO_SCHEME);
 
 function Photo({ uri, front }: { uri: string; front: boolean }) {
-  if (uri.startsWith(SEED_PHOTO_SCHEME)) return <Placeholder path={uri} front={front} />;
+  if (isSeed(uri)) {
+    const { sport, variant } = parseSeedPath(uri);
+    const photos = SEED_PHOTOS[sport];
+    const source = front ? photos.front : photos.back[variant % photos.back.length];
+    return (
+      <>
+        <Image source={source} style={styles.fill} resizeMode="cover" />
+        {front ? (
+          <View style={[StyleSheet.absoluteFill, styles.center]}>
+            <Ionicons name="person" size={34} color="rgba(255,255,255,0.6)" />
+          </View>
+        ) : null}
+      </>
+    );
+  }
   if (!uri) return null; // file missing (e.g. browser storage cleared)
-  return <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />;
+  return <Image source={{ uri }} style={styles.fill} resizeMode="cover" />;
+}
+
+interface ProofPhotoProps {
+  back: string;
+  front: string;
+  /** Small grid tile: no "example photo" label. */
+  thumb?: boolean;
+  /** Drawn on top of the back photo, e.g. the "Verifiziert" badge. */
+  children?: ReactNode;
 }
 
 /** Double photo: back camera full size, front camera as inset. Takes displayable URIs. */
-export function ProofPhoto({ back, front }: { back: string; front: string }) {
+export function ProofPhoto({ back, front, thumb = false, children }: ProofPhotoProps) {
   return (
-    <View style={styles.back}>
+    <View style={[styles.back, thumb && styles.backThumb]}>
       <Photo uri={back} front={false} />
-      <View style={styles.front}>
+      <View style={[styles.front, thumb && styles.frontThumb]}>
         <Photo uri={front} front />
       </View>
+      {isSeed(back) && !thumb ? (
+        <View style={styles.example}>
+          <Text style={[type.caption, styles.exampleText]}>{t.post.photoPlaceholder}</Text>
+        </View>
+      ) : null}
+      {children}
     </View>
   );
 }
@@ -56,6 +73,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.surfaceAlt,
   },
+  backThumb: { borderRadius: radius.md },
   front: {
     position: 'absolute',
     top: spacing.md,
@@ -68,6 +86,18 @@ const styles = StyleSheet.create({
     borderColor: colors.bg,
     backgroundColor: colors.surface,
   },
-  placeholder: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
-  placeholderText: { color: colors.textMuted },
+  frontThumb: { top: spacing.sm, left: spacing.sm, borderRadius: radius.sm, borderWidth: 1.5 },
+  // Explicit size: otherwise a bundled image keeps its own pixel size on web.
+  fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  example: {
+    position: 'absolute',
+    left: spacing.md,
+    bottom: spacing.md,
+    backgroundColor: colors.overlay,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
+  },
+  exampleText: { color: colors.textMuted },
 });

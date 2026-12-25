@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import MapView, { Polyline } from 'react-native-maps';
 
 import type { LatLng, Sport } from '@/data/types';
@@ -10,18 +10,19 @@ interface RouteMapProps {
   route: LatLng[];
   sport: Sport;
   height?: number;
+  style?: StyleProp<ViewStyle>;
 }
 
 /**
  * The trimmed route on a dark map. Not interactive, so it scrolls with the
  * feed, and never shows anyone's location.
  */
-export function RouteMap({ route, sport, height = 180 }: RouteMapProps) {
+export function RouteMap({ route, sport, height = 180, style }: RouteMapProps) {
   const region = regionForRoute(route);
   if (!region) return null;
   const coordinates = route.map((p) => ({ latitude: p.lat, longitude: p.lng }));
   return (
-    <View style={[styles.wrap, { height }]} pointerEvents="none">
+    <View style={[styles.wrap, { height }, style]} pointerEvents="none">
       <MapView
         style={StyleSheet.absoluteFill}
         initialRegion={region}
