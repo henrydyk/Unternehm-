@@ -46,7 +46,8 @@
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "proof",
     "backgroundColor": "#0A0A0B",

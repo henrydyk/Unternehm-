@@ -43,14 +43,16 @@ interface ProofPhotoProps {
   front: string;
   /** Small grid tile: no "example photo" label. */
   thumb?: boolean;
+  /** Width / height of the back photo; default 3:4 like the camera. */
+  aspectRatio?: number;
   /** Drawn on top of the back photo, e.g. the "Verifiziert" badge. */
   children?: ReactNode;
 }
 
 /** Double photo: back camera full size, front camera as inset. Takes displayable URIs. */
-export function ProofPhoto({ back, front, thumb = false, children }: ProofPhotoProps) {
+export function ProofPhoto({ back, front, thumb = false, aspectRatio, children }: ProofPhotoProps) {
   return (
-    <View style={[styles.back, thumb && styles.backThumb]}>
+    <View style={[styles.back, thumb && styles.backThumb, aspectRatio ? { aspectRatio } : null]}>
       <Photo uri={back} front={false} />
       <View style={[styles.front, thumb && styles.frontThumb]}>
         <Photo uri={front} front />

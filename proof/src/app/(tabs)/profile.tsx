@@ -5,9 +5,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FriendsButton } from '@/components/FriendsButton';
 import { ProfileView } from '@/components/ProfileView';
+import { OwnPostSheet } from '@/components/OwnPostSheet';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { VisibilitySheet } from '@/components/VisibilitySheet';
+
 import { dataStore } from '@/data';
 import type { Post } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
@@ -46,7 +47,7 @@ export default function ProfileScreen() {
         }
       />
       <ProfileView profile={me} posts={data.posts} own onPressPost={(item) => setSelected(item.post)} />
-      <VisibilitySheet
+      <OwnPostSheet
         key={selected?.id ?? 'closed'}
         post={selected}
         onClose={() => setSelected(null)}

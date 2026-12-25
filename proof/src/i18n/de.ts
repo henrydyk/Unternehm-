@@ -194,6 +194,21 @@ export const de = {
       'Ihr seid dann keine Freunde mehr und seht nichts mehr voneinander: keine Posts, Kommentare oder Reaktionen. Aufheben kannst du das in den Einstellungen, die Freundschaft kommt dadurch aber nicht zurück.',
     blockConfirm: 'Blockieren',
   },
+  ownPost: {
+    title: 'Dein Proof',
+  },
+  share: {
+    title: 'Als Story teilen',
+    button: 'Teilen',
+    dialogTitle: 'Proof teilen',
+    claim: 'Verifiziert mit Proof',
+    open: 'Als Story teilen',
+    openHint: 'Bild für Instagram, TikTok & Co.',
+    phoneOnly: 'Teilen geht auf dem Handy: Dort landet das Bild direkt in Instagram, TikTok & Co.',
+    failed: 'Teilen hat nicht geklappt. Versuch es nochmal.',
+    notFound: 'Diesen Proof kannst du nicht teilen.',
+    notFoundText: 'Teilen geht nur mit deinen eigenen Proofs.',
+  },
   invite: {
     title: 'Freund hinzufügen',
     self: 'Das ist dein eigener Code.',

@@ -6,12 +6,12 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { EmptyState } from '@/components/EmptyState';
 import { FriendsButton } from '@/components/FriendsButton';
 import { ModerationSheet, type ModerationTarget } from '@/components/ModerationSheet';
+import { OwnPostSheet } from '@/components/OwnPostSheet';
 import { Pill } from '@/components/Pill';
 import { PostCard } from '@/components/PostCard';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StreakChip } from '@/components/StreakChip';
-import { VisibilitySheet } from '@/components/VisibilitySheet';
 import { dataStore } from '@/data';
 import { useSession } from '@/data/session';
 import type { FeedItem, FriendRelation, FriendRequest, Post, ReactionEmoji } from '@/data/types';
@@ -128,7 +128,7 @@ function PostList({ mode, header }: { mode: Mode; header: ReactElement }) {
 
   const onMore = useCallback(
     (item: FeedItem) => {
-      // Own post: who sees it. Others': report or block.
+      // Own post: share it, who sees it. Others': report or block.
       if (item.author.id === me) setOwnPost(item.post);
       else setMenu({ type: 'post', id: item.post.id, user: item.author });
     },
@@ -215,7 +215,7 @@ function PostList({ mode, header }: { mode: Mode; header: ReactElement }) {
         onClose={() => setMenu(null)}
         onBlocked={() => void refresh()}
       />
-      <VisibilitySheet
+      <OwnPostSheet
         key={ownPost?.id ?? 'closed'}
         post={ownPost}
         onClose={() => setOwnPost(null)}

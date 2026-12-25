@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -10,7 +11,7 @@ import { colors, radius, spacing, type } from '@/theme';
 import { Sheet } from './Sheet';
 import { VISIBILITY_ICONS } from './VisibilityPicker';
 
-interface VisibilitySheetProps {
+interface OwnPostSheetProps {
   /** An own post; null closes the sheet. */
   post: Pick<Post, 'id' | 'visibility'> | null;
   onClose: () => void;
@@ -18,8 +19,9 @@ interface VisibilitySheetProps {
   onChanged: () => void;
 }
 
-/** Changes who sees one of my posts. */
-export function VisibilitySheet({ post, onClose, onChanged }: VisibilitySheetProps) {
+/** One of my posts: share it as a story, or change who sees it. */
+export function OwnPostSheet({ post, onClose, onChanged }: OwnPostSheetProps) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -43,7 +45,28 @@ export function VisibilitySheet({ post, onClose, onChanged }: VisibilitySheetPro
   };
 
   return (
-    <Sheet visible={post !== null} onClose={onClose} title={t.visibility.title}>
+    <Sheet visible={post !== null} onClose={onClose} title={t.ownPost.title}>
+      <Pressable
+        onPress={() => {
+          if (!post) return;
+          onClose();
+          router.push({
+            pathname: '/share/[postId]',
+            params: { postId: post.id },
+          });
+        }}
+        accessibilityRole="button"
+        testID="own-post-share"
+        style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+      >
+        <Ionicons name="share-social-outline" size={22} color={colors.text} />
+        <View style={styles.text}>
+          <Text style={[type.bodyBold, styles.plain]}>{t.share.open}</Text>
+          <Text style={[type.caption, styles.hint]}>{t.share.openHint}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+      </Pressable>
+      <Text style={[type.label, styles.hint, styles.section]}>{t.visibility.title}</Text>
       {POST_VISIBILITIES.map((option) => {
         const selected = option === post?.visibility;
         return (
@@ -85,5 +108,7 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.surfaceAlt },
   text: { flex: 1, gap: 2 },
   hint: { color: colors.textMuted },
+  plain: { color: colors.text },
+  section: { marginTop: spacing.md, marginBottom: spacing.xs },
   error: { color: colors.danger, marginTop: spacing.sm },
 });

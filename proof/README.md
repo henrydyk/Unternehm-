@@ -157,6 +157,15 @@ Jeder Proof hat eine Sichtbarkeit:
 - Wer blockiert ist (in beide Richtungen), sieht auch öffentliche Proofs nicht. Fotos, Strecke
   und Zahlen folgen immer der Einstellung des Posts.
 
+## Als Story teilen
+
+Im Feed bei deinem Post auf ⋯ (oder im Profil den Proof antippen) → **Als Story teilen**. Proof
+baut daraus ein Hochkant-Bild (1080 × 1920): Doppelfoto, „Verifiziert“, die wichtigsten Zahlen,
+dein Name und deine Streak. Die Karte mit der Route ist bewusst nicht drauf, weil eine Story für
+alle sichtbar ist. „Teilen“ öffnet auf dem Handy das normale Teilen-Menü (Instagram, TikTok,
+WhatsApp, Fotos sichern …). In der Browser-Vorschau siehst du nur das Bild, teilen geht dort
+nicht. Teilen geht nur mit deinen eigenen Proofs.
+
 ## Entdecken
 
 Oben im Feed schaltest du zwischen **Freunde** und **Entdecken** um. Entdecken zeigt die
