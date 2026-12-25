@@ -3,7 +3,7 @@ import MapView, { Polyline } from 'react-native-maps';
 
 import type { LatLng, Sport } from '@/data/types';
 import { regionForRoute } from '@/lib/routeGeometry';
-import { colors, radius, sportColors } from '@/theme';
+import { colors, radius } from '@/theme';
 
 interface RouteMapProps {
   /** The public route: already cut by 300 m at both ends. */
@@ -40,7 +40,7 @@ export function RouteMap({ route, sport, height = 180, style }: RouteMapProps) {
       >
         <Polyline
           coordinates={coordinates}
-          strokeColor={sportColors[sport]}
+          strokeColor={colors.text}
           strokeWidth={4}
           lineCap="round"
           lineJoin="round"

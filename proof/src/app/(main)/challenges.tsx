@@ -42,6 +42,7 @@ export default function ChallengesScreen() {
 
   const header = (
     <ScreenHeader
+      back
       title={t.challenges.title}
       right={
         <Pressable
@@ -51,7 +52,7 @@ export default function ChallengesScreen() {
           accessibilityLabel={t.challenges.new}
           testID="new-challenge"
         >
-          <Ionicons name="add-circle" size={32} color={colors.text} />
+          <Ionicons name="add" size={30} color={colors.text} />
         </Pressable>
       }
     />

@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: colors.surfaceAlt,
   },
-  backThumb: { borderRadius: radius.md },
+  backThumb: { borderRadius: radius.sm + 2 },
   front: {
     position: 'absolute',
     top: spacing.md,
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     borderColor: colors.bg,
     backgroundColor: colors.surface,
   },
-  frontThumb: { top: spacing.sm, left: spacing.sm, borderRadius: radius.sm, borderWidth: 1.5 },
+  frontThumb: { top: 6, left: 6, width: '34%', borderRadius: 6, borderWidth: 1.5 },
   // Explicit size: otherwise a bundled image keeps its own pixel size on web.
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   center: { alignItems: 'center', justifyContent: 'center' },

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import type { LatLng, Sport } from '@/data/types';
 import { t } from '@/i18n';
 import { projectRoute } from '@/lib/routeGeometry';
-import { colors, radius, spacing, sportColors, type } from '@/theme';
+import { colors, radius, spacing, type } from '@/theme';
 
 interface RouteMapProps {
   route: LatLng[];
@@ -24,7 +24,7 @@ export function RouteMap({ route, sport, height = 180, style }: RouteMapProps) {
           <polyline
             points={points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
             fill="none"
-            stroke={sportColors[sport]}
+            stroke={colors.text}
             strokeWidth={4}
             strokeLinecap="round"
             strokeLinejoin="round"

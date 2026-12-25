@@ -1,15 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { FeedItem, PersonalBestEntry, PublicProfile } from '@/data/types';
 import { t } from '@/i18n';
 import { streakDays } from '@/lib/calendar';
-import { colors, radius, spacing, sportColors, type } from '@/theme';
+import { colors, radius, spacing, type } from '@/theme';
 import { effectiveStreak } from '@/verification/streak';
 import { berlinDate } from '@/verification/time';
 
 import { Avatar } from './Avatar';
-import { BigNumber } from './BigNumber';
 import { PersonalBests } from './PersonalBests';
 import { ProofCalendar } from './ProofCalendar';
 import { StreakBadges } from './StreakBadges';
@@ -48,12 +48,30 @@ export function ProfileView({
   return (
     <>
       <View style={styles.hero}>
-        <Avatar username={profile.username} size={56} />
-        <View style={styles.streakRow}>
-          <Ionicons name="flame" size={56} color={streak > 0 ? colors.accent : colors.textDim} />
-          <BigNumber value={streak} size="hero" color={streak > 0 ? colors.text : colors.textDim} />
+        <Avatar username={profile.username} size={96} />
+        <Text style={[type.title, styles.text]} numberOfLines={1}>
+          {profile.username}
+        </Text>
+        <View style={styles.sports}>
+          {profile.favoriteSports.map((s) => (
+            <View key={s} style={styles.chip}>
+              <SportIcon sport={s} size={15} color={colors.text} />
+              <Text style={[type.caption, styles.chipText]}>{t.sports[s]}</Text>
+            </View>
+          ))}
         </View>
-        <Text style={[type.label, styles.muted]}>{t.profile.streakDays(streak)}</Text>
+      </View>
+
+      <View style={styles.statsRow} testID="profile-stats">
+        <Stat
+          value={streak}
+          label={t.profile.streakDays(streak)}
+          icon={<Ionicons name="flame" size={26} color={streak > 0 ? colors.accent : colors.textDim} />}
+        />
+        <View style={styles.divider} />
+        <Stat value={profile.streakBest} label={t.profile.best} />
+        <View style={styles.divider} />
+        <Stat value={posts.length} label={t.profile.proofs} />
       </View>
 
       {own ? (
@@ -62,33 +80,27 @@ export function ProfileView({
         </View>
       ) : null}
 
-      <View style={styles.statsRow}>
-        <View style={styles.statBox}>
-          <BigNumber value={profile.streakBest} label={t.profile.best} size="number" align="center" />
-        </View>
-        <View style={styles.statBox}>
-          <BigNumber value={posts.length} label={t.profile.proofs} size="number" align="center" />
-        </View>
-      </View>
-
-      <View style={styles.calendar}>
+      <View style={styles.sections}>
         <ProofCalendar days={calendarDays} today={today} />
         <StreakBadges streakBest={profile.streakBest} streak={streak} />
+        <PersonalBests bests={bests} />
+        <PostGrid posts={posts} showVisibility={own} onPressPost={onPressPost} emptyText={t.profile.noPosts} />
       </View>
-
-      <View style={styles.sports}>
-        {profile.favoriteSports.map((s) => (
-          <View key={s} style={[styles.chip, { borderColor: sportColors[s] }]}>
-            <SportIcon sport={s} size={16} />
-            <Text style={[type.caption, { color: sportColors[s] }]}>{t.sports[s]}</Text>
-          </View>
-        ))}
-      </View>
-
-      <PersonalBests bests={bests} />
-
-      <PostGrid posts={posts} showVisibility={own} onPressPost={onPressPost} emptyText={t.profile.noPosts} />
     </>
+  );
+}
+
+function Stat({ value, label, icon }: { value: number; label: string; icon?: ReactNode }) {
+  return (
+    <View style={styles.stat}>
+      <View style={styles.statValue}>
+        {icon}
+        <Text style={[type.number, styles.text]}>{value}</Text>
+      </View>
+      <Text style={[type.caption, styles.muted]} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
   );
 }
 
@@ -100,7 +112,7 @@ interface PostGridProps {
   onPressPost?: (item: FeedItem) => void;
 }
 
-/** Two columns of double-photo thumbnails with the main number. */
+/** Three columns of double-photo thumbnails with the main number. */
 export function PostGrid({ posts, emptyText, showVisibility = false, onPressPost }: PostGridProps) {
   if (posts.length === 0) return <Text style={[type.body, styles.empty]}>{emptyText}</Text>;
   return (
@@ -135,62 +147,81 @@ function PostThumb({
       <ProofPhoto back={item.photos.back} front={item.photos.front} thumb>
         {showVisibility ? (
           <View style={styles.thumbVisibility}>
-            <Ionicons name={VISIBILITY_ICONS[visibility]} size={14} color={colors.text} />
+            <Ionicons name={VISIBILITY_ICONS[visibility]} size={12} color={colors.text} />
           </View>
         ) : null}
+        <View style={styles.thumbStat}>
+          <SportIcon sport={item.activity.sport} size={12} color={colors.text} />
+          {main ? (
+            <Text style={styles.thumbText} numberOfLines={1}>
+              {main.value}
+              {main.unit ? ` ${main.unit}` : ''}
+            </Text>
+          ) : null}
+        </View>
       </ProofPhoto>
-      <View style={styles.thumbStat}>
-        <SportIcon sport={item.activity.sport} size={14} />
-        {main ? (
-          <Text style={[type.caption, styles.thumbText]}>
-            {main.value}
-            {main.unit ? ` ${main.unit}` : ''}
-          </Text>
-        ) : null}
-      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', paddingVertical: spacing.xl, gap: spacing.sm },
-  streakRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  hero: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  text: { color: colors.text },
   muted: { color: colors.textMuted },
-  status: { marginBottom: spacing.md },
-  statsRow: { flexDirection: 'row', gap: spacing.md },
-  statBox: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    paddingVertical: spacing.lg,
-    alignItems: 'center',
-  },
-  calendar: { marginTop: spacing.md, gap: spacing.md },
-  sports: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginVertical: spacing.xl },
+  sports: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    borderWidth: 1.5,
+    gap: 5,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 5,
+    backgroundColor: colors.surface,
   },
+  chipText: { color: colors.text, fontWeight: '600' },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  stat: { flex: 1, alignItems: 'center', gap: 2 },
+  statValue: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  divider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.border },
+  status: { marginTop: spacing.lg },
+  sections: { marginTop: spacing.xl, gap: spacing.xxl },
   empty: { color: colors.textMuted, textAlign: 'center', marginTop: spacing.xl },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.lg },
-  thumb: { width: '48%', gap: spacing.xs },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 3 },
+  thumb: { width: '32.6%' },
   pressed: { opacity: 0.8 },
   thumbVisibility: {
     position: 'absolute',
-    top: spacing.sm,
-    right: spacing.sm,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.overlay,
+    top: 6,
+    right: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.scrim,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  thumbStat: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  thumbText: { color: colors.text },
+  thumbStat: {
+    position: 'absolute',
+    left: 6,
+    bottom: 6,
+    right: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  thumbText: {
+    color: colors.text,
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '800',
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowRadius: 4,
+  },
 });

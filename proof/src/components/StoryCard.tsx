@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { FeedItem } from '@/data/types';
 import { t } from '@/i18n';
 import { formatDayMonth } from '@/lib/format';
-import { colors, radius, sportColors } from '@/theme';
+import { colors, radius } from '@/theme';
 import { berlinDate } from '@/verification/time';
 
 import { ProofBadge } from './ProofBadge';
@@ -76,7 +76,7 @@ export const StoryCard = forwardRef<ComponentRef<typeof View>, StoryCardProps>(f
           style={[
             styles.label,
             {
-              color: sportColors[sport],
+              color: colors.text,
               fontSize: px(12),
               letterSpacing: px(1.4),
             },

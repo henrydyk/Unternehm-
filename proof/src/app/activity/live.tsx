@@ -19,7 +19,7 @@ import { addClockSample, toFixClock } from '@/lib/fixClock';
 import { formatDuration, formatKm, formatPace, formatSpeedKmh } from '@/lib/format';
 import { addFix, emptyLiveDistance } from '@/lib/liveDistance';
 import { ensureLocationAccess, watchTrack, type LocationAccess } from '@/services/tracking';
-import { colors, spacing, sportColors, type } from '@/theme';
+import { colors, spacing, type } from '@/theme';
 import type { GpsSport } from '@/verification/rules';
 
 type Phase = 'connecting' | 'blocked' | 'ready' | 'running' | 'saving';
@@ -208,7 +208,7 @@ function Header({ sport, onClose, closeLabel = t.common.back }: { sport: GpsSpor
     <View style={styles.header}>
       <View style={styles.sport}>
         <SportIcon sport={sport} size={22} />
-        <Text style={[type.label, { color: sportColors[sport] }]}>{t.sportsLong[sport]}</Text>
+        <Text style={[type.navTitle, styles.text]}>{t.sportsLong[sport]}</Text>
       </View>
       <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel={closeLabel}>
         <Ionicons name="close" size={28} color={colors.text} />

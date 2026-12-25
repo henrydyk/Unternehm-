@@ -8,7 +8,7 @@ import { Screen } from '@/components/Screen';
 import { dataStore } from '@/data';
 import { t } from '@/i18n';
 import { isAgeGateBlocked } from '@/services/ageGate';
-import { colors, radius, spacing, type } from '@/theme';
+import { colors, spacing, type } from '@/theme';
 
 const HOW_ICONS = ['flash', 'shield-checkmark', 'camera'] as const;
 
@@ -60,7 +60,7 @@ export default function WelcomeScreen() {
           {t.onboarding.how.map((step, i) => (
             <View key={step.title} style={styles.step}>
               <View style={styles.stepIcon}>
-                <Ionicons name={HOW_ICONS[i]} size={20} color={colors.accent} />
+                <Ionicons name={HOW_ICONS[i]} size={20} color={colors.text} />
               </View>
               <View style={styles.stepText}>
                 <Text style={[type.bodyBold, styles.stepTitle]}>{step.title}</Text>
@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   stepIcon: {
     width: 40,
     height: 40,
-    borderRadius: radius.md,
+    borderRadius: 20,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',

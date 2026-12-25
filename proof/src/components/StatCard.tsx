@@ -5,7 +5,7 @@ import type { Activity, LatLng, RecordKind } from '@/data/types';
 import { t } from '@/i18n';
 import { formatDuration, formatKm, formatPace, formatSpeedKmh } from '@/lib/format';
 import { recordLabels } from '@/lib/records';
-import { colors, radius, spacing, sportColors, type } from '@/theme';
+import { colors, radius, spacing, type } from '@/theme';
 
 import { BigNumber } from './BigNumber';
 import { ProofBadge } from './ProofBadge';
@@ -53,7 +53,7 @@ export function StatCard({ activity, showBadge = true, route, records = [] }: St
       <View style={styles.header}>
         <View style={styles.sport}>
           <SportIcon sport={activity.sport} size={18} />
-          <Text style={[type.label, { color: sportColors[activity.sport] }]}>{t.sports[activity.sport]}</Text>
+          <Text style={[type.bodyBold, styles.sportName]}>{t.sports[activity.sport]}</Text>
         </View>
         {showBadge ? <ProofBadge /> : null}
       </View>
@@ -84,6 +84,7 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sport: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  sportName: { color: colors.text },
   record: {
     flexDirection: 'row',
     alignItems: 'center',

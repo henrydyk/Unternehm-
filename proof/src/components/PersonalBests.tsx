@@ -5,7 +5,7 @@ import type { PersonalBestEntry, RecordKind, Sport } from '@/data/types';
 import { t } from '@/i18n';
 import { formatDayMonth } from '@/lib/format';
 import { formatRecordValue } from '@/lib/records';
-import { colors, radius, spacing, sportColors, type } from '@/theme';
+import { colors, radius, spacing, type } from '@/theme';
 import { berlinDate } from '@/verification/time';
 
 import { SportIcon } from './SportIcon';
@@ -34,7 +34,7 @@ export function PersonalBests({ bests }: { bests: PersonalBestEntry[] }) {
           const value = formatRecordValue(best.kind, best.value);
           return (
             <View key={best.kind} style={[styles.row, i > 0 && styles.divider]}>
-              <View style={[styles.icon, { backgroundColor: `${sportColors[sport]}22` }]}>
+              <View style={styles.icon}>
                 <SportIcon sport={sport} size={16} />
               </View>
               <View style={styles.grow}>

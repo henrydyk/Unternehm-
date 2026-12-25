@@ -4,7 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Sport } from '@/data/types';
 import { t } from '@/i18n';
-import { colors, radius, spacing, sportColors, type } from '@/theme';
+import { colors, radius, spacing, type } from '@/theme';
 
 import { SportIcon } from './SportIcon';
 
@@ -18,7 +18,6 @@ interface SportTileProps {
 
 /** Big square tile, two per row. */
 export function SportTile({ sport, selected = false, onPress, note }: SportTileProps) {
-  const tint = sportColors[sport];
   return (
     <Pressable
       accessibilityRole="button"
@@ -28,14 +27,10 @@ export function SportTile({ sport, selected = false, onPress, note }: SportTileP
         if (Platform.OS !== 'web') void Haptics.selectionAsync();
         onPress();
       }}
-      style={({ pressed }) => [
-        styles.tile,
-        selected && { borderColor: tint, backgroundColor: `${tint}1F` },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.tile, selected && styles.selected, pressed && styles.pressed]}
     >
-      <View style={[styles.icon, { backgroundColor: `${tint}1F` }]}>
-        <SportIcon sport={sport} size={30} />
+      <View style={styles.icon}>
+        <SportIcon sport={sport} size={30} color={colors.text} />
       </View>
       <View>
         <Text style={[type.heading, styles.name]} numberOfLines={1}>
@@ -44,8 +39,8 @@ export function SportTile({ sport, selected = false, onPress, note }: SportTileP
         {note ? <Text style={[type.caption, styles.note]}>{note}</Text> : null}
       </View>
       {selected ? (
-        <View style={[styles.check, { backgroundColor: tint }]}>
-          <Ionicons name="checkmark" size={16} color={colors.bg} />
+        <View style={styles.check}>
+          <Ionicons name="checkmark" size={16} color={colors.onPrimary} />
         </View>
       ) : null}
     </Pressable>
@@ -64,8 +59,16 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     justifyContent: 'space-between',
   },
+  selected: { borderColor: colors.primary },
   pressed: { transform: [{ scale: 0.97 }] },
-  icon: { width: 52, height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  icon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceAlt,
+  },
   name: { color: colors.text },
   note: { color: colors.textMuted, marginTop: 2 },
   check: {
@@ -75,6 +78,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

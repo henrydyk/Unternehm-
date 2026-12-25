@@ -38,7 +38,8 @@ export default function ProfileScreen() {
   return (
     <Screen scroll bottomInset={false}>
       <ScreenHeader
-        title={me.username}
+        back
+        title={t.tabs.profile}
         right={
           <View style={styles.actions}>
             <FriendsButton />
