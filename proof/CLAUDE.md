@@ -99,7 +99,7 @@ Im Prototyp lokal gleich aufgebaut, als SQL in `supabase/migrations/`.
 ### Row Level Security (Pflicht)
 
 - Profile sind standardmäßig privat. Sichtbar sind nur der eigene Benutzername und der von bestätigten Freunden. Für die Freundessuche gibt es eine Suche, die exakt nach Benutzernamen sucht und nichts außer dem Namen zurückgibt.
-- Posts, Kommentare, Reaktionen und Aktivitäten sind sichtbar, wenn sie von mir stammen oder von einem bestätigten Freund **und** keine Blockierung in irgendeiner Richtung besteht.
+- Posts, Kommentare, Reaktionen und Aktivitäten sind sichtbar, wenn sie von mir stammen oder von einem bestätigten Freund **und** keine Blockierung in irgendeiner Richtung besteht. (Ergänzung: Posts haben eine Sichtbarkeit, siehe Entscheidungslog.)
 - `tracks_raw` ist nur für den Besitzer lesbar. Schreiben darf nur die Edge Function.
 - Storage-Bucket `proofs` ist privat, Zugriff per signierter URL nach derselben Freundeslogik.
 
@@ -240,3 +240,10 @@ Halte `README.md` (in diesem Ordner) laufend aktuell, auf Deutsch: Voraussetzung
 - Beispielbilder (Seed-Posts und Testfotos): `assets/seed/` erzeugt `scripts/make-seed-photos.py` (Pillow, unscharfe Sportszenen, keine echten Personen, keine Lizenzfragen). Die Frontkamera zeigt eine unscharfe Szene mit Personen-Symbol. Auf großen Fotos steht klein „Beispielbild“.
 - Feed-Karte: „Verifiziert“ sitzt oben rechts auf dem Foto, die gekürzte Route steckt in der Stats-Karte (`StatCard route`), Posts trennt eine Haarlinie. Avatare sind getönte Kreise ohne Pink, Gym hat das Symbol `weight-lifter`.
 - Start ist im Tab-Bar ein Volt-Button. Der Feed-Header zeigt die eigene Streak (`StreakChip`, gefüllt, sobald heute ein Proof gepostet ist). Der Willkommens-Screen erklärt die drei Schritte. Sport-Kacheln nutzen kurze Namen (`sportsTile`).
+- Sichtbarkeit pro Post (Tims Wunsch, ergänzt das Briefing): `public` | `friends` | `private` (`POST_VISIBILITIES`, SQL-Enum `post_visibility`), Standard `friends`. Die Voreinstellung steht in `profiles.default_post_visibility` und ist nur für den Besitzer lesbar (`my_profile()`).
+- „Öffentlich“ heißt: sichtbar für alle ohne Blockierung in eine Richtung, aber nur auf dem Profil. Kein Entdecken-Feed (laut Briefing nicht im MVP), der Feed bleibt bei mir und Freunden (`feed_posts()`). Das Profil Fremder bleibt privat: Name per `find_user_by_id()` (wie die Suche), keine Streak.
+- Reagieren und kommentieren nur Besitzer und Freunde, auch bei öffentlichen Posts (`can_interact_with_post`, sonst `notAllowed`). Grund: 18+-Community ohne Moderation, keine Kommentare von Fremden.
+- „Nur ich“-Posts zählen für Streak und Challenge-Ranglisten (dort stehen nur Summen, keine Posts).
+- Aktivität, gekürzte Route und Fotos folgen dem Post (`can_see_activity`, `can_see_photo`). Eine Aktivität ohne Post sieht nur der Besitzer. Das ist strenger als vorher (Freunde sahen sie), damit „Nur ich“ wirklich privat bleibt.
+- Nur die Sichtbarkeit eines Posts lässt sich nachträglich ändern (Spaltenrecht `update (visibility)`). Realtime liefert auch öffentliche Posts Fremder, `subscribeToFeed` meldet nur die von Freunden.
+- UI: Auswahl in der Post-Vorschau (`VisibilityPicker`), Voreinstellung in den Einstellungen, Ändern über ⋯ am eigenen Post oder Antippen im eigenen Profil (`VisibilitySheet`). Eigene Posts zeigen ihre Sichtbarkeit. Suchtreffer öffnen das Profil, Fremde sehen dort Name, Anfrage-Button und öffentliche Proofs.

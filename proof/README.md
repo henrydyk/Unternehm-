@@ -66,8 +66,12 @@ Auf dem Startbildschirm „Als Testnutzer starten“ wählen:
 | `can.kickt` | Fußball | 2 | lena.laeuft, sophie.moves |
 | `sophie.moves` | Laufen + Gym | 0 (gerissen) | mia.lifts, can.kickt |
 
-Jeder sieht nur Posts von sich und bestätigten Freunden. Reaktionen und Kommentare
+Im Feed stehen nur Posts von dir und bestätigten Freunden. Reaktionen und Kommentare
 von Leuten, mit denen du nicht befreundet bist, siehst du nicht.
+
+Sichtbarkeit in den Testdaten: Die meisten Proofs sind „Freunde“. Sophies Gym-Workout ist
+**öffentlich** (Lena sieht es auf Sophies Profil, obwohl die beiden nicht befreundet sind),
+Mias ältestes Workout ist **„Nur ich“** (Freunde sehen bei Mia 2 statt 3 Proofs).
 
 Challenges in den Testdaten: „Proof-Woche“ (von lena, Can ist eingeladen), „Kilometer-Krieg“
 (von jonas, Mia ist eingeladen) und „Winter Arc“ für nächste Woche (von lena, Jonas und Mia
@@ -125,8 +129,9 @@ Die Fotos bleiben nur auf deinem Handy (im App-Speicher, nicht in deiner Galerie
   antippen nimmt sie zurück. Pro Person zählt jedes Emoji einmal, mehrere Emojis gehen.
 - **Kommentieren:** Sprechblase antippen → Kommentare lesen und schreiben (1–500 Zeichen).
   Eigene Kommentare kannst du löschen, auf deinen eigenen Posts auch die von anderen.
-- **Profil ansehen:** Name oder Bild antippen (im Feed und bei Kommentaren). Du siehst nur
-  Profile von Freunden.
+- **Profil ansehen:** Name oder Bild antippen (im Feed und bei Kommentaren). Streak und alle
+  Proofs siehst du nur bei Freunden. Bei allen anderen nur den Namen und ihre öffentlichen
+  Proofs.
 - **Melden:** ⋯ an einem Post, Kommentar oder Profil → „Melden“ → Grund wählen. Die Person
   erfährt nicht, wer gemeldet hat. Im Prototyp wird die Meldung nur gespeichert, geprüft
   wird sie erst mit dem Server (Schritt 5).
@@ -134,11 +139,29 @@ Die Fotos bleiben nur auf deinem Handy (im App-Speicher, nicht in deiner Galerie
   voneinander (Posts, Kommentare, Reaktionen). Aufheben: Profil → Zahnrad → „Blockierte Nutzer“.
   Befreundet seid ihr danach nicht wieder automatisch.
 
+## Wer sieht meinen Proof?
+
+Jeder Proof hat eine Sichtbarkeit:
+
+| Einstellung | Wer sieht den Proof |
+| --- | --- |
+| **Öffentlich** | Alle auf Proof, auf deinem Profil (z. B. nach der Suche nach deinem Namen). Im Feed erscheint er nur bei Freunden. Reagieren und kommentieren können nur Freunde. |
+| **Freunde** (Standard) | Nur bestätigte Freunde, im Feed und auf deinem Profil. |
+| **Nur ich** | Nur du. Für deine Streak und die Challenge-Zahlen zählt er trotzdem. |
+
+- **Beim Posten:** In der Vorschau unter „Wer sieht den Proof?“ wählen.
+- **Später ändern:** Im Feed bei deinem Post auf ⋯ tippen oder im Profil den Proof antippen.
+- **Voreinstellung:** Profil → Zahnrad → „Wer sieht deine neuen Proofs?“.
+- Wer blockiert ist (in beide Richtungen), sieht auch öffentliche Proofs nicht. Fotos, Strecke
+  und Zahlen folgen immer der Einstellung des Posts. Einen öffentlichen Entdecken-Feed gibt es
+  bewusst nicht.
+
 ## Freunde, Streaks, Challenges (Schritt 4)
 
 - **Freunde:** Feed oder Profil → Personen-Symbol oben rechts. Dort steht dein Benutzername
   zum Teilen. Suchen geht nur mit dem **genauen** Namen (Profile sind privat, es gibt keine
-  Vorschläge). Anfragen kannst du annehmen, ablehnen oder zurückziehen. Ein roter Punkt am
+  Vorschläge). Den Treffer antippen öffnet das Profil mit den öffentlichen Proofs.
+  Anfragen kannst du annehmen, ablehnen oder zurückziehen. Ein roter Punkt am
   Symbol zeigt neue Anfragen. Freundschaft beenden: Profil des Freundes → ⋯.
 - **Streak:** Ein Tag (deutsche Zeit) ohne Proof setzt sie auf 0, ohne Ruhetage. Im Profil und
   auf „Start“ siehst du, ob du heute schon dran warst. Wenn nicht, läuft ein Countdown bis
