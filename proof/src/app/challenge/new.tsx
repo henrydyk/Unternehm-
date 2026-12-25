@@ -86,8 +86,8 @@ export default function NewChallengeScreen() {
         maxLength={CHALLENGE_NAME_MAX * 2}
         returnKeyType="done"
         keyboardAppearance="dark"
-        selectionColor={colors.accent}
-        cursorColor={colors.accent}
+        selectionColor={colors.primary}
+        cursorColor={colors.primary}
         accessibilityLabel={t.challenges.nameLabel}
         testID="challenge-name"
       />
@@ -108,7 +108,7 @@ export default function NewChallengeScreen() {
               style={({ pressed }) => [styles.tile, selected && styles.selected, pressed && styles.pressed]}
               testID={`metric-${m}`}
             >
-              <Ionicons name={METRIC_ICONS[m]} size={26} color={selected ? colors.accent : colors.textMuted} />
+              <Ionicons name={METRIC_ICONS[m]} size={26} color={selected ? colors.text : colors.textMuted} />
               <Text style={[type.caption, selected ? styles.text : styles.muted]}>{t.challenges.metric[m]}</Text>
             </Pressable>
           );
@@ -162,7 +162,7 @@ export default function NewChallengeScreen() {
               <Ionicons
                 name={selected ? 'checkmark-circle' : 'ellipse-outline'}
                 size={26}
-                color={selected ? colors.accent : colors.textDim}
+                color={selected ? colors.text : colors.textDim}
               />
             </Pressable>
           );
@@ -173,7 +173,7 @@ export default function NewChallengeScreen() {
 }
 
 function Label({ children }: { children: string }) {
-  return <Text style={[type.label, styles.muted, styles.label]}>{children}</Text>;
+  return <Text style={[type.section, styles.label, { color: colors.text }]}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.surface,
   },
-  selected: { borderColor: colors.accent },
+  selected: { borderColor: colors.primary },
   below: { marginTop: spacing.sm },
   friend: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52 },
   noFriends: { gap: spacing.md },

@@ -19,7 +19,7 @@ export default function PrivacyScreen() {
       <View style={styles.list}>
         {t.settings.privacyPrinciples.map((line) => (
           <View key={line} style={styles.item}>
-            <Ionicons name="checkmark-circle" size={20} color={colors.accent} />
+            <Ionicons name="checkmark-circle" size={20} color={colors.text} />
             <Text style={[type.body, styles.text, styles.itemText]}>{line}</Text>
           </View>
         ))}

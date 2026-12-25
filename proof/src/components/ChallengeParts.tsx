@@ -19,7 +19,7 @@ export const METRIC_ICONS: Record<ChallengeMetric, ComponentProps<typeof Ionicon
 export function MetricIcon({ metric, size = 44 }: { metric: ChallengeMetric; size?: number }) {
   return (
     <View style={[styles.metricIcon, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Ionicons name={METRIC_ICONS[metric]} size={size * 0.5} color={colors.accent} />
+      <Ionicons name={METRIC_ICONS[metric]} size={size * 0.5} color={colors.text} />
     </View>
   );
 }
@@ -156,17 +156,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  rowMe: { backgroundColor: colors.surfaceAlt, borderColor: colors.accent },
+  rowMe: { backgroundColor: colors.surfaceAlt, borderColor: colors.primary },
   rank: { color: colors.textMuted, width: 30, textAlign: 'center' },
   first: { color: colors.accent },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   shrink: { flexShrink: 1 },
-  youTag: { backgroundColor: colors.accent, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
-  youText: { color: colors.accentText },
+  youTag: { backgroundColor: colors.primary, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
+  youText: { color: colors.onPrimary },
   unit: { minWidth: 36 },
   grow: { flex: 1 },
   text: { color: colors.text },
   muted: { color: colors.textMuted },
-  accent: { color: colors.accent },
+  accent: { color: colors.text },
   pressed: { opacity: 0.7 },
 });

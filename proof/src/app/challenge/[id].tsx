@@ -106,7 +106,7 @@ export default function ChallengeScreen() {
         </View>
       ) : (
         <View style={styles.section}>
-          <Text style={[type.label, styles.muted]}>{t.challenges.leaderboard}</Text>
+          <Text style={[type.section, { color: colors.text }]}>{t.challenges.leaderboard}</Text>
           <Leaderboard
             metric={challenge.metric}
             rows={view.leaderboard}
@@ -160,6 +160,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1, gap: 2 },
   text: { color: colors.text },
   muted: { color: colors.textMuted },
-  accent: { color: colors.accent },
+  accent: { color: colors.text },
   error: { color: colors.danger, marginTop: spacing.md },
 });

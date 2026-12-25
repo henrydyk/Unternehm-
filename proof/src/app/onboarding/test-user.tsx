@@ -49,7 +49,7 @@ export default function TestUserScreen() {
                 </View>
               </View>
               {busy === user.id ? (
-                <ActivityIndicator color={colors.accent} />
+                <ActivityIndicator color={colors.text} />
               ) : (
                 <View style={styles.streak}>
                   <Ionicons name="flame" size={18} color={streak > 0 ? colors.accent : colors.textDim} />

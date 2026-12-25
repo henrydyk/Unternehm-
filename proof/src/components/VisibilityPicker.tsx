@@ -27,7 +27,7 @@ export function VisibilityPicker({ value, onChange, disabled = false }: Visibili
       <View style={styles.segments} accessibilityRole="radiogroup">
         {POST_VISIBILITIES.map((option) => {
           const selected = option === value;
-          const color = selected ? colors.accentText : colors.text;
+          const color = selected ? colors.onPrimary : colors.text;
           return (
             <Pressable
               key={option}
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: spacing.sm,
   },
-  selected: { backgroundColor: colors.accent },
+  selected: { backgroundColor: colors.primary },
   pressed: { backgroundColor: colors.surfaceAlt },
   disabled: { opacity: 0.5 },
   hint: { color: colors.textMuted },

@@ -127,8 +127,8 @@ export default function FriendsScreen() {
             autoComplete="off"
             returnKeyType="search"
             keyboardAppearance="dark"
-            selectionColor={colors.accent}
-            cursorColor={colors.accent}
+            selectionColor={colors.primary}
+            cursorColor={colors.primary}
             accessibilityLabel={t.friends.searchPlaceholder}
             testID="friend-search"
           />
@@ -139,7 +139,7 @@ export default function FriendsScreen() {
             style={styles.searchButton}
             testID="friend-search-go"
           >
-            <Ionicons name="search" size={22} color={colors.accentText} />
+            <Ionicons name="search" size={22} color={colors.onPrimary} />
           </Pressable>
         </View>
         <View style={styles.scanRow}>
@@ -253,7 +253,7 @@ export default function FriendsScreen() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={[type.label, styles.muted]}>{title}</Text>
+      <Text style={[type.section, { color: colors.text }]}>{title}</Text>
       {children}
     </View>
   );
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: radius.pill,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

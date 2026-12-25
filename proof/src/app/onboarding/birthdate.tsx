@@ -110,7 +110,7 @@ function DateField({ ref, value, placeholder, maxLength, wide, autoFocus, onChan
       keyboardType="number-pad"
       maxLength={maxLength}
       autoFocus={autoFocus}
-      selectionColor={colors.accent}
+      selectionColor={colors.primary}
       style={[type.number, styles.field, wide && styles.wide]}
       accessibilityLabel={placeholder}
     />

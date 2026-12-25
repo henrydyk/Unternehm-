@@ -11,7 +11,7 @@ const navTheme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    primary: colors.accent,
+    primary: colors.primary,
     background: colors.bg,
     card: colors.bg,
     text: colors.text,
@@ -26,7 +26,7 @@ function RootStack() {
   if (!ready) {
     return (
       <View style={styles.splash}>
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={colors.text} />
       </View>
     );
   }

@@ -104,7 +104,7 @@ export function DevPlayback({ onPlayed }: { onPlayed: (activity: Activity) => vo
                 onPress={() => void play(item)}
                 style={({ pressed }) => [
                   styles.chip,
-                  busy === item.key && { borderColor: colors.accent },
+                  busy === item.key && { borderColor: colors.primary },
                   (pressed || busy === item.key) && styles.pressed,
                   busy !== null && busy !== item.key && styles.dimmed,
                 ]}

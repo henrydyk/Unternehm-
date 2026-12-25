@@ -63,7 +63,7 @@ export const de = {
     none: 'Noch keine Streak. Dein nächster Proof startet sie.',
   },
   badges: {
-    title: 'ABZEICHEN',
+    title: 'Abzeichen',
     count: (earned: number, total: number) => `${earned} von ${total}`,
     unit: 'TAGE',
     name: (days: number) => (days === 365 ? 'Ein Jahr in Folge' : `${days} Tage in Folge`),
@@ -75,17 +75,17 @@ export const de = {
   done: {
     title: 'Proof gepostet',
     streak: (n: number) => (n === 1 ? '1 Tag in Folge' : `${n} Tage in Folge`),
-    newBadge: 'NEUES ABZEICHEN',
+    newBadge: 'Neues Abzeichen',
     share: 'Als Story teilen',
     toFeed: 'Zum Feed',
   },
   calendar: {
-    title: 'LETZTE 16 WOCHEN',
+    title: 'Letzte 16 Wochen',
     days: (n: number) => (n === 1 ? '1 Tag mit Proof' : `${n} Tage mit Proof`),
     a11y: (n: number) => `Kalender der letzten 16 Wochen: ${n === 1 ? '1 Tag' : `${n} Tage`} mit Proof`,
   },
   records: {
-    title: 'BESTLEISTUNGEN',
+    title: 'Bestleistungen',
     kinds: {
       longest_run: 'Längster Lauf',
       fastest_run: 'Schnellster Lauf',
@@ -112,7 +112,7 @@ export const de = {
       body: `Noch ${hours} Std. bis Mitternacht. Jeder Tag zählt für deine Streak.`,
     }),
     channel: 'Streak-Erinnerung',
-    title: 'ERINNERUNG AM ABEND',
+    title: 'Erinnerung am Abend',
     toggle: 'Erinnern, wenn der Proof fehlt',
     hint: 'Kommt nur an Tagen ohne Proof. Uhrzeit nach deutscher Zeit.',
     hour: (h: number) => `${h}:00`,

@@ -51,7 +51,7 @@ export default function ChallengesScreen() {
           accessibilityLabel={t.challenges.new}
           testID="new-challenge"
         >
-          <Ionicons name="add-circle" size={32} color={colors.accent} />
+          <Ionicons name="add-circle" size={32} color={colors.text} />
         </Pressable>
       }
     />
@@ -127,7 +127,7 @@ export default function ChallengesScreen() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <Text style={[type.label, styles.muted]}>{title}</Text>
+      <Text style={[type.section, { color: colors.text }]}>{title}</Text>
       {children}
     </View>
   );

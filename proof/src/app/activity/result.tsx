@@ -82,7 +82,7 @@ export default function ResultScreen() {
     <Screen scroll footer={footer}>
       <ScreenHeader back />
       {activity === undefined ? (
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={colors.text} />
       ) : activity === null ? (
         <View style={styles.block}>
           <Text style={[type.title, styles.text]}>{id ? R.notFound : R.empty}</Text>
@@ -139,7 +139,7 @@ function Rejected({ activity }: { activity: Activity }) {
       <Text style={[type.title, styles.text]} accessibilityRole="header">
         {R.rejected}
       </Text>
-      <Text style={[type.label, styles.muted]}>{R.reasonsTitle}</Text>
+      <Text style={[type.section, { color: colors.text }]}>{R.reasonsTitle}</Text>
       <ReasonList reasons={activity.rejectReasons} />
       <StatCard activity={activity} showBadge={false} />
       {dataStore.backend === 'local' ? <Text style={[type.caption, styles.dim]}>{R.serverNote}</Text> : null}

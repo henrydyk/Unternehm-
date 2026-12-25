@@ -26,7 +26,7 @@ export function PersonalBests({ bests }: { bests: PersonalBestEntry[] }) {
     <View style={styles.root} testID="personal-bests">
       <View style={styles.titleRow}>
         <Ionicons name="trophy" size={14} color={colors.record} />
-        <Text style={[type.label, styles.muted]}>{t.records.title}</Text>
+        <Text style={[type.section, styles.text]}>{t.records.title}</Text>
       </View>
       <View style={styles.card}>
         {bests.map((best, i) => {

@@ -154,7 +154,7 @@ export default function CameraScreen() {
           {message ? (
             <Text style={[type.bodyBold, styles.message]}>{message}</Text>
           ) : (
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.text} />
           )}
         </View>
       </Screen>

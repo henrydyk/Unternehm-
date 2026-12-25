@@ -15,14 +15,14 @@ interface ButtonProps {
 }
 
 const background: Record<Variant, string> = {
-  primary: colors.accent,
+  primary: colors.primary,
   secondary: colors.surfaceAlt,
   danger: colors.danger,
   ghost: 'transparent',
 };
 
 const foreground: Record<Variant, string> = {
-  primary: colors.accentText,
+  primary: colors.onPrimary,
   secondary: colors.text,
   danger: colors.text,
   ghost: colors.textMuted,
@@ -59,7 +59,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, loading,
 
 const styles = StyleSheet.create({
   base: {
-    height: 58,
+    height: 56,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

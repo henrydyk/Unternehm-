@@ -1,22 +1,32 @@
 import { Platform, type TextStyle } from 'react-native';
 
-/** Dark-only palette. Volt accent = energy, everything else stays quiet. */
+/**
+ * Black and white, like a camera app: actions and selections are white,
+ * everything else stays quiet. Volt only marks proof moments: verified,
+ * streak, proof days, badges.
+ */
 export const colors = {
-  bg: '#0A0A0B',
-  surface: '#141416',
-  surfaceAlt: '#1C1C1F',
-  border: '#2A2A2E',
-  text: '#F5F5F7',
-  textMuted: '#8E8E93',
-  textDim: '#5A5A60',
+  bg: '#000000',
+  surface: '#121212',
+  surfaceAlt: '#1E1E1E',
+  border: '#2B2B2B',
+  text: '#FFFFFF',
+  textMuted: '#9A9A9A',
+  textDim: '#5C5C5C',
+  /** Buttons, selected states, toggles. */
+  primary: '#FFFFFF',
+  onPrimary: '#000000',
+  /** Proof moments only (see above). */
   accent: '#C8FF3D',
-  accentText: '#0A0A0B',
+  accentText: '#000000',
   success: '#3DDC84',
   danger: '#FF453A',
   warning: '#FFB020',
   /** Personal bests: trophy gold. */
   record: '#FFC83D',
   overlay: 'rgba(0,0,0,0.6)',
+  /** Labels on photos. */
+  scrim: 'rgba(0,0,0,0.45)',
 } as const;
 
 /** One color per sport, used for chips, placeholders and accents. */
@@ -59,6 +69,10 @@ export const type = {
   number: { ...numeric, fontSize: 36, lineHeight: 40, fontWeight: heavy, letterSpacing: -1 },
   numberSm: { ...numeric, fontSize: 22, lineHeight: 26, fontWeight: '800' },
   title: { fontSize: 28, lineHeight: 32, fontWeight: heavy, letterSpacing: -0.5 },
+  /** Centered screen title in the header. */
+  navTitle: { fontSize: 18, lineHeight: 22, fontWeight: '800', letterSpacing: -0.2 },
+  /** Section heading inside a screen. */
+  section: { fontSize: 17, lineHeight: 22, fontWeight: '800', letterSpacing: -0.2 },
   heading: { fontSize: 20, lineHeight: 24, fontWeight: '700' },
   body: { fontSize: 16, lineHeight: 22, fontWeight: '500' },
   bodyBold: { fontSize: 16, lineHeight: 22, fontWeight: '700' },

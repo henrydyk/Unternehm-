@@ -66,7 +66,7 @@ export function OwnPostSheet({ post, onClose, onChanged }: OwnPostSheetProps) {
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
       </Pressable>
-      <Text style={[type.label, styles.hint, styles.section]}>{t.visibility.title}</Text>
+      <Text style={[type.section, styles.section, { color: colors.text }]}>{t.visibility.title}</Text>
       {POST_VISIBILITIES.map((option) => {
         const selected = option === post?.visibility;
         return (
@@ -79,14 +79,14 @@ export function OwnPostSheet({ post, onClose, onChanged }: OwnPostSheetProps) {
             testID={`visibility-sheet-${option}`}
             style={({ pressed }) => [styles.option, pressed && styles.pressed]}
           >
-            <Ionicons name={VISIBILITY_ICONS[option]} size={22} color={selected ? colors.accent : colors.text} />
+            <Ionicons name={VISIBILITY_ICONS[option]} size={22} color={colors.text} />
             <View style={styles.text}>
-              <Text style={[type.bodyBold, { color: selected ? colors.accent : colors.text }]}>
+              <Text style={[type.bodyBold, { color: colors.text }]}>
                 {t.visibility.options[option]}
               </Text>
               <Text style={[type.caption, styles.hint]}>{t.visibility.hints[option]}</Text>
             </View>
-            {selected ? <Ionicons name="checkmark" size={22} color={colors.accent} /> : null}
+            {selected ? <Ionicons name="checkmark-circle" size={22} color={colors.text} /> : null}
           </Pressable>
         );
       })}

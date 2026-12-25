@@ -65,7 +65,7 @@ export default function ScanScreen() {
       <Screen>
         {header}
         <View style={styles.center}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.text} />
         </View>
       </Screen>
     );
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     width: '62%',
     aspectRatio: 1,
     borderWidth: 3,
-    borderColor: colors.accent,
+    borderColor: colors.primary,
     borderRadius: radius.lg,
   },
   hint: { textAlign: 'center', marginTop: spacing.lg },

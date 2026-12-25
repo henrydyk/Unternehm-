@@ -47,7 +47,7 @@ export function ReminderSettings({ streak }: ReminderSettingsProps) {
 
   return (
     <View style={styles.root}>
-      <Text style={[type.label, styles.muted]}>{t.reminders.title}</Text>
+      <Text style={[type.section, { color: colors.text }]}>{t.reminders.title}</Text>
       {!REMINDERS_AVAILABLE ? (
         <Text style={[type.caption, styles.dim]}>{t.reminders.phoneOnly}</Text>
       ) : settings ? (
@@ -59,8 +59,8 @@ export function ReminderSettings({ streak }: ReminderSettingsProps) {
                 value={settings.enabled}
                 onValueChange={(enabled) => void change({ ...settings, enabled })}
                 disabled={busy}
-                trackColor={{ true: colors.accent, false: colors.border }}
-                thumbColor={colors.text}
+                trackColor={{ true: colors.primary, false: colors.border }}
+                thumbColor={settings.enabled ? colors.onPrimary : colors.text}
                 accessibilityLabel={t.reminders.toggle}
                 testID="reminder-toggle"
               />
@@ -78,7 +78,7 @@ export function ReminderSettings({ streak }: ReminderSettingsProps) {
                       accessibilityState={{ checked: selected, disabled: busy }}
                       style={({ pressed }) => [styles.hour, selected && styles.selected, pressed && styles.pressed]}
                     >
-                      <Text style={[type.caption, { color: selected ? colors.accentText : colors.text }]}>
+                      <Text style={[type.caption, { color: selected ? colors.onPrimary : colors.text }]}>
                         {t.reminders.hour(hour)}
                       </Text>
                     </Pressable>
@@ -114,6 +114,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceAlt,
   },
-  selected: { backgroundColor: colors.accent },
+  selected: { backgroundColor: colors.primary },
   pressed: { opacity: 0.7 },
 });

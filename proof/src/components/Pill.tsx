@@ -7,7 +7,7 @@ import { colors, radius, spacing, type } from '@/theme';
 interface PillProps {
   label: string;
   onPress: () => void;
-  /** Accent background, for the main action of a row. */
+  /** White background, for the main action of a row. */
   primary?: boolean;
   disabled?: boolean;
   icon?: ComponentProps<typeof Ionicons>['name'];
@@ -16,7 +16,7 @@ interface PillProps {
 
 /** Small rounded button for actions inside a row (Annehmen, Ablehnen, Teilen …). */
 export function Pill({ label, onPress, primary = false, disabled = false, icon, testID }: PillProps) {
-  const color = primary ? colors.accentText : colors.text;
+  const color = primary ? colors.onPrimary : colors.text;
   return (
     <Pressable
       onPress={onPress}
@@ -32,7 +32,7 @@ export function Pill({ label, onPress, primary = false, disabled = false, icon, 
       ]}
     >
       {icon ? <Ionicons name={icon} size={16} color={color} /> : null}
-      <Text style={[type.caption, { color }]}>{label}</Text>
+      <Text style={[type.caption, styles.label, { color }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -47,7 +47,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceAlt,
   },
-  primary: { backgroundColor: colors.accent },
+  primary: { backgroundColor: colors.primary },
+  label: { fontWeight: '700' },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },
 });

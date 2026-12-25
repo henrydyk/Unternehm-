@@ -121,7 +121,7 @@ export default function UserProfileScreen() {
             {failed ? <Text style={[type.caption, styles.error]}>{t.user.actionFailed}</Text> : null}
             <Text style={[type.caption, styles.muted, styles.center]}>{t.user.strangerText}</Text>
           </View>
-          <Text style={[type.label, styles.muted, styles.section]}>{t.user.publicTitle}</Text>
+          <Text style={[type.section, styles.section, { color: colors.text }]}>{t.user.publicTitle}</Text>
           <PostGrid posts={posts} emptyText={t.user.noPublicPosts} />
         </>
       ) : null}

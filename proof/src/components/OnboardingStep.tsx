@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
   counter: { color: colors.textMuted },
   progress: { flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.xxl },
   segment: { flex: 1, height: 4, borderRadius: radius.pill, backgroundColor: colors.surfaceAlt },
-  segmentDone: { backgroundColor: colors.accent },
+  segmentDone: { backgroundColor: colors.primary },
   title: { color: colors.text, fontSize: 40, lineHeight: 44 },
   hint: { color: colors.textMuted, marginTop: spacing.md },
   body: { marginTop: spacing.xxl },

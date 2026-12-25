@@ -64,7 +64,7 @@ export default function GymScreen() {
 
       <View style={styles.list}>
         {workouts === null ? (
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.text} />
         ) : workouts.length === 0 ? (
           <Text style={[type.body, styles.muted]}>{G.empty}</Text>
         ) : (

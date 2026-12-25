@@ -52,7 +52,7 @@ export default function SettingsScreen() {
 
       {me ? (
         <View style={styles.visibility}>
-          <Text style={[type.label, styles.muted]}>{t.visibility.defaultTitle}</Text>
+          <Text style={[type.section, styles.text]}>{t.visibility.defaultTitle}</Text>
           <VisibilityPicker
             value={pending ?? me.defaultPostVisibility}
             onChange={(v) => void changeDefault(v)}

@@ -7,34 +7,49 @@ import { t } from '@/i18n';
 import { colors, spacing, type } from '@/theme';
 
 interface ScreenHeaderProps {
+  /** Centered, short. */
   title?: string;
   /** Shows a back arrow on the left. */
   back?: boolean;
   /** What the back arrow does; default: go back, or to the feed if there is nothing to go back to (deep link). */
   onBack?: () => void;
+  /** Left side instead of the back arrow. */
+  left?: ReactNode;
   right?: ReactNode;
+  /** Replaces the title, e.g. the wordmark on the feed. */
+  center?: ReactNode;
 }
 
-export function ScreenHeader({ title, back = false, onBack, right }: ScreenHeaderProps) {
+/** Camera-app style: back on the left, title centered, actions on the right. */
+export function ScreenHeader({ title, back = false, onBack, left, right, center }: ScreenHeaderProps) {
   const router = useRouter();
   const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
   return (
     <View style={styles.row}>
-      {back ? (
-        <Pressable
-          onPress={goBack}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel={t.common.back}
-          style={styles.back}
-        >
-          <Ionicons name="chevron-back" size={28} color={colors.text} />
-        </Pressable>
-      ) : null}
-      <Text style={[type.title, styles.title]} numberOfLines={1}>
-        {title}
-      </Text>
-      {right ? <View>{right}</View> : null}
+      <View style={[styles.side, styles.left]}>
+        {back ? (
+          <Pressable
+            onPress={goBack}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={t.common.back}
+            style={styles.back}
+          >
+            <Ionicons name="chevron-back" size={28} color={colors.text} />
+          </Pressable>
+        ) : (
+          left
+        )}
+      </View>
+      <View style={styles.center}>
+        {center ??
+          (title ? (
+            <Text style={[type.navTitle, styles.title]} numberOfLines={1} accessibilityRole="header">
+              {title}
+            </Text>
+          ) : null)}
+      </View>
+      <View style={[styles.side, styles.right]}>{right}</View>
     </View>
   );
 }
@@ -43,10 +58,14 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 56,
-    paddingVertical: spacing.sm,
+    minHeight: 52,
+    paddingVertical: spacing.xs,
     gap: spacing.sm,
   },
+  side: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  left: { justifyContent: 'flex-start' },
+  right: { justifyContent: 'flex-end' },
+  center: { flexShrink: 1, maxWidth: '64%', alignItems: 'center' },
   back: { marginLeft: -spacing.sm },
-  title: { color: colors.text, flex: 1 },
+  title: { color: colors.text, textAlign: 'center' },
 });

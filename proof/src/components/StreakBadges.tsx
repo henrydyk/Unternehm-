@@ -18,7 +18,7 @@ export function StreakBadges({ streakBest, streak }: StreakBadgesProps) {
   return (
     <View style={styles.card} testID="streak-badges">
       <View style={styles.header}>
-        <Text style={[type.label, styles.muted]}>{t.badges.title}</Text>
+        <Text style={[type.section, styles.text]}>{t.badges.title}</Text>
         <Text style={[type.caption, styles.text]}>{t.badges.count(earned.length, STREAK_MILESTONES.length)}</Text>
       </View>
       <View style={styles.grid}>

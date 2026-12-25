@@ -108,7 +108,7 @@ export default function CommentsScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.text} />
         </View>
       ) : !post ? (
         <EmptyState icon="eye-off-outline" title={t.comments.gone} />
@@ -142,8 +142,8 @@ export default function CommentsScreen() {
               multiline
               maxLength={COMMENT_MAX}
               keyboardAppearance="dark"
-              selectionColor={colors.accent}
-              cursorColor={colors.accent}
+              selectionColor={colors.primary}
+              cursorColor={colors.primary}
               accessibilityLabel={t.comments.placeholder}
               testID="comment-input"
             />
@@ -157,9 +157,9 @@ export default function CommentsScreen() {
               testID="comment-send"
             >
               {sending ? (
-                <ActivityIndicator color={colors.accentText} />
+                <ActivityIndicator color={colors.onPrimary} />
               ) : (
-                <Ionicons name="arrow-up" size={22} color={colors.accentText} />
+                <Ionicons name="arrow-up" size={22} color={colors.onPrimary} />
               )}
             </Pressable>
           </View>
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

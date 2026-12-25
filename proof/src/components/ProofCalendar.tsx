@@ -17,7 +17,7 @@ export function ProofCalendar({ days, today }: ProofCalendarProps) {
   return (
     <View style={styles.card} accessible accessibilityLabel={t.calendar.a11y(count)} testID="proof-calendar">
       <View style={styles.header}>
-        <Text style={[type.label, styles.muted]}>{t.calendar.title}</Text>
+        <Text style={[type.section, styles.text]}>{t.calendar.title}</Text>
         <Text style={[type.caption, styles.text]}>{t.calendar.days(count)}</Text>
       </View>
       <View style={styles.grid}>

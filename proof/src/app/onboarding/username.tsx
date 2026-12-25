@@ -54,7 +54,7 @@ export default function UsernameScreen() {
           autoComplete="off"
           autoFocus
           maxLength={USERNAME_MAX}
-          selectionColor={colors.accent}
+          selectionColor={colors.primary}
           style={[type.numberSm, styles.input]}
           returnKeyType="next"
           onSubmitEditing={() => {

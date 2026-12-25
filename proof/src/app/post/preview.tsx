@@ -130,7 +130,7 @@ export default function PreviewScreen() {
           ) : null}
         </ProofPhoto>
         {!data ? (
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.text} />
         ) : activity ? (
           <>
             <StatCard activity={activity} showBadge={false} route={data.route} />
@@ -140,7 +140,7 @@ export default function PreviewScreen() {
               <Text style={[type.caption, styles.dim]}>{P.noMap}</Text>
             ) : null}
             <View style={styles.visibility}>
-              <Text style={[type.label, styles.muted]}>{t.visibility.title}</Text>
+              <Text style={[type.section, { color: colors.text }]}>{t.visibility.title}</Text>
               <VisibilityPicker value={visibility} onChange={setChosen} disabled={posting} />
             </View>
             {deadline !== null ? (

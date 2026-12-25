@@ -222,7 +222,7 @@ export default function CheckinScreen() {
       <Screen footer={phase === 'error' ? <Button label={t.common.retry} onPress={retry} /> : undefined}>
         {header}
         <View style={styles.centered}>
-          {phase === 'error' ? null : <ActivityIndicator color={colors.accent} />}
+          {phase === 'error' ? null : <ActivityIndicator color={colors.text} />}
           <Text style={[type.body, styles.muted]}>
             {phase === 'locating' ? C.locating : phase === 'searching' ? C.searching : C.error}
           </Text>
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   textCenter: { textAlign: 'center' },
   muted: { color: colors.textMuted },
   here: { color: colors.success },
-  link: { color: colors.accent },
+  link: { color: colors.text, textDecorationLine: 'underline' },
   error: { color: colors.danger, textAlign: 'center' },
   credit: { color: colors.textDim, marginTop: spacing.xl },
 });
