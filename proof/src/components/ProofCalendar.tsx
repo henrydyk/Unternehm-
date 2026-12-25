@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { FeedItem } from '@/data/types';
 import { t } from '@/i18n';
 import { addMonths, CALENDAR_MONTHS, countProofDaysInMonth, monthOf, monthWeeks, type MonthDay } from '@/lib/calendar';
+import { useProofLock } from '@/hooks/useProofLock';
 import { formatLongDate } from '@/lib/format';
 import { colors, radius, spacing, type } from '@/theme';
 
@@ -95,6 +96,7 @@ function Day({
   proof: boolean;
   onPress: (date: string) => void;
 }) {
+  const isLocked = useProofLock();
   const first = items?.[0];
   const label = formatLongDate(day.date);
   if (first) {
@@ -106,7 +108,7 @@ function Day({
         accessibilityLabel={t.calendar.dayA11y(label, items.length)}
         testID="calendar-day"
       >
-        <Photo uri={first.photos.back} front={false} />
+        <Photo uri={first.photos.back} front={false} blur={isLocked(first) ? 10 : 0} />
         <Text style={[styles.number, styles.onPhoto]}>{day.day}</Text>
         {items.length > 1 ? (
           <View style={styles.more}>

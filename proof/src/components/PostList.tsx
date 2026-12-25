@@ -7,6 +7,7 @@ import { useSession } from '@/data/session';
 import type { FeedItem, FriendRelation, FriendRequest, Post, ReactionEmoji } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { useNow } from '@/hooks/useNow';
+import { useProofLock } from '@/hooks/useProofLock';
 import { t } from '@/i18n';
 import { toggledReactions } from '@/lib/reactions';
 import { colors, spacing, type } from '@/theme';
@@ -44,6 +45,7 @@ export function PostList({ load, header, empty, hint, realtime = false }: PostLi
   const router = useRouter();
   const { userId: me } = useSession();
   const { data, refreshing, refresh, loading, update } = useFocusData(load);
+  const isLocked = useProofLock();
   const nowMs = useNow(true, 60_000);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const [menu, setMenu] = useState<ModerationTarget | null>(null);
@@ -115,6 +117,8 @@ export function PostList({ load, header, empty, hint, realtime = false }: PostLi
     [me],
   );
 
+  const onUnlock = useCallback(() => router.push('/start'), [router]);
+
   const relationOf = useCallback(
     (userId: string): FriendRelation => data?.requests.find((r) => r.userId === userId)?.direction ?? 'none',
     [data?.requests],
@@ -154,6 +158,8 @@ export function PostList({ load, header, empty, hint, realtime = false }: PostLi
             relation={item.canInteract ? undefined : relationOf(item.author.id)}
             friendActionBusy={busyUser === item.author.id}
             onFriendAction={onFriendAction}
+            locked={isLocked(item)}
+            onUnlock={onUnlock}
           />
         )}
         ItemSeparatorComponent={Separator}

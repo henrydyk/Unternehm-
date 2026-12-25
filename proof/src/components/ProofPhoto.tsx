@@ -20,15 +20,16 @@ function parseSeedPath(path: string): { sport: Sport; variant: number } {
 const isSeed = (uri: string) => uri.startsWith(SEED_PHOTO_SCHEME);
 
 /** One photo of a proof (seed or real), filling its parent. Also the calendar thumbnails. */
-export function Photo({ uri, front }: { uri: string; front: boolean }) {
+export function Photo({ uri, front, blur = 0 }: { uri: string; front: boolean; blur?: number }) {
+  const blurRadius = blur > 0 ? blur : undefined;
   if (isSeed(uri)) {
     const { sport, variant } = parseSeedPath(uri);
     const photos = SEED_PHOTOS[sport];
     const source = front ? photos.front : photos.back[variant % photos.back.length];
     return (
       <>
-        <Image source={source} style={styles.fill} resizeMode="cover" />
-        {front ? (
+        <Image source={source} style={styles.fill} resizeMode="cover" blurRadius={blurRadius} />
+        {front && !blur ? (
           <View style={[StyleSheet.absoluteFill, styles.center]}>
             <Ionicons name="person" size={34} color="rgba(255,255,255,0.6)" />
           </View>
@@ -37,7 +38,7 @@ export function Photo({ uri, front }: { uri: string; front: boolean }) {
     );
   }
   if (!uri) return null; // file missing (e.g. browser storage cleared)
-  return <Image source={{ uri }} style={styles.fill} resizeMode="cover" />;
+  return <Image source={{ uri }} style={styles.fill} resizeMode="cover" blurRadius={blurRadius} />;
 }
 
 interface ProofPhotoProps {
@@ -49,23 +50,34 @@ interface ProofPhotoProps {
   aspectRatio?: number;
   /** Tapping the photo swaps big and small (feed, preview). */
   swappable?: boolean;
+  /** "Erst Proof, dann Feed": blurred, not swappable. */
+  locked?: boolean;
   /** Drawn on top of the big photo, e.g. the "Verifiziert" badge. */
   children?: ReactNode;
 }
 
 /** Double photo: one camera full size, the other as inset. Takes displayable URIs. */
-export function ProofPhoto({ back, front, thumb = false, aspectRatio, swappable = false, children }: ProofPhotoProps) {
+export function ProofPhoto({
+  back,
+  front,
+  thumb = false,
+  aspectRatio,
+  swappable = false,
+  locked = false,
+  children,
+}: ProofPhotoProps) {
   const [swapped, setSwapped] = useState(false);
   const big = swapped ? { uri: front, front: true } : { uri: back, front: false };
   const small = swapped ? { uri: back, front: false } : { uri: front, front: true };
   const frame = [styles.back, thumb && styles.backThumb, aspectRatio ? { aspectRatio } : null];
+  const blur = locked ? (thumb ? 12 : 28) : 0;
   const content = (
     <>
-      <Photo uri={big.uri} front={big.front} />
+      <Photo uri={big.uri} front={big.front} blur={blur} />
       <View style={[styles.front, thumb && styles.frontThumb]}>
-        <Photo uri={small.uri} front={small.front} />
+        <Photo uri={small.uri} front={small.front} blur={blur} />
       </View>
-      {isSeed(back) && !thumb ? (
+      {isSeed(back) && !thumb && !locked ? (
         <View style={styles.example} pointerEvents="none">
           <Text style={styles.exampleText}>{t.post.photoPlaceholder}</Text>
         </View>
@@ -73,7 +85,7 @@ export function ProofPhoto({ back, front, thumb = false, aspectRatio, swappable 
       {children}
     </>
   );
-  if (!swappable) return <View style={frame}>{content}</View>;
+  if (!swappable || locked) return <View style={frame}>{content}</View>;
   return (
     <Pressable
       style={frame}

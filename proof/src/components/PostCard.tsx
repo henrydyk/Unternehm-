@@ -30,6 +30,10 @@ interface PostCardProps {
   friendActionBusy?: boolean;
   /** Sends a request, or accepts theirs. */
   onFriendAction?: (item: FeedItem) => void;
+  /** "Erst Proof, dann Feed": today's proof of someone else while mine is missing. */
+  locked?: boolean;
+  /** The button on a locked card. */
+  onUnlock?: () => void;
 }
 
 export const PostCard = memo(function PostCard({
@@ -43,6 +47,8 @@ export const PostCard = memo(function PostCard({
   relation = 'none',
   friendActionBusy = false,
   onFriendAction,
+  locked = false,
+  onUnlock,
 }: PostCardProps) {
   const { post, author, activity, route, commentCount } = item;
   return (
@@ -84,15 +90,28 @@ export const PostCard = memo(function PostCard({
       </View>
 
       <View style={styles.photo}>
-        <ProofPhoto back={item.photos.back} front={item.photos.front} swappable>
+        <ProofPhoto back={item.photos.back} front={item.photos.front} swappable locked={locked}>
           <View style={styles.badge} pointerEvents="none">
             <ProofBadge onPhoto />
           </View>
-          <PhotoStats activity={activity} route={route} records={post.records} />
+          {locked ? (
+            <View style={styles.lock} accessible accessibilityLabel={t.lock.a11y(author.username)} testID="post-locked">
+              <View style={styles.lockIcon}>
+                <Ionicons name="lock-closed" size={26} color={colors.text} />
+              </View>
+              <Text style={[type.heading, styles.lockTitle]}>{t.lock.title}</Text>
+              <Text style={[type.body, styles.lockText]}>{t.lock.text(author.username)}</Text>
+              {onUnlock ? (
+                <Pill label={t.lock.action} icon="flash" primary onPress={onUnlock} testID="post-unlock" />
+              ) : null}
+            </View>
+          ) : (
+            <PhotoStats activity={activity} route={route} records={post.records} />
+          )}
         </ProofPhoto>
       </View>
 
-      {item.canInteract ? (
+      {locked ? null : item.canInteract ? (
         <View style={styles.below}>
           <View style={styles.reactions}>
             {reactionButtons(item.reactions).map((r) => (
@@ -165,6 +184,29 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   photo: { paddingHorizontal: spacing.sm },
   badge: { position: 'absolute', top: spacing.md, right: spacing.md },
+  lock: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    padding: spacing.xxl,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
+  lockIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.scrim,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  lockTitle: { color: colors.text, textAlign: 'center' },
+  lockText: { color: colors.text, textAlign: 'center', opacity: 0.85, marginBottom: spacing.sm },
   username: { color: colors.text },
   muted: { color: colors.textMuted },
   below: { paddingHorizontal: spacing.lg, gap: spacing.sm },

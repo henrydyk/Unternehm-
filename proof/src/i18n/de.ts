@@ -208,6 +208,12 @@ export const de = {
     captureAtRisk: (left: string) => `Noch ${left} für deinen Proof heute`,
     captureNone: 'Starte deine Streak',
   },
+  lock: {
+    title: 'Erst dein Proof',
+    text: (username: string) => `Poste heute deinen Proof, dann siehst du, was ${username} gemacht hat.`,
+    action: 'Proof starten',
+    a11y: (username: string) => `Proof von ${username}, verborgen bis zu deinem Proof heute`,
+  },
   discover: {
     hint: 'Öffentliche Proofs von allen auf Proof. Reagieren geht bei Freunden.',
     emptyTitle: 'Noch keine öffentlichen Proofs.',

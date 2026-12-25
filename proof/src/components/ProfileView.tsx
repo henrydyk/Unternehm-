@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { FeedItem, PersonalBestEntry, PublicProfile } from '@/data/types';
+import { useProofLock } from '@/hooks/useProofLock';
 import { t } from '@/i18n';
 import { postsByDay, streakDays } from '@/lib/calendar';
 import { colors, radius, spacing, type } from '@/theme';
@@ -122,11 +123,18 @@ interface PostGridProps {
 
 /** Three columns of double-photo thumbnails with the main number. */
 export function PostGrid({ posts, emptyText, showVisibility = false, onPressPost }: PostGridProps) {
+  const isLocked = useProofLock();
   if (posts.length === 0) return <Text style={[type.body, styles.empty]}>{emptyText}</Text>;
   return (
     <View style={styles.grid}>
       {posts.map((item) => (
-        <PostThumb key={item.post.id} item={item} showVisibility={showVisibility} onPress={onPressPost} />
+        <PostThumb
+          key={item.post.id}
+          item={item}
+          showVisibility={showVisibility}
+          onPress={onPressPost}
+          locked={isLocked(item)}
+        />
       ))}
     </View>
   );
@@ -136,10 +144,12 @@ function PostThumb({
   item,
   showVisibility,
   onPress,
+  locked,
 }: {
   item: FeedItem;
   showVisibility: boolean;
   onPress?: (item: FeedItem) => void;
+  locked: boolean;
 }) {
   const main = statsFor(item.activity)[0];
   const { visibility } = item.post;
@@ -152,15 +162,16 @@ function PostThumb({
       accessibilityLabel={showVisibility ? t.visibility.a11y(t.visibility.options[visibility]) : undefined}
       testID="profile-post"
     >
-      <ProofPhoto back={item.photos.back} front={item.photos.front} thumb>
+      <ProofPhoto back={item.photos.back} front={item.photos.front} thumb locked={locked}>
         {showVisibility ? (
           <View style={styles.thumbVisibility}>
             <Ionicons name={VISIBILITY_ICONS[visibility]} size={12} color={colors.text} />
           </View>
         ) : null}
         <View style={styles.thumbStat}>
+          {locked ? <Ionicons name="lock-closed" size={12} color={colors.text} /> : null}
           <SportIcon sport={item.activity.sport} size={12} color={colors.text} />
-          {main ? (
+          {main && !locked ? (
             <Text style={styles.thumbText} numberOfLines={1}>
               {main.value}
               {main.unit ? ` ${main.unit}` : ''}
