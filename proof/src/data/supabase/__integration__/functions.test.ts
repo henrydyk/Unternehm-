@@ -1,5 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, inject, it } from 'vitest';
 
 import { CHECKIN_SCENARIOS, GPS_SCENARIOS, TEST_PITCH } from '@/dev/testRoutes';
 import { simulateWorkout } from '@/dev/testWorkouts';
@@ -162,5 +162,109 @@ describe('delete-account', () => {
     expect((await admin.from('reports').select('id').eq('target_id', me.userId)).data).toEqual([]);
     expect((await admin.auth.admin.getUserById(me.userId)).data.user).toBeNull();
     expect((await admin.from('profiles').select('id').eq('id', friend.userId)).data).toHaveLength(1);
+  });
+});
+
+describe('moderation', () => {
+  it('lets only moderators review reports, without naming reporters, and dismiss, remove or delete', async () => {
+    const admin = adminClient();
+    const mod = await signedUpClient('fn.mod');
+    const author = await signedUpClient('fn.bad');
+    const reporter = await signedUpClient('fn.rep');
+    const invoke = (body: object) => mod.client.functions.invoke('moderation', { body });
+
+    const activity = (await author.client.functions.invoke('verify-activity', { body: run() })).data.activity;
+    const postId = crypto.randomUUID();
+    const photo = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' });
+    for (const side of ['back', 'front']) {
+      const up = await author.client.storage
+        .from('proofs')
+        .upload(`${author.userId}/${postId}/${side}.jpg`, photo, { contentType: 'image/jpeg' });
+      expect(up.error).toBeNull();
+    }
+    const post = await author.client.from('posts').insert({
+      id: postId,
+      activity_id: activity.id,
+      user_id: author.userId,
+      photo_back_path: `${author.userId}/${postId}/back.jpg`,
+      photo_front_path: `${author.userId}/${postId}/front.jpg`,
+    });
+    expect(post.error).toBeNull();
+    const comments = await author.client
+      .from('comments')
+      .insert([
+        { post_id: postId, user_id: author.userId, text: 'harmlos' },
+        { post_id: postId, user_id: author.userId, text: 'Spam Spam Spam' },
+      ])
+      .select('id, text');
+    expect(comments.error).toBeNull();
+    const harmless = comments.data!.find((c) => c.text === 'harmlos')!.id;
+    const spam = comments.data!.find((c) => c.text !== 'harmlos')!.id;
+    const reports = await reporter.client.from('reports').insert([
+      { reporter_id: reporter.userId, target_type: 'post', target_id: postId, reason: 'fake_activity' },
+      { reporter_id: reporter.userId, target_type: 'comment', target_id: harmless, reason: 'spam' },
+      { reporter_id: reporter.userId, target_type: 'comment', target_id: spam, reason: 'spam' },
+      { reporter_id: reporter.userId, target_type: 'profile', target_id: author.userId, reason: 'harassment' },
+    ]);
+    expect(reports.error).toBeNull();
+
+    // Not a moderator: nothing.
+    expect((await reporter.client.rpc('is_moderator')).data).toBe(false);
+    expect((await errorOf(reporter.client.functions.invoke('moderation', { body: { action: 'queue' } }))).status).toBe(403);
+
+    expect((await admin.from('moderators').insert({ user_id: mod.userId })).error).toBeNull();
+    expect((await mod.client.rpc('is_moderator')).data).toBe(true);
+
+    const queue = await invoke({ action: 'queue' });
+    expect(queue.error).toBeNull();
+    expect(JSON.stringify(queue.data)).not.toContain(reporter.userId);
+    type Item = {
+      targetType: string;
+      targetId: string;
+      reportCount: number;
+      author: { id: string; username: string } | null;
+      post: { sport: string; photos: { back: string } } | null;
+      comment: { text: string } | null;
+    };
+    const mine = (queue.data.items as Item[]).filter((i) => i.author?.id === author.userId);
+    expect(mine.map((i) => i.targetType).sort()).toEqual(['comment', 'comment', 'post', 'profile']);
+    const reportedPost = mine.find((i) => i.targetType === 'post')!;
+    expect(reportedPost.post?.sport).toBe('run');
+    expect(reportedPost.author?.username).toBe(author.username);
+    expect(reportedPost.post!.photos.back).toMatch(/^\/storage\/v1\/object\/sign\/proofs\//);
+    expect((await fetch(inject('localStack').url + reportedPost.post!.photos.back)).status).toBe(200);
+    expect(mine.find((i) => i.targetId === spam)?.comment?.text).toBe('Spam Spam Spam');
+
+    // Only reported things, never one's own account.
+    const unreported = await errorOf(invoke({ action: 'dismiss', targetType: 'post', targetId: crypto.randomUUID() }));
+    expect(unreported.status).toBe(404);
+    expect((await errorOf(invoke({ action: 'deleteAccount', userId: mod.userId }))).status).toBe(403);
+    expect((await errorOf(invoke({ action: 'remove', targetType: 'profile', targetId: author.userId }))).status).toBe(400);
+
+    // No violation: the comment stays, the report is closed.
+    expect((await invoke({ action: 'dismiss', targetType: 'comment', targetId: harmless })).error).toBeNull();
+    expect((await admin.from('comments').select('id').eq('id', harmless)).data).toHaveLength(1);
+    const closed = await admin.from('reports').select('resolution, resolved_by').eq('target_id', harmless).single();
+    expect(closed.data).toEqual({ resolution: 'dismissed', resolved_by: mod.userId });
+    // Reporters see the outcome of their report.
+    const own = await reporter.client.from('reports').select('resolution').eq('target_id', harmless).single();
+    expect(own.data).toEqual({ resolution: 'dismissed' });
+
+    // Remove a comment, then the post with its photos.
+    expect((await invoke({ action: 'remove', targetType: 'comment', targetId: spam })).error).toBeNull();
+    expect((await admin.from('comments').select('id').eq('id', spam)).data).toEqual([]);
+    expect((await invoke({ action: 'remove', targetType: 'post', targetId: postId })).error).toBeNull();
+    expect((await admin.from('posts').select('id').eq('id', postId)).data).toEqual([]);
+    expect((await admin.storage.from('proofs').list(`${author.userId}/${postId}`)).data).toEqual([]);
+    expect((await admin.from('reports').select('resolution').eq('target_id', postId).single()).data).toEqual({
+      resolution: 'removed',
+    });
+    expect((await errorOf(invoke({ action: 'remove', targetType: 'post', targetId: postId }))).status).toBe(404);
+
+    // The profile report is still open: the account can be deleted.
+    expect((await invoke({ action: 'deleteAccount', userId: author.userId })).error).toBeNull();
+    expect((await admin.auth.admin.getUserById(author.userId)).data.user).toBeNull();
+    expect((await admin.from('reports').select('id').eq('target_id', author.userId)).data).toEqual([]);
+    expect((await admin.from('profiles').select('id').eq('id', reporter.userId)).data).toHaveLength(1);
   });
 });

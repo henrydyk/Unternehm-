@@ -164,7 +164,21 @@ create table public.reports (
   target_type public.report_target not null,
   target_id uuid not null,
   reason text not null check (char_length(reason) between 1 and 500),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- Closed by a moderator (Edge Function moderation, service role):
+  -- 'removed' (the content is gone) or 'dismissed' (no violation).
+  resolved_at timestamptz,
+  resolution text check (resolution in ('removed', 'dismissed')),
+  resolved_by uuid references public.profiles (id) on delete set null,
+  check ((resolved_at is null) = (resolution is null))
+);
+create index reports_open_idx on public.reports (target_type, target_id) where resolved_at is null;
+
+-- Who may moderate. Only the service role writes it (SQL Editor, template in
+-- supabase/snippets/moderator.sql); the app only asks is_moderator().
+create table public.moderators (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  added_at timestamptz not null default now()
 );
 
 create table public.challenges (
@@ -791,6 +805,29 @@ as $$
      or (r.target_type = 'comment' and r.target_id in (select id from public.comments where user_id = p_user_id));
 $$;
 
+-- Moderation: the app only learns whether I moderate (settings entry);
+-- reading reports and acting on them runs in the Edge Function moderation.
+create function public.is_moderator()
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.moderators m where m.user_id = auth.uid());
+$$;
+
+-- Open reports about a user, their posts or their comments. A moderator may
+-- only delete an account with at least one (Edge Function moderation).
+create function public.open_reports_about_user(p_user_id uuid)
+returns integer
+language sql stable security definer set search_path = ''
+as $$
+  select count(*)::integer
+  from public.reports r
+  where r.resolved_at is null
+    and ((r.target_type = 'profile' and r.target_id = p_user_id)
+      or (r.target_type = 'post' and r.target_id in (select id from public.posts where user_id = p_user_id))
+      or (r.target_type = 'comment' and r.target_id in (select id from public.comments where user_id = p_user_id)));
+$$;
+
 -- Anonymous sign-ins whose onboarding never finished (no profile after a day).
 create function public.purge_abandoned_signups()
 returns integer
@@ -821,6 +858,8 @@ grant execute on function public.username_available(text) to anon, authenticated
 grant execute on function public.my_profile() to authenticated;
 grant execute on function public.create_challenge(text, public.challenge_metric, date, uuid[]) to authenticated;
 grant execute on function public.purge_reports_about_user(uuid) to service_role;
+grant execute on function public.is_moderator() to authenticated;
+grant execute on function public.open_reports_about_user(uuid) to service_role;
 grant execute on function public.sponsored_overview() to authenticated;
 grant execute on function public.sponsored_friends(uuid) to authenticated;
 grant execute on function public.claim_sponsored_reward(uuid) to authenticated;
@@ -858,7 +897,9 @@ grant insert (post_id, user_id, photo_path) on public.live_reactions to authenti
 grant select, delete on public.comments to authenticated;
 grant insert (post_id, user_id, text) on public.comments to authenticated;
 grant insert (reporter_id, target_type, target_id, reason) on public.reports to authenticated;
-grant select on public.reports to authenticated;
+-- Own reports, with their outcome but without the moderator.
+grant select (id, reporter_id, target_type, target_id, reason, created_at, resolved_at, resolution)
+  on public.reports to authenticated;
 grant select, insert, delete on public.challenges to authenticated;
 grant select, insert, delete on public.challenge_members to authenticated;
 grant update (joined_at) on public.challenge_members to authenticated;
@@ -885,6 +926,8 @@ alter table public.reactions enable row level security;
 alter table public.live_reactions enable row level security;
 alter table public.comments enable row level security;
 alter table public.reports enable row level security;
+-- No policies: only the service role (moderation, SQL Editor) touches it.
+alter table public.moderators enable row level security;
 alter table public.challenges enable row level security;
 alter table public.challenge_members enable row level security;
 alter table public.sponsored_challenges enable row level security;

@@ -775,4 +775,57 @@ select pg_temp.check((select count(*) from public.sponsored_overview()) = 0, 'no
 select pg_temp.check((select count(*) from public.sponsored_challenges) = 0, 'not even the list');
 reset role;
 
+-- ---------------------------------------------------------------- moderation
+-- Ben moderates; Mara reports Ole's profile.
+insert into public.moderators (user_id) values ('00000000-0000-4000-8000-000000000012');
+insert into public.reports (reporter_id, target_type, target_id, reason)
+values ('00000000-0000-4000-8000-000000000011', 'profile', '00000000-0000-4000-8000-000000000013', 'spam');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000012', false);
+select pg_temp.check(public.is_moderator(), 'Ben is a moderator');
+select pg_temp.check((select count(*) from public.reports) = 0, 'moderators read no reports in the app, only the Edge Function does');
+do $$ begin
+  perform 1 from public.moderators;
+  raise exception 'FAILED: app users read the moderator list';
+exception when insufficient_privilege then raise notice 'ok - the moderator list is closed';
+end $$;
+do $$ begin
+  perform public.open_reports_about_user('00000000-0000-4000-8000-000000000013');
+  raise exception 'FAILED: app users count reports about others';
+exception when insufficient_privilege then raise notice 'ok - only the server counts reports about a user';
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000011', false);
+select pg_temp.check(not public.is_moderator(), 'Mara is no moderator');
+do $$ begin
+  insert into public.moderators (user_id) values (auth.uid());
+  raise exception 'FAILED: users make themselves moderators';
+exception when insufficient_privilege then raise notice 'ok - nobody makes themselves a moderator';
+end $$;
+do $$ begin
+  update public.reports set resolved_at = now(), resolution = 'dismissed' where reporter_id = auth.uid();
+  raise exception 'FAILED: reporters close reports';
+exception when insufficient_privilege then raise notice 'ok - only moderation closes reports';
+end $$;
+do $$ begin
+  perform resolved_by from public.reports;
+  raise exception 'FAILED: reporters learn who moderated';
+exception when insufficient_privilege then raise notice 'ok - the moderator stays hidden';
+end $$;
+select pg_temp.check((select resolution is null from public.reports where target_id = '00000000-0000-4000-8000-000000000013'),
+  'Mara sees her report is still open');
+reset role;
+select pg_temp.check(public.open_reports_about_user('00000000-0000-4000-8000-000000000013') = 1, 'the server counts open reports about Ole');
+do $$ begin
+  update public.reports set resolution = 'dismissed' where target_id = '00000000-0000-4000-8000-000000000013';
+  raise exception 'FAILED: a resolution without a time';
+exception when check_violation then raise notice 'ok - a resolution needs a time';
+end $$;
+update public.reports set resolved_at = now(), resolution = 'dismissed', resolved_by = '00000000-0000-4000-8000-000000000012'
+where target_id = '00000000-0000-4000-8000-000000000013';
+select pg_temp.check(public.open_reports_about_user('00000000-0000-4000-8000-000000000013') = 0, 'closed reports do not count');
+delete from public.profiles where id = '00000000-0000-4000-8000-000000000012';
+select pg_temp.check(not exists (select 1 from public.moderators), 'a deleted moderator is no moderator any more');
+select pg_temp.check((select resolved_by is null and resolution = 'dismissed' from public.reports
+  where target_id = '00000000-0000-4000-8000-000000000013'), 'the outcome stays without the moderator');
+
 do $$ begin raise notice 'ALL RLS TESTS PASSED'; end $$;
