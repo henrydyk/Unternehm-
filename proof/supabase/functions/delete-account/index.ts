@@ -1,7 +1,8 @@
 /**
  * delete-account: deletes the caller and everything they made.
  *
- * Order matters: photos and profile pictures first (Storage must be emptied through its API),
+ * Order matters: photos, profile pictures and live reaction selfies (mine, and
+ * friends' on my posts) first (Storage must be emptied through its API),
  * then reports about the user (they point at rows without a foreign key),
  * then the auth user. Deleting the auth user cascades to the profile and from
  * there to activities, raw and public tracks, posts, reactions, comments,
@@ -12,8 +13,11 @@ import { withSupabase } from '@supabase/server';
 // deno-lint-ignore no-explicit-any
 type Admin = any;
 
-/** Proof photos (<user>/<post>/<side>.jpg) and profile pictures (<user>/<uuid>.jpg). */
-const BUCKETS = ['proofs', 'avatars'];
+/**
+ * Proof photos (<user>/<post>/<side>.jpg), profile pictures (<user>/<uuid>.jpg)
+ * and live reaction selfies (<user>/<post>/<uuid>.jpg).
+ */
+const BUCKETS = ['proofs', 'avatars', 'reactions'];
 const PAGE = 1000;
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
@@ -43,6 +47,31 @@ async function listPhotos(admin: Admin, bucket: string, userId: string): Promise
   return paths;
 }
 
+/** Friends' live reaction selfies on my posts: they would be orphaned by the cascade. */
+async function selfiesOnPostsOf(admin: Admin, userId: string): Promise<string[]> {
+  const paths: string[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const { data, error } = await admin
+      .from('posts')
+      .select('id')
+      .eq('user_id', userId)
+      .order('id')
+      .range(offset, offset + PAGE - 1);
+    if (error) throw error;
+    const ids = (data ?? []).map((p: { id: string }) => p.id);
+    for (let i = 0; i < ids.length; i += 100) {
+      const selfies = await admin
+        .from('live_reactions')
+        .select('photo_path')
+        .in('post_id', ids.slice(i, i + 100))
+        .neq('user_id', userId);
+      if (selfies.error) throw selfies.error;
+      paths.push(...(selfies.data ?? []).map((r: { photo_path: string }) => r.photo_path));
+    }
+    if (ids.length < PAGE) return paths;
+  }
+}
+
 export default {
   fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
     if (req.method !== 'POST') return fail(405, 'method_not_allowed');
@@ -51,6 +80,12 @@ export default {
     const admin: Admin = ctx.supabaseAdmin;
     try {
       let photos = 0;
+      const selfies = await selfiesOnPostsOf(admin, userId);
+      for (let i = 0; i < selfies.length; i += PAGE) {
+        const { error } = await admin.storage.from('reactions').remove(selfies.slice(i, i + PAGE));
+        if (error) throw error;
+      }
+      photos += selfies.length;
       for (const bucket of BUCKETS) {
         const paths = await listPhotos(admin, bucket, userId);
         for (let i = 0; i < paths.length; i += PAGE) {

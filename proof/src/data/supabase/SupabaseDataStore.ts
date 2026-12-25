@@ -31,6 +31,7 @@ import {
   type ChallengeView,
   type CommentItem,
   type FeedItem,
+  type LiveReactionItem,
   type FriendRelation,
   type FriendRequest,
   type LatLng,
@@ -70,6 +71,8 @@ export interface SupabaseDataStoreOptions {
 const BUCKET = 'proofs';
 /** Profile pictures: <user>/<uuid>.jpg, readable by me and friends (like the profile). */
 const AVATAR_BUCKET = 'avatars';
+/** Live reaction selfies: <reactor>/<post>/<uuid>.jpg, readable like the reaction. */
+const REACTION_BUCKET = 'reactions';
 const SIGNED_URL_TTL_S = 60 * 60;
 /** Reuse a signed URL while it is valid for at least this long. */
 const SIGNED_URL_MIN_LEFT_MS = 10 * 60 * 1000;
@@ -755,10 +758,15 @@ export class SupabaseDataStore implements DataStore {
       const author = row.author ?? strangers.get(row.user_id) ?? null;
       return author && row.activity ? [{ row, author, activity: row.activity }] : [];
     });
-    const [urls, avatars] = await Promise.all([
+    const live = complete.flatMap(({ row }) => row.live_reactions ?? []);
+    const [urls, avatars, selfies] = await Promise.all([
       this.signedUrlsFor(complete.flatMap(({ row }) => [row.photo_back_path, row.photo_front_path])),
       // Only the author embed (me and friends) carries a picture.
-      this.avatarUrls(complete.map(({ row }) => row.author?.avatar_path)),
+      this.avatarUrls([...complete.map(({ row }) => row.author?.avatar_path), ...live.map((r) => r.reactor?.avatar_path)]),
+      this.signedUrlsFor(
+        live.map((r) => r.photo_path),
+        REACTION_BUCKET,
+      ),
     ]);
     return complete.map(({ row, author, activity }) => ({
       post: toPost(row),
@@ -771,6 +779,24 @@ export class SupabaseDataStore implements DataStore {
       activity: toActivity(activity),
       route: activity.tracks_public?.polyline ?? null,
       reactions: countReactions(row.reactions ?? [], me),
+      liveReactions: (row.live_reactions ?? [])
+        .flatMap((r) =>
+          r.reactor && selfies.has(r.photo_path)
+            ? [
+                {
+                  user: {
+                    id: r.reactor.id,
+                    username: r.reactor.username,
+                    avatarUrl: r.reactor.avatar_path ? (avatars.get(r.reactor.avatar_path) ?? null) : null,
+                  },
+                  photoUrl: selfies.get(r.photo_path) ?? '',
+                  createdAt: r.created_at,
+                  canDelete: r.user_id === me || row.user_id === me,
+                },
+              ]
+            : [],
+        )
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       commentCount: row.comments?.[0]?.count ?? 0,
       // The author embed follows the profiles policy (me and friends, no blocks):
       // exactly the people whose posts I may react to and comment on.
@@ -833,6 +859,66 @@ export class SupabaseDataStore implements DataStore {
     const { data, error } = await this.client.from('reactions').select('emoji, user_id').eq('post_id', postId);
     if (error) throw failure(error);
     return countReactions(data ?? [], me);
+  }
+
+  async setLiveReaction(postId: string, photoUri: string): Promise<LiveReactionItem[]> {
+    const me = this.requireUser();
+    if (isPlaceholderPhoto(photoUri)) throw new DataStoreError('notAllowed');
+    const post = await this.getPost(postId);
+    if (!post) throw new DataStoreError('notFound');
+    if (!post.canInteract) throw new DataStoreError('notAllowed');
+    const before = await this.client
+      .from('live_reactions')
+      .select('photo_path')
+      .eq('post_id', postId)
+      .eq('user_id', me)
+      .maybeSingle<{ photo_path: string }>();
+    if (before.error) throw failure(before.error);
+
+    const path = `${me}/${postId}/${newId()}.jpg`;
+    const bytes = await this.options.readPhoto(photoUri);
+    const upload = await this.client.storage
+      .from(REACTION_BUCKET)
+      .upload(path, bytes, { contentType: 'image/jpeg', upsert: false });
+    if (upload.error) throw failure(upload.error);
+    try {
+      if (before.data) {
+        const removed = await this.client.from('live_reactions').delete().eq('post_id', postId).eq('user_id', me);
+        if (removed.error) throw failure(removed.error);
+      }
+      const { error } = await this.client.from('live_reactions').insert({ post_id: postId, user_id: me, photo_path: path });
+      if (error) {
+        if (error.code === PG.insufficientPrivilege) throw new DataStoreError('notAllowed');
+        throw failure(error);
+      }
+    } catch (error) {
+      await this.client.storage.from(REACTION_BUCKET).remove([path]);
+      throw error;
+    }
+    if (before.data) await this.client.storage.from(REACTION_BUCKET).remove([before.data.photo_path]);
+    return (await this.getPost(postId))?.liveReactions ?? [];
+  }
+
+  async removeLiveReaction(postId: string, userId: string): Promise<LiveReactionItem[]> {
+    const me = this.requireUser();
+    const post = await this.requireVisiblePost(postId);
+    if (userId !== me && post.userId !== me) throw new DataStoreError('notAllowed');
+    const row = await this.client
+      .from('live_reactions')
+      .select('photo_path')
+      .eq('post_id', postId)
+      .eq('user_id', userId)
+      .maybeSingle<{ photo_path: string }>();
+    if (row.error) throw failure(row.error);
+    if (row.data) {
+      // File first: Storage deletes only what I can still see, and the post
+      // owner sees a friend's selfie only while the reaction exists.
+      const removed = await this.client.storage.from(REACTION_BUCKET).remove([row.data.photo_path]);
+      if (removed.error) throw failure(removed.error);
+      const { error } = await this.client.from('live_reactions').delete().eq('post_id', postId).eq('user_id', userId);
+      if (error) throw failure(error);
+    }
+    return (await this.getPost(postId))?.liveReactions ?? [];
   }
 
   async getComments(postId: string): Promise<CommentItem[]> {

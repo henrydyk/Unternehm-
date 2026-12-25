@@ -135,6 +135,17 @@ create table public.reactions (
   primary key (post_id, user_id, emoji)
 );
 
+-- Live reactions: a selfie taken live with the front camera, one per person and post.
+create table public.live_reactions (
+  post_id uuid not null references public.posts (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  -- Bucket "reactions": <user>/<post>/<uuid>.jpg (a new file per retake).
+  photo_path text not null
+    check (photo_path ~ ('^' || user_id::text || '/' || post_id::text || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$')),
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+
 create table public.comments (
   id uuid primary key default gen_random_uuid(),
   post_id uuid not null references public.posts (id) on delete cascade,
@@ -292,6 +303,21 @@ as $$
         select 1 from public.profiles p
         where p.avatar_path = p_name
           and private.can_see(p.id)
+      );
+$$;
+
+-- Live reaction selfies (<reactor>/<post>/<uuid>.jpg): my own folder, or a
+-- reaction I may see (like emojis: a visible author on a visible post).
+create function private.can_see_live_reaction(p_name text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select split_part(p_name, '/', 1) = auth.uid()::text
+      or exists (
+        select 1 from public.live_reactions r
+        where r.photo_path = p_name
+          and private.can_see(r.user_id)
+          and private.can_see_post(r.post_id)
       );
 $$;
 
@@ -697,6 +723,8 @@ grant insert (id, activity_id, user_id, photo_back_path, photo_front_path, visib
 grant update (visibility) on public.posts to authenticated;
 grant select, delete on public.reactions to authenticated;
 grant insert (post_id, user_id, emoji) on public.reactions to authenticated;
+grant select, delete on public.live_reactions to authenticated;
+grant insert (post_id, user_id, photo_path) on public.live_reactions to authenticated;
 grant select, delete on public.comments to authenticated;
 grant insert (post_id, user_id, text) on public.comments to authenticated;
 grant insert (reporter_id, target_type, target_id, reason) on public.reports to authenticated;
@@ -718,6 +746,7 @@ alter table public.tracks_raw enable row level security;
 alter table public.tracks_public enable row level security;
 alter table public.posts enable row level security;
 alter table public.reactions enable row level security;
+alter table public.live_reactions enable row level security;
 alter table public.comments enable row level security;
 alter table public.reports enable row level security;
 alter table public.challenges enable row level security;
@@ -807,6 +836,18 @@ create policy "reactions: owner and friends react"
   with check (user_id = auth.uid() and private.can_interact_with_post(post_id));
 create policy "reactions: remove own"
   on public.reactions for delete to authenticated using (user_id = auth.uid());
+
+-- live reactions: like emojis; the author or the post owner deletes them
+create policy "live reactions: visible authors on visible posts"
+  on public.live_reactions for select to authenticated
+  using (private.can_see(user_id) and private.can_see_post(post_id));
+create policy "live reactions: owner and friends react"
+  on public.live_reactions for insert to authenticated
+  with check (user_id = auth.uid() and private.can_interact_with_post(post_id));
+create policy "live reactions: author or post owner deletes"
+  on public.live_reactions for delete to authenticated
+  using (user_id = auth.uid()
+         or exists (select 1 from public.posts p where p.id = post_id and p.user_id = auth.uid()));
 
 -- comments
 create policy "comments: visible authors on visible posts"
@@ -901,6 +942,30 @@ create policy "avatars: read own and friends"
 create policy "avatars: delete own"
   on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Private bucket "reactions", path = <reactor>/<post_id>/<uuid>.jpg: live
+-- reaction selfies, visible like the reaction row.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('reactions', 'reactions', false, 1048576, array['image/jpeg'])
+on conflict (id) do nothing;
+
+create policy "reactions: upload own folder"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'reactions'
+    and name ~ ('^' || auth.uid()::text || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$')
+    and exists (select 1 from public.profiles p where p.id = auth.uid())
+  );
+create policy "reactions: read visible"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'reactions' and private.can_see_live_reaction(name));
+-- The reactor, or the owner of the post (removing a reaction on their proof).
+create policy "reactions: delete own or on own post"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'reactions'
+         and ((storage.foldername(name))[1] = auth.uid()::text
+              or exists (select 1 from public.posts p
+                         where p.id::text = (storage.foldername(name))[2] and p.user_id = auth.uid())));
 
 -- ---------------------------------------------------------------------------
 -- Realtime: new posts reach whoever may see them (the posts policy decides);

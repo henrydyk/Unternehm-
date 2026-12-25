@@ -12,6 +12,7 @@ import type {
   Post,
   PostVisibility,
   StoredProfile,
+  LiveReaction,
   Reaction,
   Sport,
   TrackPublic,
@@ -149,6 +150,14 @@ const FRIENDSHIPS: [SeedUserKey, SeedUserKey, Friendship['status']][] = [
   ['sophie', 'can', 'accepted'],
   ['sophie', 'lena', 'pending'],
   ['can', 'jonas', 'pending'],
+];
+
+/** [postIndex, user, minutes after the post] — live selfies, only by friends of the author. */
+const LIVE_REACTIONS: [number, SeedUserKey, number][] = [
+  [0, 'jonas', 6],
+  [0, 'mia', 14],
+  [3, 'lena', 9],
+  [5, 'jonas', 21],
 ];
 
 /** [postIndex, user, emoji] — only friends of the author react. */
@@ -309,6 +318,18 @@ export function createSeed(now: Date): Database {
     };
   });
 
+  const liveReactions: LiveReaction[] = LIVE_REACTIONS.map(([postIndex, user, minutes], i) => {
+    const post = posts[postIndex]!;
+    const sport = PROFILES[user].favoriteSports[0] ?? 'run';
+    return {
+      postId: post.id,
+      userId: SEED_USER_IDS[user],
+      // A placeholder front photo, like the seed posts.
+      photoPath: `${SEED_PHOTO_SCHEME}${user}/${sport}/${i}/front`,
+      createdAt: iso(new Date(post.createdAt).getTime() + minutes * 60_000),
+    };
+  });
+
   const comments: Comment[] = COMMENTS.map(([postIndex, user, text, minutes], i) => {
     const post = posts[postIndex]!;
     return {
@@ -354,6 +375,7 @@ export function createSeed(now: Date): Database {
     venues: [venue],
     posts,
     reactions,
+    liveReactions,
     comments,
     reports: [],
     challenges,
@@ -372,6 +394,7 @@ export function emptyDatabase(): Database {
     venues: [],
     posts: [],
     reactions: [],
+    liveReactions: [],
     comments: [],
     reports: [],
     challenges: [],

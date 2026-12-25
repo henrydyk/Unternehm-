@@ -31,6 +31,7 @@ export const POST_SELECT = `id, activity_id, user_id, photo_back_path, photo_fro
   author:profiles!posts_user_id_fkey(id, username, avatar_path),
   activity:activities!posts_activity_id_fkey(*, tracks_public(polyline)),
   reactions(emoji, user_id),
+  live_reactions(user_id, photo_path, created_at, reactor:profiles!live_reactions_user_id_fkey(id, username, avatar_path)),
   comments(count)`;
 
 export interface ProfileRow {
@@ -80,7 +81,16 @@ export interface PostRow {
   author: { id: string; username: string; avatar_path: string | null } | null;
   activity: (ActivityRow & { tracks_public: { polyline: LatLng[] } | null }) | null;
   reactions: { emoji: string; user_id: string }[];
+  /** Only visible ones (RLS: me and friends, like emojis). */
+  live_reactions: LiveReactionRow[];
   comments: { count: number }[];
+}
+
+export interface LiveReactionRow {
+  user_id: string;
+  photo_path: string;
+  created_at: string;
+  reactor: { id: string; username: string; avatar_path: string | null } | null;
 }
 
 export interface CommentRow {
@@ -143,7 +153,7 @@ export function toActivity(row: ActivityRow): Activity {
   };
 }
 
-export function toPost(row: Omit<PostRow, 'author' | 'activity' | 'reactions' | 'comments'>): Post {
+export function toPost(row: Omit<PostRow, 'author' | 'activity' | 'reactions' | 'live_reactions' | 'comments'>): Post {
   return {
     id: row.id,
     activityId: row.activity_id,

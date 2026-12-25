@@ -10,6 +10,7 @@ import type {
   FriendRelation,
   FriendRequest,
   LatLng,
+  LiveReactionItem,
   PersonalBestEntry,
   PostVisibility,
   Profile,
@@ -157,6 +158,14 @@ export interface DataStore {
    * stranger's public post).
    */
   toggleReaction(postId: string, emoji: ReactionEmoji): Promise<ReactionCount[]>;
+  /**
+   * My live reaction: a selfie taken live with the front camera (never from
+   * the gallery). Same rule as emojis (owner and friends). Replaces my earlier
+   * one on that post. Returns the post's live reactions.
+   */
+  setLiveReaction(postId: string, photoUri: string): Promise<LiveReactionItem[]>;
+  /** Removes a live reaction: my own, or anyone's on my post. */
+  removeLiveReaction(postId: string, userId: string): Promise<LiveReactionItem[]>;
   /** Comments of a visible post, oldest first, only by people I may see. */
   getComments(postId: string): Promise<CommentItem[]>;
   /** Stores the trimmed text (1–500 characters, else `commentInvalid`). */

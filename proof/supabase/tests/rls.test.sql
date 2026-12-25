@@ -612,4 +612,51 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002
 select pg_temp.check(not exists (select 1 from storage.objects where bucket_id = 'avatars'), 'strangers do not open the picture');
 reset role;
 
+-- ---------------------------------------------------------------- live reactions
+-- Lena (friend of Can) reacts live on Can's post. Sophie, Can's friend but not Lena's,
+-- sees neither row nor selfie (like emojis). Can, the post owner, may remove it.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
+insert into storage.objects (bucket_id, name)
+values ('reactions', auth.uid() || '/00000000-0000-4000-8002-000000000004/00000000-0000-4000-8006-000000000001.jpg');
+insert into public.live_reactions (post_id, user_id, photo_path)
+values ('00000000-0000-4000-8002-000000000004', auth.uid(), auth.uid() || '/00000000-0000-4000-8002-000000000004/00000000-0000-4000-8006-000000000001.jpg');
+select pg_temp.check((select count(*) from public.live_reactions where post_id = '00000000-0000-4000-8002-000000000004') = 1, 'Lena reacts live on Can''s post');
+do $$ begin
+  begin
+    insert into public.live_reactions (post_id, user_id, photo_path)
+    values ('00000000-0000-4000-8002-000000000004', auth.uid(), auth.uid() || '/00000000-0000-4000-8002-000000000004/00000000-0000-4000-8006-000000000002.jpg');
+    raise exception 'FAILED: two live reactions on one post';
+  exception when unique_violation then raise notice 'ok - one live reaction per person and post';
+  end;
+  begin
+    insert into public.live_reactions (post_id, user_id, photo_path)
+    values ('00000000-0000-4000-8002-000000000002', auth.uid(), '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000002/00000000-0000-4000-8006-000000000003.jpg');
+    raise exception 'FAILED: selfie path outside my folder';
+  exception when check_violation then raise notice 'ok - the selfie lies in my folder under the post';
+  end;
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('reactions', '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000002/00000000-0000-4000-8006-000000000003.jpg');
+    raise exception 'FAILED: upload into someone else''s reactions folder';
+  exception when insufficient_privilege then raise notice 'ok - selfies only into my own folder';
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+do $$ begin
+  insert into public.live_reactions (post_id, user_id, photo_path)
+  values ('00000000-0000-4000-8002-000000000004', auth.uid(), auth.uid() || '/00000000-0000-4000-8002-000000000004/00000000-0000-4000-8006-000000000004.jpg');
+  raise exception 'FAILED: a stranger reacted live';
+exception when insufficient_privilege then raise notice 'ok - strangers do not react live';
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', false);
+select pg_temp.check(not exists (select 1 from public.live_reactions where user_id = '00000000-0000-4000-8000-000000000001'), 'friends of the owner do not see live reactions of strangers to them');
+select pg_temp.check(not exists (select 1 from storage.objects where bucket_id = 'reactions'), 'nor the selfie');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
+select pg_temp.check(exists (select 1 from storage.objects where bucket_id = 'reactions'), 'the post owner opens the selfie');
+-- (Deleting the file goes through the Storage API only: see the integration test.)
+with d as (delete from public.live_reactions where post_id = '00000000-0000-4000-8002-000000000004' returning 1)
+select pg_temp.check((select count(*) from d) = 1, 'the post owner removes the live reaction');
+reset role;
+
 do $$ begin raise notice 'ALL RLS TESTS PASSED'; end $$;

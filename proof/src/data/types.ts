@@ -153,6 +153,25 @@ export interface Reaction {
   createdAt: string;
 }
 
+/** A live reaction: a selfie, taken live with the front camera, on someone's proof. One per person and post. */
+export interface LiveReaction {
+  postId: string;
+  userId: string;
+  /** Relative like post photos: <userId>/<postId>/<id>.jpg (bucket "reactions"). */
+  photoPath: string;
+  createdAt: string;
+}
+
+/** A live reaction as a post shows it (only by people I may see, like emojis). */
+export interface LiveReactionItem {
+  user: UserRef;
+  /** Displayable URI of the selfie. */
+  photoUrl: string;
+  createdAt: string;
+  /** Mine, or on my post. */
+  canDelete: boolean;
+}
+
 export interface Comment {
   id: string;
   postId: string;
@@ -199,6 +218,7 @@ export interface Database {
   venues: Venue[];
   posts: Post[];
   reactions: Reaction[];
+  liveReactions: LiveReaction[];
   comments: Comment[];
   reports: Report[];
   challenges: Challenge[];
@@ -282,6 +302,8 @@ export interface FeedItem {
   activity: Activity;
   route: LatLng[] | null;
   reactions: ReactionCount[];
+  /** Newest first. */
+  liveReactions: LiveReactionItem[];
   commentCount: number;
   /** I may react and comment: my own post or a friend's. False on strangers' public posts. */
   canInteract: boolean;

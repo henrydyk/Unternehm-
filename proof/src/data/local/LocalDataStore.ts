@@ -37,6 +37,7 @@ import {
   type CommentItem,
   type Database,
   type FeedItem,
+  type LiveReactionItem,
   type FriendRelation,
   type FriendRequest,
   type LatLng,
@@ -184,6 +185,7 @@ export class LocalDataStore implements DataStore {
 
   async resetPrototypeData(): Promise<void> {
     await this.deletePhotos(this.db.posts);
+    await this.deleteFiles(this.db.liveReactions.map((r) => r.photoPath));
     await this.options.photos?.remove(this.db.profiles.flatMap((p) => (p.avatarPath ? [p.avatarPath] : [])));
     this.db = createSeed(this.clock());
     this.resetBrokenStreaks();
@@ -677,6 +679,7 @@ export class LocalDataStore implements DataStore {
       activity,
       route: track?.polyline ?? null,
       reactions: this.reactionsOf(viewer, post.id),
+      liveReactions: this.liveReactionsOf(viewer, post),
       commentCount: this.visibleComments(viewer, post.id).length,
       canInteract: canInteractWithPost(this.db, viewer, post),
     };
@@ -707,6 +710,41 @@ export class LocalDataStore implements DataStore {
     else this.db.reactions.push({ postId, userId: me, emoji, createdAt: this.clock().toISOString() });
     await this.persist();
     return this.reactionsOf(me, postId);
+  }
+
+  async setLiveReaction(postId: string, photoUri: string): Promise<LiveReactionItem[]> {
+    const me = this.requireUser();
+    const post = this.visiblePost(me, postId);
+    if (!post) throw new DataStoreError('notFound');
+    if (!canInteractWithPost(this.db, me, post)) throw new DataStoreError('notAllowed');
+    let path = photoUri; // dev "test photos" are placeholders, not files
+    if (!isPlaceholderPhoto(photoUri)) {
+      if (!this.options.photos) throw new Error('LocalDataStore: no photo store configured');
+      // A new file per retake, like the bucket "reactions" (<user>/<post>/<uuid>.jpg).
+      path = `reactions/${me}/${postId}/${newId()}.jpg`;
+      await this.options.photos.save(path, photoUri);
+    }
+    const old = this.db.liveReactions.filter((r) => r.postId === postId && r.userId === me);
+    this.db.liveReactions = this.db.liveReactions.filter((r) => !(r.postId === postId && r.userId === me));
+    this.db.liveReactions.push({ postId, userId: me, photoPath: path, createdAt: this.clock().toISOString() });
+    await this.persist();
+    await this.deleteFiles(old.map((r) => r.photoPath));
+    return this.liveReactionsOf(me, post);
+  }
+
+  async removeLiveReaction(postId: string, userId: string): Promise<LiveReactionItem[]> {
+    const me = this.requireUser();
+    const post = this.visiblePost(me, postId);
+    if (!post) throw new DataStoreError('notFound');
+    // Like comments: the author, or the owner of the post.
+    if (userId !== me && post.userId !== me) throw new DataStoreError('notAllowed');
+    const removed = this.db.liveReactions.filter((r) => r.postId === postId && r.userId === userId);
+    if (removed.length > 0) {
+      this.db.liveReactions = this.db.liveReactions.filter((r) => !(r.postId === postId && r.userId === userId));
+      await this.persist();
+      await this.deleteFiles(removed.map((r) => r.photoPath));
+    }
+    return this.liveReactionsOf(me, post);
   }
 
   async getComments(postId: string): Promise<CommentItem[]> {
@@ -758,6 +796,25 @@ export class LocalDataStore implements DataStore {
   }
 
   /** Like the RLS policy: reactions only of people the viewer may see. */
+  /** Like emojis: only by people I may see (me and friends, no blocks). Newest first. */
+  private liveReactionsOf(viewer: string, post: Post): LiveReactionItem[] {
+    return this.db.liveReactions
+      .filter((r) => r.postId === post.id && canSeeContentOf(this.db, viewer, r.userId))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .flatMap((r) => {
+        const profile = this.findProfile(r.userId);
+        if (!profile) return [];
+        return [
+          {
+            user: { id: profile.id, username: profile.username, avatarUrl: this.present(profile).avatarUrl },
+            photoUrl: this.photoUri(r.photoPath),
+            createdAt: r.createdAt,
+            canDelete: r.userId === viewer || post.userId === viewer,
+          },
+        ];
+      });
+  }
+
   private reactionsOf(viewer: string, postId: string): ReactionCount[] {
     const counts = new Map<string, { count: number; mine: boolean }>();
     for (const r of this.db.reactions) {
@@ -952,6 +1009,9 @@ export class LocalDataStore implements DataStore {
     await this.deletePhotos(myPosts);
     const avatar = this.findProfile(me)?.avatarPath;
     if (avatar) await this.options.photos?.remove([avatar]);
+    // My selfies, and friends' selfies on my posts.
+    const goneLive = db.liveReactions.filter((r) => r.userId === me || myPostIds.has(r.postId));
+    await this.deleteFiles(goneLive.map((r) => r.photoPath));
 
     this.db = {
       ...db,
@@ -963,6 +1023,7 @@ export class LocalDataStore implements DataStore {
       tracksPublic: db.tracksPublic.filter((t) => !myActivityIds.has(t.activityId)),
       posts: db.posts.filter((p) => p.userId !== me),
       reactions: db.reactions.filter((r) => r.userId !== me && !myPostIds.has(r.postId)),
+      liveReactions: db.liveReactions.filter((r) => r.userId !== me && !myPostIds.has(r.postId)),
       comments: db.comments.filter((c) => c.userId !== me && !myPostIds.has(c.postId)),
       reports: db.reports.filter(
         (r) =>
@@ -997,6 +1058,13 @@ export class LocalDataStore implements DataStore {
 
   private publicOf(profile: StoredProfile): PublicProfile {
     return toPublic(this.present(profile));
+  }
+
+  /** Removes stored files; placeholders are no files. */
+  private async deleteFiles(paths: string[]): Promise<void> {
+    const files = paths.filter((p) => !isPlaceholderPhoto(p));
+    if (!this.options.photos || files.length === 0) return;
+    await this.options.photos.remove(files);
   }
 
   private async deletePhotos(posts: Post[]): Promise<void> {

@@ -181,6 +181,28 @@ describe('SupabaseDataStore', () => {
     expect(await code(lena.ds.report({ targetType: 'post', targetId: postId, reason: 'spam' }))).toBe('notAllowed');
   });
 
+  it('reacts live with a selfie; one per person, the owner may remove it', async () => {
+    const [post] = await lena.ds.getPostsOfUser(lena.id);
+    const postId = post!.post.id;
+    const admin = adminClient();
+    const files = async () => (await admin.storage.from('reactions').list(`${jonas.id}/${postId}`)).data ?? [];
+
+    const first = await jonas.ds.setLiveReaction(postId, 'file:///selfie-1.jpg');
+    expect(first).toEqual([expect.objectContaining({ user: expect.objectContaining({ id: jonas.id }), canDelete: true })]);
+    expect((await fetch(first[0]!.photoUrl)).status).toBe(200);
+    const second = await jonas.ds.setLiveReaction(postId, 'file:///selfie-2.jpg');
+    expect(second).toHaveLength(1);
+    expect(await files()).toHaveLength(1);
+    expect(await code(jonas.ds.setLiveReaction(postId, 'seed://x/run/0/front'))).toBe('notAllowed');
+    expect(await code(sophie.ds.setLiveReaction(postId, 'file:///s.jpg'))).toBe('notFound');
+
+    const asOwner = (await lena.ds.getPost(postId))!.liveReactions;
+    expect(asOwner).toEqual([expect.objectContaining({ canDelete: true })]);
+    expect(await lena.ds.removeLiveReaction(postId, jonas.id)).toEqual([]);
+    expect(await files()).toEqual([]);
+    await jonas.ds.setLiveReaction(postId, 'file:///selfie-3.jpg');
+  });
+
   it('posts public, friends or private, and changes it later', async () => {
     expect((await lena.ds.getMyProfile())!.defaultPostVisibility).toBe('friends');
     await lena.ds.setDefaultPostVisibility('public');
@@ -306,5 +328,7 @@ describe('SupabaseDataStore', () => {
     expect(await jonas.ds.findUserByUsername(lena.username)).toBeNull();
     expect(await lena.ds.isUsernameAvailable(lena.username)).toBe(true);
     expect((await adminClient().storage.from('avatars').list(lena.id)).data).toEqual([]);
+    // Jonas' live selfie on Lena's post goes with her account.
+    expect((await adminClient().storage.from('reactions').list(jonas.id)).data).toEqual([]);
   });
 });
