@@ -557,4 +557,23 @@ select pg_temp.check((select records from public.posts where id = '00000000-0000
 select pg_temp.check((select records from public.posts where id = '00000000-0000-4000-8002-000000000022') = '{}', 'neither longer nor faster: no record');
 select pg_temp.check((select records from public.posts where id = '00000000-0000-4000-8002-000000000023') = '{fastest_ride}', 'faster than every earlier ride');
 
+-- Proof calendar: Can's private proof from three days ago shows as a day for
+-- him and his friends (no post), for strangers nothing.
+insert into public.activities (id, user_id, sport, source, started_at, ended_at, duration_s, distance_m, status, verified_at) values
+  ('00000000-0000-4000-8001-000000000031', '00000000-0000-4000-8000-000000000004', 'team', 'checkin', now() - interval '3 days 2 hours', now() - interval '3 days 1 hour', 3600, null, 'verified', now() - interval '3 days 1 hour');
+insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path, visibility, created_at) values
+  ('00000000-0000-4000-8002-000000000031', '00000000-0000-4000-8001-000000000031', '00000000-0000-4000-8000-000000000004',
+   '00000000-0000-4000-8000-000000000004/00000000-0000-4000-8002-000000000031/back.jpg', '00000000-0000-4000-8000-000000000004/00000000-0000-4000-8002-000000000031/front.jpg',
+   'private', now() - interval '3 days');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', false);
+select pg_temp.check(((now() - interval '3 days') at time zone 'Europe/Berlin')::date in
+  (select day from public.proof_days('00000000-0000-4000-8000-000000000004', current_date - 10)), 'the calendar shows a friend''s private proof day');
+select pg_temp.check(not exists (select 1 from public.posts where id = '00000000-0000-4000-8002-000000000031'), 'but not the private post');
+select pg_temp.check(not exists (select 1 from public.proof_days('00000000-0000-4000-8000-000000000004', current_date)
+  where day < current_date), 'the calendar starts at p_from');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+select pg_temp.check(not exists (select 1 from public.proof_days('00000000-0000-4000-8000-000000000004', current_date - 10)), 'strangers get no calendar');
+reset role;
+
 do $$ begin raise notice 'ALL RLS TESTS PASSED'; end $$;

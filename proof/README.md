@@ -189,6 +189,10 @@ Person blockieren.
 - **Streak:** Ein Tag (deutsche Zeit) ohne Proof setzt sie auf 0, ohne Ruhetage. Im Profil und
   auf „Start“ siehst du, ob du heute schon dran warst. Wenn nicht, läuft ein Countdown bis
   Mitternacht.
+- **Proof-Kalender:** Im Profil (deinem und dem von Freunden) zeigt ein Raster die letzten
+  16 Wochen, eine Spalte pro Woche, Montag oben. Jeder Tag mit Proof leuchtet grün, heute hat einen
+  weißen Rand. „Nur ich“-Proofs zählen als Tag mit (wie bei der Streak), Freunde sehen nur das Datum,
+  nicht den Post. Fremde sehen keinen Kalender.
 - **Bestleistungen:** Ist ein Proof länger oder schneller als alle deine früheren derselben
   Sportart, steht auf der Stats-Karte „Neue Bestleistung“ mit Pokal (auch auf dem Story-Bild).
   Der erste Proof einer Sportart zählt noch nicht. Im Profil (deinem und dem von Freunden) stehen

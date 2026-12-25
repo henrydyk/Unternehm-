@@ -206,6 +206,10 @@ describe('SupabaseDataStore', () => {
     expect(await sophie.ds.getPostsOfUser(lena.id)).toEqual([]);
     expect((await sophie.ds.getDiscover()).map((f) => f.post.id)).not.toContain(post.id);
     expect(await sophie.ds.getPersonalBests(lena.id)).toEqual([]);
+    // The calendar: a private proof is still a day for friends, strangers get nothing.
+    const today = berlinDate(new Date());
+    expect(await jonas.ds.getProofDays(lena.id, today)).toEqual([today]);
+    expect(await sophie.ds.getProofDays(lena.id, today)).toEqual([]);
     expect(await code(jonas.ds.setPostVisibility(post.id, 'public'))).toBe('notFound');
     expect((await lena.ds.getPost(post.id))!.post.visibility).toBe('private');
 

@@ -62,6 +62,11 @@ export const de = {
     safe: (n: number) => `Heute erledigt. ${n === 1 ? '1 Tag' : `${n} Tage`} in Folge.`,
     none: 'Noch keine Streak. Dein nächster Proof startet sie.',
   },
+  calendar: {
+    title: 'LETZTE 16 WOCHEN',
+    days: (n: number) => (n === 1 ? '1 Tag mit Proof' : `${n} Tage mit Proof`),
+    a11y: (n: number) => `Kalender der letzten 16 Wochen: ${n === 1 ? '1 Tag' : `${n} Tage`} mit Proof`,
+  },
   records: {
     title: 'BESTLEISTUNGEN',
     kinds: {

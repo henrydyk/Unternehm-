@@ -13,14 +13,19 @@ import { dataStore } from '@/data';
 import type { Post } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
+import { calendarStart } from '@/lib/calendar';
 import { colors, spacing } from '@/theme';
+import { berlinDate } from '@/verification/time';
 
 async function loadProfile() {
   const me = await dataStore.getMyProfile();
-  const [posts, bests] = me
-    ? await Promise.all([dataStore.getPostsOfUser(me.id), dataStore.getPersonalBests(me.id)])
-    : [[], []];
-  return { me, posts, bests };
+  if (!me) return { me, posts: [], bests: [], proofDays: [] };
+  const [posts, bests, proofDays] = await Promise.all([
+    dataStore.getPostsOfUser(me.id),
+    dataStore.getPersonalBests(me.id),
+    dataStore.getProofDays(me.id, calendarStart(berlinDate(new Date()))),
+  ]);
+  return { me, posts, bests, proofDays };
 }
 
 export default function ProfileScreen() {
@@ -52,6 +57,7 @@ export default function ProfileScreen() {
         profile={me}
         posts={data.posts}
         bests={data.bests}
+        proofDays={data.proofDays}
         own
         onPressPost={(item) => setSelected(item.post)}
       />

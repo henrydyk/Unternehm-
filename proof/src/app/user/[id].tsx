@@ -15,14 +15,20 @@ import { useSession } from '@/data/session';
 import type { UserRef } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
+import { calendarStart } from '@/lib/calendar';
 import { colors, spacing, type } from '@/theme';
+import { berlinDate } from '@/verification/time';
 
 async function loadUser(id: string) {
   const [profile, posts] = await Promise.all([dataStore.getProfile(id), dataStore.getPostsOfUser(id)]);
   // Strangers: only the name (like the search) and their public posts. Bests
-  // belong to the private profile, like the streak.
-  const [stranger, bests] = profile ? [null, await dataStore.getPersonalBests(id)] : [await dataStore.getUser(id), []];
-  return { profile, posts, stranger, bests };
+  // and the calendar belong to the private profile, like the streak.
+  if (!profile) return { profile, posts, stranger: await dataStore.getUser(id), bests: [], proofDays: [] };
+  const [bests, proofDays] = await Promise.all([
+    dataStore.getPersonalBests(id),
+    dataStore.getProofDays(id, calendarStart(berlinDate(new Date()))),
+  ]);
+  return { profile, posts, stranger: null, bests, proofDays };
 }
 
 /**
@@ -42,7 +48,7 @@ export default function UserProfileScreen() {
   if (id === me) return <Redirect href="/profile" />;
   if (loading || !data) return <Screen>{null}</Screen>;
 
-  const { profile, posts, stranger, bests } = data;
+  const { profile, posts, stranger, bests, proofDays } = data;
   const user: UserRef | null = profile ?? stranger;
   if (!user) {
     return (
@@ -99,7 +105,7 @@ export default function UserProfileScreen() {
         }
       />
       {profile ? (
-        <ProfileView profile={profile} posts={posts} bests={bests} />
+        <ProfileView profile={profile} posts={posts} bests={bests} proofDays={proofDays} />
       ) : stranger ? (
         <>
           <View style={styles.hero}>

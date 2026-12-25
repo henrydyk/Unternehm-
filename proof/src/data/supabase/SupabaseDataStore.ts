@@ -591,6 +591,13 @@ export class SupabaseDataStore implements DataStore {
     }));
   }
 
+  async getProofDays(userId: string, from: string): Promise<string[]> {
+    this.requireUser();
+    const { data, error } = await this.client.rpc('proof_days', { p_user_id: userId, p_from: from });
+    if (error) throw failure(error);
+    return ((data ?? []) as { day: string }[]).map((row) => row.day);
+  }
+
   async createPost(input: NewPostInput): Promise<FeedItem> {
     const me = this.requireUser();
     const activity = await this.getActivity(input.activityId);

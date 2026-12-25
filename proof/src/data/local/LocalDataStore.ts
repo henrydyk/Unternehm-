@@ -8,7 +8,7 @@ import { newRecords, personalBests } from '@/verification/records';
 import { RULES } from '@/verification/rules';
 import { effectiveStreak, streakAfterProof } from '@/verification/streak';
 import { evaluateSubmission } from '@/verification/submission';
-import { addDays, berlinDate, weekStartOf } from '@/verification/time';
+import { addDays, berlinDate, daysBetween, weekStartOf } from '@/verification/time';
 
 import {
   DataStoreError,
@@ -563,6 +563,18 @@ export class LocalDataStore implements DataStore {
       postId: best.item.post.id,
       createdAt: best.item.post.createdAt,
     }));
+  }
+
+  async getProofDays(userId: string, from: string): Promise<string[]> {
+    const viewer = this.requireUser();
+    if (!canSeeContentOf(this.db, viewer, userId)) return [];
+    const days = new Set(
+      this.db.posts
+        .filter((post) => post.userId === userId)
+        .map((post) => berlinDate(new Date(post.createdAt)))
+        .filter((day) => daysBetween(from, day) >= 0),
+    );
+    return [...days].sort();
   }
 
   /** Verified activities of all of a user's posts, whatever their visibility. */

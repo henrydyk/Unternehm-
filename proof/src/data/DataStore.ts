@@ -118,6 +118,12 @@ export interface DataStore {
    */
   getPersonalBests(userId: string): Promise<PersonalBestEntry[]>;
   /**
+   * Berlin days (YYYY-MM-DD, ascending) from `from` on with at least one
+   * proof, private ones included: they count for the streak, which friends
+   * see too. Only dates, no content. Mine and friends'; anyone else gets [].
+   */
+  getProofDays(userId: string, from: string): Promise<string[]>;
+  /**
    * The proof post of an own, verified activity: back + front photo straight
    * from the camera. At most one post per activity, and only within 1 h of
    * verification. Stores the photos and updates the streak (on the server the

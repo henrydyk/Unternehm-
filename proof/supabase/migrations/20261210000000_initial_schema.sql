@@ -441,6 +441,21 @@ as $$
     and not private.is_blocked_either_way(auth.uid(), p.id);
 $$;
 
+-- Profile calendar: Berlin days with a proof from p_from on, private posts
+-- included (they count for the streak, which friends see too). Only dates.
+-- Mine and friends'; for anyone else (and if blocked) nothing.
+create function public.proof_days(p_user_id uuid, p_from date)
+returns table (day date)
+language sql stable security definer set search_path = ''
+as $$
+  select distinct (p.created_at at time zone 'Europe/Berlin')::date as day
+  from public.posts p
+  where p.user_id = p_user_id
+    and private.can_see(p_user_id)
+    and p.created_at >= (p_from::timestamp at time zone 'Europe/Berlin')
+  order by day;
+$$;
+
 -- Feed: posts of me and my friends. Security invoker, so the posts policy
 -- still decides (no private posts of others, no blocks). Strangers' public
 -- posts are in discover_posts() and on their profile.
@@ -628,6 +643,7 @@ revoke execute on all functions in schema public, private from public, anon, aut
 grant execute on all functions in schema private to authenticated;
 grant execute on function public.find_user_by_username(text) to authenticated;
 grant execute on function public.find_user_by_id(uuid) to authenticated;
+grant execute on function public.proof_days(uuid, date) to authenticated;
 grant execute on function public.feed_posts() to authenticated;
 grant execute on function public.discover_posts() to authenticated;
 grant execute on function public.friend_requests() to authenticated;
