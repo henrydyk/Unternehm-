@@ -62,6 +62,20 @@ export const de = {
     safe: (n: number) => `Heute erledigt. ${n === 1 ? '1 Tag' : `${n} Tage`} in Folge.`,
     none: 'Noch keine Streak. Dein nächster Proof startet sie.',
   },
+  records: {
+    title: 'BESTLEISTUNGEN',
+    kinds: {
+      longest_run: 'Längster Lauf',
+      fastest_run: 'Schnellster Lauf',
+      longest_ride: 'Längste Radtour',
+      fastest_ride: 'Schnellste Radtour',
+      longest_gym: 'Längstes Training',
+      longest_team: 'Längstes Spiel',
+    },
+    newRecord: (labels: string[]) =>
+      labels.length === 1 ? `Neue Bestleistung: ${labels[0]}` : `Neue Bestleistungen: ${labels.join(', ')}`,
+    story: 'BESTLEISTUNG',
+  },
   reminders: {
     atRisk: (n: number, hours: number) => ({
       title: `Deine ${n}er-Streak 🔥`,

@@ -5,10 +5,12 @@
 import type { RejectReason } from '@/verification/reasons';
 import type { LatLng, LngLatRing, TrackPoint } from '@/verification/types';
 import type { ChallengeMetric } from '@/verification/challenge';
+import type { RecordKind } from '@/verification/records';
 
 export type { RejectReason } from '@/verification/reasons';
 export type { HealthWorkout, LatLng, LngLatRing, TrackPoint } from '@/verification/types';
 export { CHALLENGE_METRICS, CHALLENGE_NAME_MAX, type ChallengeMetric } from '@/verification/challenge';
+export { RECORD_KINDS, type RecordKind } from '@/verification/records';
 
 export const SPORTS = ['run', 'ride', 'gym', 'team'] as const;
 export type Sport = (typeof SPORTS)[number];
@@ -131,6 +133,8 @@ export interface Post {
   photoBackPath: string;
   photoFrontPath: string;
   visibility: PostVisibility;
+  /** Personal bests this proof set when it was posted (stamped by the server, never by the app). */
+  records: RecordKind[];
   createdAt: string;
 }
 
@@ -249,6 +253,16 @@ export interface ChallengeView {
   leaderboard: LeaderboardRow[];
   /** Invited friends who have not joined (yet). */
   invitedCount: number;
+}
+
+/** A user's best proof of one kind, e.g. the longest run. */
+export interface PersonalBestEntry {
+  kind: RecordKind;
+  /** Meters, seconds or seconds per km (lower is better for the fastest kinds). */
+  value: number;
+  postId: string;
+  /** When the proof was posted. */
+  createdAt: string;
 }
 
 /** A post with everything a feed card needs. */

@@ -17,8 +17,10 @@ import { colors, spacing } from '@/theme';
 
 async function loadProfile() {
   const me = await dataStore.getMyProfile();
-  const posts = me ? await dataStore.getPostsOfUser(me.id) : [];
-  return { me, posts };
+  const [posts, bests] = me
+    ? await Promise.all([dataStore.getPostsOfUser(me.id), dataStore.getPersonalBests(me.id)])
+    : [[], []];
+  return { me, posts, bests };
 }
 
 export default function ProfileScreen() {
@@ -46,7 +48,13 @@ export default function ProfileScreen() {
           </View>
         }
       />
-      <ProfileView profile={me} posts={data.posts} own onPressPost={(item) => setSelected(item.post)} />
+      <ProfileView
+        profile={me}
+        posts={data.posts}
+        bests={data.bests}
+        own
+        onPressPost={(item) => setSelected(item.post)}
+      />
       <OwnPostSheet
         key={selected?.id ?? 'closed'}
         post={selected}

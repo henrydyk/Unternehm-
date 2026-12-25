@@ -1,3 +1,4 @@
+import { newRecords } from '@/verification/records';
 import { addDays, berlinDate, weekStartOf } from '@/verification/time';
 
 import type {
@@ -253,10 +254,25 @@ export function createSeed(now: Date): Database {
       photoBackPath: `${photoBase}/back`,
       photoFrontPath: `${photoBase}/front`,
       visibility: spec.visibility ?? 'friends',
+      records: [],
       createdAt: iso(postedMs),
     });
 
     lastPostMs[spec.user] = Math.max(lastPostMs[spec.user] ?? 0, postedMs);
+  });
+
+  // Personal bests as the server would have stamped them: oldest proof first.
+  const activityOf = (post: Post) => activities.find((a) => a.id === post.activityId);
+  const byAge = [...posts].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  byAge.forEach((post, i) => {
+    const activity = activityOf(post);
+    if (!activity) return;
+    const earlier = byAge
+      .slice(0, i)
+      .filter((p) => p.userId === post.userId)
+      .map(activityOf)
+      .filter((a): a is Activity => a !== undefined);
+    post.records = newRecords(earlier, activity);
   });
 
   const profiles: Profile[] = (Object.keys(PROFILES) as SeedUserKey[]).map((key, i) => {

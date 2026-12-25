@@ -14,6 +14,8 @@ export const colors = {
   success: '#3DDC84',
   danger: '#FF453A',
   warning: '#FFB020',
+  /** Personal bests: trophy gold. */
+  record: '#FFC83D',
   overlay: 'rgba(0,0,0,0.6)',
 } as const;
 

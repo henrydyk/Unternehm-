@@ -19,9 +19,10 @@ import { colors, spacing, type } from '@/theme';
 
 async function loadUser(id: string) {
   const [profile, posts] = await Promise.all([dataStore.getProfile(id), dataStore.getPostsOfUser(id)]);
-  // Strangers: only the name (like the search) and their public posts.
-  const stranger = profile ? null : await dataStore.getUser(id);
-  return { profile, posts, stranger };
+  // Strangers: only the name (like the search) and their public posts. Bests
+  // belong to the private profile, like the streak.
+  const [stranger, bests] = profile ? [null, await dataStore.getPersonalBests(id)] : [await dataStore.getUser(id), []];
+  return { profile, posts, stranger, bests };
 }
 
 /**
@@ -41,7 +42,7 @@ export default function UserProfileScreen() {
   if (id === me) return <Redirect href="/profile" />;
   if (loading || !data) return <Screen>{null}</Screen>;
 
-  const { profile, posts, stranger } = data;
+  const { profile, posts, stranger, bests } = data;
   const user: UserRef | null = profile ?? stranger;
   if (!user) {
     return (
@@ -98,7 +99,7 @@ export default function UserProfileScreen() {
         }
       />
       {profile ? (
-        <ProfileView profile={profile} posts={posts} />
+        <ProfileView profile={profile} posts={posts} bests={bests} />
       ) : stranger ? (
         <>
           <View style={styles.hero}>

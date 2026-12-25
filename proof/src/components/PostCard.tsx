@@ -84,7 +84,7 @@ export const PostCard = memo(function PostCard({
           <ProofBadge />
         </View>
       </ProofPhoto>
-      <StatCard activity={activity} showBadge={false} route={route} />
+      <StatCard activity={activity} showBadge={false} route={route} records={item.post.records} />
 
       {item.canInteract ? (
         <View style={styles.footer}>

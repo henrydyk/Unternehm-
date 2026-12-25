@@ -1,3 +1,5 @@
+import { isRecordKind } from '@/verification/records';
+
 import type {
   Activity,
   Challenge,
@@ -18,13 +20,14 @@ import type {
  * the birthdate, so "*" is refused there.
  */
 
-export const PROFILE_COLUMNS = 'id, username, favorite_sports, streak_current, streak_best, last_proof_date, created_at';
+export const PROFILE_COLUMNS =
+  'id, username, favorite_sports, streak_current, streak_best, last_proof_date, created_at';
 
 /**
  * The author embed follows the profiles policy: strangers' public posts come
  * without it (SupabaseDataStore then asks find_user_by_id for the name).
  */
-export const POST_SELECT = `id, activity_id, user_id, photo_back_path, photo_front_path, visibility, created_at,
+export const POST_SELECT = `id, activity_id, user_id, photo_back_path, photo_front_path, visibility, records, created_at,
   author:profiles!posts_user_id_fkey(id, username),
   activity:activities!posts_activity_id_fkey(*, tracks_public(polyline)),
   reactions(emoji, user_id),
@@ -70,6 +73,7 @@ export interface PostRow {
   photo_back_path: string;
   photo_front_path: string;
   visibility: PostVisibility;
+  records: string[];
   created_at: string;
   author: { id: string; username: string } | null;
   activity: (ActivityRow & { tracks_public: { polyline: LatLng[] } | null }) | null;
@@ -139,6 +143,7 @@ export function toPost(row: Omit<PostRow, 'author' | 'activity' | 'reactions' | 
     photoBackPath: row.photo_back_path,
     photoFrontPath: row.photo_front_path,
     visibility: row.visibility,
+    records: (row.records ?? []).filter(isRecordKind),
     createdAt: row.created_at,
   };
 }

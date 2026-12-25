@@ -149,6 +149,18 @@ insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front
 values ('00000000-0000-4000-8002-000000000011', '00000000-0000-4000-8001-000000000011', auth.uid(),
         auth.uid() || '/00000000-0000-4000-8002-000000000011/back.jpg', auth.uid() || '/00000000-0000-4000-8002-000000000011/front.jpg');
 select pg_temp.check((select streak_current from public.profiles where id = auth.uid()) = 1, 'posting starts the streak');
+select pg_temp.check((select records from public.posts where id = '00000000-0000-4000-8002-000000000011') = '{}', 'a shorter run sets no record');
+do $$ begin
+  insert into public.posts (activity_id, user_id, photo_back_path, photo_front_path, records)
+  values ('00000000-0000-4000-8001-000000000012', auth.uid(), 'x', 'y', '{longest_run}');
+  raise exception 'FAILED: the app wrote personal bests';
+exception when insufficient_privilege then raise notice 'ok - the app cannot write personal bests';
+end $$;
+do $$ begin
+  update public.posts set records = '{longest_run}' where id = '00000000-0000-4000-8002-000000000011';
+  raise exception 'FAILED: the app changed personal bests';
+exception when insufficient_privilege then raise notice 'ok - the app cannot change personal bests';
+end $$;
 
 do $$ begin
   insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path)
@@ -525,5 +537,24 @@ select pg_temp.check((select count(*) from cron.job where jobname in
   ('purge-expired-tracks', 'reset-broken-streaks', 'purge-abandoned-signups')) = 3, 'the three cron jobs are scheduled');
 select pg_temp.check(exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'posts'),
   'new posts are published to Realtime');
+
+-- Personal bests are stamped by the trigger; a value sent along is replaced.
+insert into public.activities (id, user_id, sport, source, started_at, ended_at, duration_s, distance_m, avg_pace_s_per_km, status, verified_at) values
+  ('00000000-0000-4000-8001-000000000021', '00000000-0000-4000-8000-000000000002', 'ride', 'gps', now() - interval '50 minutes', now() - interval '5 minutes', 2700, 40000, 68, 'verified', now() - interval '4 minutes'),
+  ('00000000-0000-4000-8001-000000000022', '00000000-0000-4000-8000-000000000002', 'ride', 'gps', now() - interval '50 minutes', now() - interval '5 minutes', 2400, 35000, 69, 'verified', now() - interval '4 minutes'),
+  ('00000000-0000-4000-8001-000000000023', '00000000-0000-4000-8000-000000000002', 'ride', 'gps', now() - interval '50 minutes', now() - interval '5 minutes', 1980, 30000, 66, 'verified', now() - interval '4 minutes');
+insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path, records) values
+  ('00000000-0000-4000-8002-000000000021', '00000000-0000-4000-8001-000000000021', '00000000-0000-4000-8000-000000000002',
+   '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000021/back.jpg', '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000021/front.jpg', '{fastest_run}');
+insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path) values
+  ('00000000-0000-4000-8002-000000000022', '00000000-0000-4000-8001-000000000022', '00000000-0000-4000-8000-000000000002',
+   '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000022/back.jpg', '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000022/front.jpg');
+insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path) values
+  ('00000000-0000-4000-8002-000000000023', '00000000-0000-4000-8001-000000000023', '00000000-0000-4000-8000-000000000002',
+   '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000023/back.jpg', '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000023/front.jpg');
+select pg_temp.check((select records from public.posts where id = '00000000-0000-4000-8002-000000000021') = '{longest_ride}',
+  'a longer ride is a record, the first pace beats nothing, a value sent along is replaced');
+select pg_temp.check((select records from public.posts where id = '00000000-0000-4000-8002-000000000022') = '{}', 'neither longer nor faster: no record');
+select pg_temp.check((select records from public.posts where id = '00000000-0000-4000-8002-000000000023') = '{fastest_ride}', 'faster than every earlier ride');
 
 do $$ begin raise notice 'ALL RLS TESTS PASSED'; end $$;

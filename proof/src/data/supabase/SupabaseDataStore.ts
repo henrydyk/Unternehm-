@@ -6,6 +6,7 @@ import { normalizeUsername, validateUsername } from '@/lib/username';
 import { checkBirthdate } from '@/verification/age';
 import { rankLeaderboard } from '@/verification/challenge';
 import { checkPostAllowed, type PostRefusal } from '@/verification/post';
+import { personalBests, type RecordSport } from '@/verification/records';
 import type { ActivitySubmission } from '@/verification/submission';
 import { berlinDate, weekStartOf } from '@/verification/time';
 
@@ -34,6 +35,7 @@ import {
   type FriendRequest,
   type LatLng,
   type LeaderboardRow,
+  type PersonalBestEntry,
   type PostVisibility,
   type Profile,
   type PublicProfile,
@@ -96,6 +98,18 @@ function failure(error: PostgrestError | Error): Error {
  * bucket "proofs" with signed URLs, and the Edge Functions verify-activity
  * and delete-account. RLS decides what a user sees; this class only maps.
  */
+interface BestRow {
+  id: string;
+  created_at: string;
+  activity: {
+    sport: RecordSport;
+    status: string;
+    distance_m: number | null;
+    duration_s: number;
+    avg_pace_s_per_km: number | null;
+  } | null;
+}
+
 export class SupabaseDataStore implements DataStore {
   readonly backend = 'supabase' as const;
 
@@ -459,9 +473,8 @@ export class SupabaseDataStore implements DataStore {
   private async challengeViews(me: string, onlyId?: string): Promise<ChallengeView[]> {
     let query = this.client.from('challenges').select('*, challenge_members(user_id, joined_at)');
     if (onlyId) query = query.eq('id', onlyId);
-    const { data, error } = await query.returns<
-      (ChallengeRow & { challenge_members: { user_id: string; joined_at: string | null }[] })[]
-    >();
+    const { data, error } =
+      await query.returns<(ChallengeRow & { challenge_members: { user_id: string; joined_at: string | null }[] })[]>();
     if (error) throw failure(error);
 
     const rows = (data ?? []).filter((c) => c.challenge_members.some((m) => m.user_id === me));
@@ -538,6 +551,44 @@ export class SupabaseDataStore implements DataStore {
       .returns<PostRow[]>();
     if (error) throw failure(error);
     return this.toFeedItems(me, data ?? []);
+  }
+
+  async getPersonalBests(userId: string): Promise<PersonalBestEntry[]> {
+    this.requireUser();
+    // Light: no photos, no reactions. The posts and activities policies leave
+    // out what I may not see. Up to 1000 proofs (the API's row limit).
+    const { data, error } = await this.client
+      .from('posts')
+      .select(
+        'id, created_at, activity:activities!posts_activity_id_fkey(sport, status, distance_m, duration_s, avg_pace_s_per_km)',
+      )
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true })
+      .limit(1000)
+      .returns<BestRow[]>();
+    if (error) throw failure(error);
+    const proofs = (data ?? []).flatMap((row) =>
+      row.activity && row.activity.status === 'verified'
+        ? [
+            {
+              id: row.id,
+              createdAt: row.created_at,
+              activity: {
+                sport: row.activity.sport,
+                distanceM: row.activity.distance_m,
+                durationS: row.activity.duration_s,
+                avgPaceSPerKm: row.activity.avg_pace_s_per_km,
+              },
+            },
+          ]
+        : [],
+    );
+    return personalBests(proofs, (p) => p.activity).map((best) => ({
+      kind: best.kind,
+      value: best.value,
+      postId: best.item.id,
+      createdAt: best.item.createdAt,
+    }));
   }
 
   async createPost(input: NewPostInput): Promise<FeedItem> {

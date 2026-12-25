@@ -28,7 +28,10 @@ interface StoryCardProps {
  * A proof as a 9:16 story image: double photo, the main numbers, "Verifiziert",
  * name and streak. No route: a story is public, the map stays in the app.
  */
-export const StoryCard = forwardRef<ComponentRef<typeof View>, StoryCardProps>(function StoryCard({ item, streak, width }, ref) {
+export const StoryCard = forwardRef<ComponentRef<typeof View>, StoryCardProps>(function StoryCard(
+  { item, streak, width },
+  ref,
+) {
   const s = width / BASE_WIDTH;
   const px = (n: number) => Math.round(n * s * 10) / 10;
   const [main, ...rest] = statsFor(item.activity);
@@ -81,6 +84,14 @@ export const StoryCard = forwardRef<ComponentRef<typeof View>, StoryCardProps>(f
         >
           {t.sports[sport]} · {day}
         </Text>
+        {item.post.records.length > 0 ? (
+          <View style={[styles.row, { marginLeft: 'auto', gap: px(4) }]}>
+            <Ionicons name="trophy" size={px(13)} color={colors.record} />
+            <Text style={[styles.label, { color: colors.record, fontSize: px(11), letterSpacing: px(1) }]}>
+              {t.records.story}
+            </Text>
+          </View>
+        ) : null}
       </View>
       {main ? (
         <Text style={[styles.main, { fontSize: px(48), lineHeight: px(54), letterSpacing: px(-2) }]}>

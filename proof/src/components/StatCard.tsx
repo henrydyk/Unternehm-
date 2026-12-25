@@ -1,8 +1,10 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 
-import type { Activity, LatLng } from '@/data/types';
+import type { Activity, LatLng, RecordKind } from '@/data/types';
 import { t } from '@/i18n';
 import { formatDuration, formatKm, formatPace, formatSpeedKmh } from '@/lib/format';
+import { recordLabels } from '@/lib/records';
 import { colors, radius, spacing, sportColors, type } from '@/theme';
 
 import { BigNumber } from './BigNumber';
@@ -39,10 +41,12 @@ interface StatCardProps {
   showBadge?: boolean;
   /** The trimmed public route, drawn inside the card. */
   route?: LatLng[] | null;
+  /** Personal bests this proof set. */
+  records?: readonly RecordKind[];
 }
 
 /** Sport + big stats, optionally the badge and the trimmed route. */
-export function StatCard({ activity, showBadge = true, route }: StatCardProps) {
+export function StatCard({ activity, showBadge = true, route, records = [] }: StatCardProps) {
   const stats = statsFor(activity);
   return (
     <View style={styles.card}>
@@ -53,6 +57,12 @@ export function StatCard({ activity, showBadge = true, route }: StatCardProps) {
         </View>
         {showBadge ? <ProofBadge /> : null}
       </View>
+      {records.length > 0 ? (
+        <View style={styles.record} testID="post-record">
+          <Ionicons name="trophy" size={14} color={colors.record} />
+          <Text style={[type.caption, styles.recordText]}>{t.records.newRecord(recordLabels(records))}</Text>
+        </View>
+      ) : null}
       <View style={styles.stats}>
         {stats.map((s) => (
           <View key={s.label} style={styles.stat}>
@@ -74,6 +84,17 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sport: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  record: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,200,61,0.14)',
+  },
+  recordText: { color: colors.record, flexShrink: 1 },
   stats: { flexDirection: 'row', gap: spacing.lg },
   stat: { flex: 1 },
   map: { backgroundColor: colors.surfaceAlt, borderRadius: radius.md, marginTop: spacing.xs },

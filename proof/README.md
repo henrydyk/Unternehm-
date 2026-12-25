@@ -189,6 +189,12 @@ Person blockieren.
 - **Streak:** Ein Tag (deutsche Zeit) ohne Proof setzt sie auf 0, ohne Ruhetage. Im Profil und
   auf „Start“ siehst du, ob du heute schon dran warst. Wenn nicht, läuft ein Countdown bis
   Mitternacht.
+- **Bestleistungen:** Ist ein Proof länger oder schneller als alle deine früheren derselben
+  Sportart, steht auf der Stats-Karte „Neue Bestleistung“ mit Pokal (auch auf dem Story-Bild).
+  Der erste Proof einer Sportart zählt noch nicht. Im Profil (deinem und dem von Freunden) stehen
+  unter „Bestleistungen“ längster und schnellster Lauf, längste und schnellste Radtour, längstes
+  Training und längstes Spiel. Schnell zählt erst ab 2 km. Zum Ausprobieren: als Lena einen Lauf
+  mit „Testroute abspielen“ posten, oder bei Jonas’ neuester Radtour im Feed schauen.
 - **Erinnerung am Abend:** Profil → Zahnrad → „Erinnern, wenn der Proof fehlt“ einschalten und
   eine Uhrzeit wählen (18–22 Uhr, deutsche Zeit). Das Handy fragt einmal nach der Erlaubnis.
   Die Erinnerung kommt nur an Tagen ohne Proof, z. B. „Deine 12er-Streak 🔥 – Noch 4 Std.,

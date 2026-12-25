@@ -172,6 +172,7 @@ describe('SupabaseDataStore', () => {
       visibility: 'public',
     });
     expect(post.visibility).toBe('public');
+    expect(post.records).toEqual([]); // the same route as her first proof: no record
 
     // Sophie is a stranger: the public post is on Lena's profile, not in her feed.
     expect((await sophie.ds.getFeed()).map((f) => f.post.id)).not.toContain(post.id);
@@ -187,6 +188,13 @@ describe('SupabaseDataStore', () => {
     expect(discovered?.canInteract).toBe(false);
     expect((await jonas.ds.getDiscover()).find((f) => f.post.id === post.id)?.canInteract).toBe(true);
     expect((await lena.ds.getDiscover()).map((f) => f.post.id)).not.toContain(post.id);
+    // Personal bests: a tie goes to Lena's first run; Sophie sees only the public one.
+    const lenaBests = await lena.ds.getPersonalBests(lena.id);
+    expect(lenaBests.length).toBeGreaterThan(0);
+    expect(lenaBests.every((b) => b.postId !== post.id)).toBe(true);
+    const sophieBests = await sophie.ds.getPersonalBests(lena.id);
+    expect(sophieBests.map((b) => b.kind)).toEqual(lenaBests.map((b) => b.kind));
+    expect(sophieBests.every((b) => b.postId === post.id)).toBe(true);
     expect((await fetch(onProfile[0]!.photos.back)).status).toBe(200);
     expect(await code(sophie.ds.toggleReaction(post.id, '🔥'))).toBe('notAllowed');
     expect(await code(sophie.ds.addComment(post.id, 'hi'))).toBe('notAllowed');
@@ -197,6 +205,7 @@ describe('SupabaseDataStore', () => {
     expect(await jonas.ds.getActivity(activity.id)).toBeNull();
     expect(await sophie.ds.getPostsOfUser(lena.id)).toEqual([]);
     expect((await sophie.ds.getDiscover()).map((f) => f.post.id)).not.toContain(post.id);
+    expect(await sophie.ds.getPersonalBests(lena.id)).toEqual([]);
     expect(await code(jonas.ds.setPostVisibility(post.id, 'public'))).toBe('notFound');
     expect((await lena.ds.getPost(post.id))!.post.visibility).toBe('private');
 

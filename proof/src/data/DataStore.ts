@@ -10,6 +10,7 @@ import type {
   FriendRelation,
   FriendRequest,
   LatLng,
+  PersonalBestEntry,
   PostVisibility,
   Profile,
   PublicProfile,
@@ -111,6 +112,11 @@ export interface DataStore {
   getDiscover(): Promise<FeedItem[]>;
   /** A user's posts that I may see: all of mine, friends' public and friends posts, strangers' public ones. */
   getPostsOfUser(userId: string): Promise<FeedItem[]>;
+  /**
+   * Best proof per kind (longest run, fastest ride, …) among the user's posts
+   * that I may see: all of mine, for others only what their visibility allows.
+   */
+  getPersonalBests(userId: string): Promise<PersonalBestEntry[]>;
   /**
    * The proof post of an own, verified activity: back + front photo straight
    * from the camera. At most one post per activity, and only within 1 h of

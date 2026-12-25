@@ -115,6 +115,10 @@ create table public.posts (
   photo_back_path text not null,
   photo_front_path text not null,
   visibility public.post_visibility not null default 'friends',
+  -- Personal bests this proof set; only the trigger on_post_records() writes it.
+  records text[] not null default '{}' check (records <@ array[
+    'longest_run', 'fastest_run', 'longest_ride', 'fastest_ride', 'longest_gym', 'longest_team'
+  ]::text[]),
   created_at timestamptz not null default now()
 );
 create index posts_user_idx on public.posts (user_id, created_at desc);
@@ -360,6 +364,53 @@ $$;
 create trigger posts_update_streak
   after insert on public.posts
   for each row execute function public.on_post_created();
+
+-- Personal bests: a proof beats every earlier proof of the same sport (private
+-- ones included; the first proof of a sport beats nothing). Pace counts from
+-- 2 km. Mirrors newRecords() in src/verification/records.ts.
+create function public.on_post_records()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  a public.activities;
+begin
+  new.records := '{}';
+  select * into a from public.activities where id = new.activity_id;
+  if a.id is null then
+    return new;
+  end if;
+
+  with earlier as (
+    select e.distance_m, e.duration_s, e.avg_pace_s_per_km
+    from public.posts p
+    join public.activities e on e.id = p.activity_id
+    where p.user_id = new.user_id and e.sport = a.sport and e.status = 'verified'
+  ),
+  paced as (
+    select avg_pace_s_per_km from earlier where avg_pace_s_per_km > 0 and distance_m >= 2000
+  )
+  select array_remove(array[
+    case when a.sport in ('run', 'ride') and a.distance_m > 0
+          and exists (select 1 from earlier where distance_m > 0)
+          and not exists (select 1 from earlier where distance_m >= a.distance_m)
+      then 'longest_' || a.sport::text end,
+    case when a.sport in ('run', 'ride') and a.avg_pace_s_per_km > 0 and a.distance_m >= 2000
+          and exists (select 1 from paced)
+          and not exists (select 1 from paced where avg_pace_s_per_km <= a.avg_pace_s_per_km)
+      then 'fastest_' || a.sport::text end,
+    case when a.sport in ('gym', 'team') and a.duration_s > 0
+          and exists (select 1 from earlier where duration_s > 0)
+          and not exists (select 1 from earlier where duration_s >= a.duration_s)
+      then 'longest_' || a.sport::text end
+  ], null) into new.records;
+  return new;
+end;
+$$;
+
+create trigger posts_stamp_records
+  before insert on public.posts
+  for each row execute function public.on_post_records();
 
 -- ---------------------------------------------------------------------------
 -- Functions callable by the app

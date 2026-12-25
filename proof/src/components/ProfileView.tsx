@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { FeedItem, PublicProfile } from '@/data/types';
+import type { FeedItem, PersonalBestEntry, PublicProfile } from '@/data/types';
 import { t } from '@/i18n';
 import { colors, radius, spacing, sportColors, type } from '@/theme';
 import { effectiveStreak } from '@/verification/streak';
@@ -9,6 +9,7 @@ import { berlinDate } from '@/verification/time';
 
 import { Avatar } from './Avatar';
 import { BigNumber } from './BigNumber';
+import { PersonalBests } from './PersonalBests';
 import { ProofPhoto } from './ProofPhoto';
 import { SportIcon } from './SportIcon';
 import { statsFor } from './StatCard';
@@ -18,6 +19,8 @@ import { VISIBILITY_ICONS } from './VisibilityPicker';
 interface ProfileViewProps {
   profile: PublicProfile;
   posts: FeedItem[];
+  /** Best proof per kind, see DataStore.getPersonalBests. */
+  bests?: PersonalBestEntry[];
   /** Own profile: also shows whether today's proof is still missing, and who sees each post. */
   own?: boolean;
   /** Own profile: tapping a post changes who sees it. */
@@ -25,7 +28,7 @@ interface ProfileViewProps {
 }
 
 /** Streak as a huge number, best streak, proofs, sports and the posts. Own and friends' profiles. */
-export function ProfileView({ profile, posts, own = false, onPressPost }: ProfileViewProps) {
+export function ProfileView({ profile, posts, bests = [], own = false, onPressPost }: ProfileViewProps) {
   const streak = effectiveStreak(profile.streakCurrent, profile.lastProofDate, berlinDate(new Date()));
 
   return (
@@ -62,6 +65,8 @@ export function ProfileView({ profile, posts, own = false, onPressPost }: Profil
           </View>
         ))}
       </View>
+
+      <PersonalBests bests={bests} />
 
       <PostGrid posts={posts} showVisibility={own} onPressPost={onPressPost} emptyText={t.profile.noPosts} />
     </>

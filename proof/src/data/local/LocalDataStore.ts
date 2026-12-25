@@ -4,6 +4,7 @@ import { validateUsername, normalizeUsername } from '@/lib/username';
 import { checkBirthdate } from '@/verification/age';
 import { challengeValue, rankLeaderboard } from '@/verification/challenge';
 import { checkPostAllowed, type PostRefusal } from '@/verification/post';
+import { newRecords, personalBests } from '@/verification/records';
 import { RULES } from '@/verification/rules';
 import { effectiveStreak, streakAfterProof } from '@/verification/streak';
 import { evaluateSubmission } from '@/verification/submission';
@@ -40,6 +41,7 @@ import {
   type FriendRequest,
   type LatLng,
   type LeaderboardRow,
+  type PersonalBestEntry,
   type Post,
   type PostVisibility,
   type Profile,
@@ -88,7 +90,6 @@ function toPublic(profile: Profile): PublicProfile {
   return rest;
 }
 
-
 /**
  * Prototype backend: everything lives in AsyncStorage on the phone.
  * Reads apply the same friend/block rules as the Supabase RLS policies.
@@ -130,6 +131,8 @@ export class LocalDataStore implements DataStore {
       this.db = loaded;
       // Data from before post visibility existed: everything was for friends.
       for (const post of this.db.posts) post.visibility ??= 'friends';
+      // Data from before personal bests: no badges afterwards.
+      for (const post of this.db.posts) post.records ??= [];
       for (const profile of this.db.profiles) profile.defaultPostVisibility ??= 'friends';
       // Data from before invitations existed: everybody counted as joined.
       for (const m of this.db.challengeMembers) {
@@ -527,6 +530,8 @@ export class LocalDataStore implements DataStore {
         photoBackPath,
         photoFrontPath,
         visibility: input.visibility,
+        // Like the trigger on posts: against all my earlier proofs, private ones too.
+        records: newRecords(this.proofActivitiesOf(me), activity),
         createdAt: this.clock().toISOString(),
       };
     } catch (error) {
@@ -541,6 +546,31 @@ export class LocalDataStore implements DataStore {
     const item = this.toFeedItem(me, post);
     if (!item) throw new DataStoreError('notFound');
     return item;
+  }
+
+  async getPersonalBests(userId: string): Promise<PersonalBestEntry[]> {
+    const viewer = this.requireUser();
+    const proofs = this.db.posts
+      .filter((post) => post.userId === userId && canSeePost(this.db, viewer, post))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .flatMap((post) => {
+        const activity = this.db.activities.find((a) => a.id === post.activityId);
+        return activity && activity.status === 'verified' ? [{ post, activity }] : [];
+      });
+    return personalBests(proofs, (p) => p.activity).map((best) => ({
+      kind: best.kind,
+      value: best.value,
+      postId: best.item.post.id,
+      createdAt: best.item.post.createdAt,
+    }));
+  }
+
+  /** Verified activities of all of a user's posts, whatever their visibility. */
+  private proofActivitiesOf(userId: string): Activity[] {
+    return this.db.posts
+      .filter((post) => post.userId === userId)
+      .map((post) => this.db.activities.find((a) => a.id === post.activityId))
+      .filter((a): a is Activity => a !== undefined && a.status === 'verified');
   }
 
   async setPostVisibility(postId: string, visibility: PostVisibility): Promise<void> {
