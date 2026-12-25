@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ReactNode } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useState, type ReactNode } from 'react';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SEED_PHOTO_SCHEME } from '@/data/seed';
 import { SPORTS, type Sport } from '@/data/types';
 import { t } from '@/i18n';
-import { colors, radius, spacing, type } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 import { SEED_PHOTOS } from './seedPhotos';
 
@@ -45,25 +46,46 @@ interface ProofPhotoProps {
   thumb?: boolean;
   /** Width / height of the back photo; default 3:4 like the camera. */
   aspectRatio?: number;
-  /** Drawn on top of the back photo, e.g. the "Verifiziert" badge. */
+  /** Tapping the photo swaps big and small (feed, preview). */
+  swappable?: boolean;
+  /** Drawn on top of the big photo, e.g. the "Verifiziert" badge. */
   children?: ReactNode;
 }
 
-/** Double photo: back camera full size, front camera as inset. Takes displayable URIs. */
-export function ProofPhoto({ back, front, thumb = false, aspectRatio, children }: ProofPhotoProps) {
-  return (
-    <View style={[styles.back, thumb && styles.backThumb, aspectRatio ? { aspectRatio } : null]}>
-      <Photo uri={back} front={false} />
+/** Double photo: one camera full size, the other as inset. Takes displayable URIs. */
+export function ProofPhoto({ back, front, thumb = false, aspectRatio, swappable = false, children }: ProofPhotoProps) {
+  const [swapped, setSwapped] = useState(false);
+  const big = swapped ? { uri: front, front: true } : { uri: back, front: false };
+  const small = swapped ? { uri: back, front: false } : { uri: front, front: true };
+  const frame = [styles.back, thumb && styles.backThumb, aspectRatio ? { aspectRatio } : null];
+  const content = (
+    <>
+      <Photo uri={big.uri} front={big.front} />
       <View style={[styles.front, thumb && styles.frontThumb]}>
-        <Photo uri={front} front />
+        <Photo uri={small.uri} front={small.front} />
       </View>
       {isSeed(back) && !thumb ? (
-        <View style={styles.example}>
-          <Text style={[type.caption, styles.exampleText]}>{t.post.photoPlaceholder}</Text>
+        <View style={styles.example} pointerEvents="none">
+          <Text style={styles.exampleText}>{t.post.photoPlaceholder}</Text>
         </View>
       ) : null}
       {children}
-    </View>
+    </>
+  );
+  if (!swappable) return <View style={frame}>{content}</View>;
+  return (
+    <Pressable
+      style={frame}
+      onPress={() => {
+        if (Platform.OS !== 'web') void Haptics.selectionAsync();
+        setSwapped((s) => !s);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={t.post.swapPhotos}
+      testID="photo-swap"
+    >
+      {content}
+    </Pressable>
   );
 }
 
@@ -71,7 +93,7 @@ const styles = StyleSheet.create({
   back: {
     aspectRatio: 3 / 4,
     width: '100%',
-    borderRadius: radius.lg,
+    borderRadius: radius.lg - 2,
     overflow: 'hidden',
     backgroundColor: colors.surfaceAlt,
   },
@@ -80,7 +102,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing.md,
     left: spacing.md,
-    width: '30%',
+    width: '31%',
     aspectRatio: 3 / 4,
     borderRadius: radius.md,
     overflow: 'hidden',
@@ -92,14 +114,15 @@ const styles = StyleSheet.create({
   // Explicit size: otherwise a bundled image keeps its own pixel size on web.
   fill: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   center: { alignItems: 'center', justifyContent: 'center' },
+  // Under the inset, out of the way of the stats at the bottom.
   example: {
     position: 'absolute',
     left: spacing.md,
-    bottom: spacing.md,
-    backgroundColor: colors.overlay,
+    top: '47%',
+    backgroundColor: colors.scrim,
     borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 3,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
   },
-  exampleText: { color: colors.textMuted },
+  exampleText: { color: 'rgba(255,255,255,0.7)', fontSize: 11, lineHeight: 14, fontWeight: '600' },
 });

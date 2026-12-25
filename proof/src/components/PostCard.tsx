@@ -10,10 +10,10 @@ import { reactionButtons } from '@/lib/reactions';
 import { colors, radius, spacing, type } from '@/theme';
 
 import { Avatar } from './Avatar';
+import { PhotoStats } from './PhotoStats';
 import { Pill } from './Pill';
 import { ProofBadge } from './ProofBadge';
 import { ProofPhoto } from './ProofPhoto';
-import { StatCard } from './StatCard';
 import { VisibilityTag } from './VisibilityPicker';
 
 interface PostCardProps {
@@ -54,11 +54,15 @@ export const PostCard = memo(function PostCard({
           accessibilityRole="button"
           accessibilityLabel={t.feed.openProfile(author.username)}
         >
-          <Avatar username={author.username} size={36} />
+          <Avatar username={author.username} size={34} />
           <View style={styles.headerText}>
-            <Text style={[type.bodyBold, styles.username]}>{author.username}</Text>
+            <Text style={[type.bodyBold, styles.username]} numberOfLines={1}>
+              {author.username}
+            </Text>
             <View style={styles.meta}>
-              <Text style={[type.caption, styles.muted]}>{formatTimeAgo(post.createdAt, now)}</Text>
+              <Text style={[type.caption, styles.muted]} numberOfLines={1}>
+                {t.sports[activity.sport]} · {formatTimeAgo(post.createdAt, now)}
+              </Text>
               {isOwn ? (
                 <>
                   <Text style={[type.caption, styles.muted]}>·</Text>
@@ -75,45 +79,51 @@ export const PostCard = memo(function PostCard({
           accessibilityLabel={isOwn ? t.visibility.change : t.feed.more}
           testID={isOwn ? 'post-visibility' : 'post-more'}
         >
-          <Ionicons name="ellipsis-horizontal" size={22} color={colors.textMuted} />
+          <Ionicons name="ellipsis-horizontal" size={22} color={colors.text} />
         </Pressable>
       </View>
 
-      <ProofPhoto back={item.photos.back} front={item.photos.front}>
-        <View style={styles.badge}>
-          <ProofBadge />
-        </View>
-      </ProofPhoto>
-      <StatCard activity={activity} showBadge={false} route={route} records={item.post.records} />
+      <View style={styles.photo}>
+        <ProofPhoto back={item.photos.back} front={item.photos.front} swappable>
+          <View style={styles.badge} pointerEvents="none">
+            <ProofBadge onPhoto />
+          </View>
+          <PhotoStats activity={activity} route={route} records={post.records} />
+        </ProofPhoto>
+      </View>
 
       {item.canInteract ? (
-        <View style={styles.footer}>
-          {reactionButtons(item.reactions).map((r) => (
-            <Pressable
-              key={r.emoji}
-              onPress={() => {
-                if (Platform.OS !== 'web') void Haptics.selectionAsync();
-                onReact(item, r.emoji as ReactionEmoji);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t.feed.react(r.emoji)}
-              accessibilityState={{ selected: r.mine }}
-              style={({ pressed }) => [styles.reaction, r.mine && styles.reactionMine, pressed && styles.pressed]}
-            >
-              <Text style={[styles.emoji, r.count === 0 && styles.emojiIdle]}>{r.emoji}</Text>
-              {r.count > 0 ? (
-                <Text style={[type.caption, r.mine ? styles.countMine : styles.count]}>{r.count}</Text>
-              ) : null}
-            </Pressable>
-          ))}
+        <View style={styles.below}>
+          <View style={styles.reactions}>
+            {reactionButtons(item.reactions).map((r) => (
+              <Pressable
+                key={r.emoji}
+                onPress={() => {
+                  if (Platform.OS !== 'web') void Haptics.selectionAsync();
+                  onReact(item, r.emoji as ReactionEmoji);
+                }}
+                hitSlop={4}
+                accessibilityRole="button"
+                accessibilityLabel={t.feed.react(r.emoji)}
+                accessibilityState={{ selected: r.mine }}
+                style={({ pressed }) => [styles.reaction, r.mine && styles.reactionMine, pressed && styles.pressed]}
+              >
+                <Text style={[styles.emoji, r.count === 0 && styles.emojiIdle]}>{r.emoji}</Text>
+                {r.count > 0 ? <Text style={[type.caption, styles.count]}>{r.count}</Text> : null}
+              </Pressable>
+            ))}
+          </View>
           <Pressable
             onPress={() => onOpenComments(item)}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={t.feed.comments(commentCount)}
-            style={({ pressed }) => [styles.reaction, styles.commentButton, pressed && styles.pressed]}
+            testID="post-comments"
+            style={({ pressed }) => pressed && styles.pressed}
           >
-            <Ionicons name="chatbubble-outline" size={17} color={colors.text} />
-            {commentCount > 0 ? <Text style={[type.caption, styles.count]}>{commentCount}</Text> : null}
+            <Text style={[type.body, styles.muted]}>
+              {commentCount > 0 ? t.feed.viewComments(commentCount) : t.feed.addComment}
+            </Text>
           </Pressable>
         </View>
       ) : (
@@ -143,53 +153,45 @@ export const PostCard = memo(function PostCard({
 });
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.sm + 2 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  card: { gap: spacing.md },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg },
   author: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm + 2,
   },
   headerText: { flex: 1 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  photo: { paddingHorizontal: spacing.sm },
   badge: { position: 'absolute', top: spacing.md, right: spacing.md },
   username: { color: colors.text },
   muted: { color: colors.textMuted },
+  below: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   strangerFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     minHeight: 38,
+    paddingHorizontal: spacing.lg,
   },
   grow: { flex: 1 },
-  footer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    alignItems: 'center',
-  },
+  reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, alignItems: 'center' },
   reaction: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    minHeight: 38,
-    minWidth: 48,
+    minHeight: 36,
+    minWidth: 44,
     justifyContent: 'center',
-    backgroundColor: colors.surface,
     borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1.5,
-    borderColor: colors.surface,
+    paddingHorizontal: spacing.sm + 2,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
-  reactionMine: {
-    borderColor: colors.accent,
-    backgroundColor: colors.surfaceAlt,
-  },
-  commentButton: { marginLeft: 'auto' },
-  pressed: { opacity: 0.7, transform: [{ scale: 0.96 }] },
-  emoji: { fontSize: 17 },
-  emojiIdle: { opacity: 0.55 },
-  count: { color: colors.text },
-  countMine: { color: colors.accent },
+  reactionMine: { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+  pressed: { opacity: 0.6, transform: [{ scale: 0.96 }] },
+  emoji: { fontSize: 20 },
+  emojiIdle: { opacity: 0.45 },
+  count: { color: colors.text, fontWeight: '700' },
 });

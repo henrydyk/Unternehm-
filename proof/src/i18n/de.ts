@@ -174,6 +174,8 @@ export const de = {
     emptyText: 'Hier siehst du die Proofs deiner Freunde.',
     react: (emoji: string) => `Mit ${emoji} reagieren`,
     comments: (n: number) => (n === 1 ? '1 Kommentar' : `${n} Kommentare`),
+    viewComments: (n: number) => (n === 1 ? '1 Kommentar ansehen' : `Alle ${n} Kommentare ansehen`),
+    addComment: 'Kommentar hinzufügen …',
     more: 'Mehr Optionen',
     openProfile: (username: string) => `Profil von ${username}`,
     findFriends: 'Freunde finden',
@@ -559,6 +561,7 @@ export const de = {
   post: {
     verified: 'Verifiziert',
     photoPlaceholder: 'Beispielbild',
+    swapPhotos: 'Fotos tauschen',
     distance: 'Distanz',
     duration: 'Zeit',
     pace: 'Tempo',
