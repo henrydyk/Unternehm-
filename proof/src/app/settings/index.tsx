@@ -4,6 +4,7 @@ import { useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
+import { ReminderSettings } from '@/components/ReminderSettings';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { VisibilityPicker } from '@/components/VisibilityPicker';
@@ -62,6 +63,8 @@ export default function SettingsScreen() {
           </Text>
         </View>
       ) : null}
+
+      {me ? <ReminderSettings streak={me} /> : null}
 
       <View style={styles.group}>
         <Row icon="shield-checkmark-outline" label={t.settings.privacy} href="/settings/privacy" />

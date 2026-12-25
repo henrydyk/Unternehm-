@@ -62,6 +62,28 @@ export const de = {
     safe: (n: number) => `Heute erledigt. ${n === 1 ? '1 Tag' : `${n} Tage`} in Folge.`,
     none: 'Noch keine Streak. Dein nächster Proof startet sie.',
   },
+  reminders: {
+    atRisk: (n: number, hours: number) => ({
+      title: `Deine ${n}er-Streak 🔥`,
+      body: `Noch ${hours} Std., sonst ist sie weg. Mach heute deinen Proof.`,
+    }),
+    noStreak: (hours: number) => ({
+      title: 'Zeit für deinen Proof',
+      body: `Noch ${hours} Std. heute. Dein Proof startet eine neue Streak.`,
+    }),
+    later: (hours: number) => ({
+      title: 'Heute schon deinen Proof?',
+      body: `Noch ${hours} Std. bis Mitternacht. Jeder Tag zählt für deine Streak.`,
+    }),
+    channel: 'Streak-Erinnerung',
+    title: 'ERINNERUNG AM ABEND',
+    toggle: 'Erinnern, wenn der Proof fehlt',
+    hint: 'Kommt nur an Tagen ohne Proof. Uhrzeit nach deutscher Zeit.',
+    hour: (h: number) => `${h}:00`,
+    denied: 'Benachrichtigungen sind aus. Erlaube sie in den Einstellungen des Handys.',
+    phoneOnly: 'Erinnerungen gibt es nur in der App auf dem Handy.',
+    failed: 'Hat nicht geklappt. Versuch es nochmal.',
+  },
   onboarding: {
     start: "Los geht's",
     testUser: 'Als Testnutzer starten',

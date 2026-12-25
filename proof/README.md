@@ -189,6 +189,13 @@ Person blockieren.
 - **Streak:** Ein Tag (deutsche Zeit) ohne Proof setzt sie auf 0, ohne Ruhetage. Im Profil und
   auf „Start“ siehst du, ob du heute schon dran warst. Wenn nicht, läuft ein Countdown bis
   Mitternacht.
+- **Erinnerung am Abend:** Profil → Zahnrad → „Erinnern, wenn der Proof fehlt“ einschalten und
+  eine Uhrzeit wählen (18–22 Uhr, deutsche Zeit). Das Handy fragt einmal nach der Erlaubnis.
+  Die Erinnerung kommt nur an Tagen ohne Proof, z. B. „Deine 12er-Streak 🔥 – Noch 4 Std.,
+  sonst ist sie weg.“ Sie wird beim Öffnen der App und nach jedem Post neu geplant. Expo Go
+  zeigt beim ersten Einschalten eine gelbe Warnung zu Push-Nachrichten, die kannst du
+  ignorieren: Diese Erinnerung kommt vom Handy selbst, nicht vom Server. Im Browser gibt es
+  sie nicht.
 - **Challenges:** Tab „Challenges“ → ＋. Name, was zählt (Kilometer, Minuten oder Anzahl
   Proofs), diese oder nächste Woche, Freunde einladen. Eingeladene sehen die Rangliste erst,
   wenn sie „Mitmachen“ tippen. Es zählen nur Proofs (verifizierte Aktivität **mit** Post),

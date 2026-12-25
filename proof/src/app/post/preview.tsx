@@ -13,6 +13,7 @@ import { dataStore, DataStoreError } from '@/data';
 import type { Activity, LatLng, PostVisibility } from '@/data/types';
 import { usePostDraft } from '@/hooks/postDraft';
 import { useNow } from '@/hooks/useNow';
+import { syncRemindersNow } from '@/hooks/useReminderSync';
 import { t } from '@/i18n';
 import { formatClock } from '@/lib/format';
 import { postErrorText } from '@/lib/postErrors';
@@ -79,6 +80,7 @@ export default function PreviewScreen() {
         visibility,
       });
       setDraft(null);
+      syncRemindersNow();
       // Back to the feed, where the new proof is on top.
       router.dismissTo('/');
     } catch (e) {

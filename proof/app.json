@@ -47,7 +47,13 @@
           "barcodeScannerEnabled": true
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "color": "#C8FF3D"
+        }
+      ]
     ],
     "scheme": "proof",
     "backgroundColor": "#0A0A0B",

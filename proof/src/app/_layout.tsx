@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '@/data/session';
+import { useReminderSync } from '@/hooks/useReminderSync';
 import { colors } from '@/theme';
 
 const navTheme = {
@@ -20,6 +21,7 @@ const navTheme = {
 
 function RootStack() {
   const { ready, userId } = useSession();
+  useReminderSync(ready ? userId : null);
 
   if (!ready) {
     return (
