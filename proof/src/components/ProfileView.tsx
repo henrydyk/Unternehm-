@@ -90,6 +90,7 @@ export function ProfileView({
           posts={byDay}
           today={today}
           onPressDay={(date) => router.push({ pathname: '/day/[userId]/[date]', params: { userId: profile.id, date } })}
+          onShareMonth={own ? (month) => router.push({ pathname: '/recap/[month]', params: { month } }) : undefined}
         />
         <StreakBadges streakBest={profile.streakBest} streak={streak} />
         <PersonalBests bests={bests} />

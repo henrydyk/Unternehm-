@@ -9,6 +9,7 @@ import { useProofLock } from '@/hooks/useProofLock';
 import { formatLongDate } from '@/lib/format';
 import { colors, radius, spacing, type } from '@/theme';
 
+import { Pill } from './Pill';
 import { Photo } from './ProofPhoto';
 
 interface ProofCalendarProps {
@@ -18,6 +19,8 @@ interface ProofCalendarProps {
   posts: ReadonlyMap<string, readonly FeedItem[]>;
   today: string;
   onPressDay: (date: string) => void;
+  /** Own calendar: a button to share the shown month as a story image. */
+  onShareMonth?: (month: string) => void;
 }
 
 /**
@@ -25,7 +28,7 @@ interface ProofCalendarProps {
  * tapping it opens that day's posts. A proof whose post I cannot see (e.g. a
  * friend's "Nur ich") is a volt square without a photo.
  */
-export function ProofCalendar({ days, posts, today, onPressDay }: ProofCalendarProps) {
+export function ProofCalendar({ days, posts, today, onPressDay, onShareMonth }: ProofCalendarProps) {
   const current = monthOf(today);
   const oldest = addMonths(current, -(CALENDAR_MONTHS - 1));
   const [month, setMonth] = useState(current);
@@ -81,6 +84,11 @@ export function ProofCalendar({ days, posts, today, onPressDay }: ProofCalendarP
         </View>
       ))}
       <Text style={[type.caption, styles.dim]}>{t.calendar.hint}</Text>
+      {onShareMonth && [...posts.keys()].some((day) => monthOf(day) === month) ? (
+        <View style={styles.share}>
+          <Pill label={t.recap.open} icon="share-outline" onPress={() => onShareMonth(month)} testID="share-month" />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -163,6 +171,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm },
   title: { flex: 1, alignItems: 'center' },
   arrow: { padding: spacing.xs },
+  share: { alignItems: 'center', marginTop: spacing.sm },
   text: { color: colors.text },
   muted: { color: colors.textMuted },
   dim: { color: colors.textDim, textAlign: 'center', marginTop: spacing.xs },

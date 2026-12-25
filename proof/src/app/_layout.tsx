@@ -48,6 +48,7 @@ function RootStack() {
         <Stack.Screen name="add/[username]" />
         <Stack.Screen name="scan" />
         <Stack.Screen name="share/[postId]" />
+        <Stack.Screen name="recap/[month]" />
         <Stack.Screen name="challenge/[id]" />
         <Stack.Screen name="challenge/new" />
         <Stack.Screen name="settings" />

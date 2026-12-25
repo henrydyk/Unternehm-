@@ -301,6 +301,18 @@ export const de = {
     notFound: 'Diesen Proof kannst du nicht teilen.',
     notFoundText: 'Teilen geht nur mit deinen eigenen Proofs.',
   },
+  recap: {
+    title: 'Monatsrückblick',
+    open: 'Monatsrückblick teilen',
+    heading: (month: string) => `Mein ${month}`,
+    proofs: 'Proofs',
+    days: 'Tage',
+    km: 'km',
+    hours: 'Stunden',
+    privateNote: '„Nur ich“-Proofs zählen in den Zahlen mit, ihre Fotos sind nicht im Bild.',
+    empty: 'In diesem Monat hast du noch keinen Proof.',
+    dialogTitle: 'Monatsrückblick teilen',
+  },
   invite: {
     title: 'Freund hinzufügen',
     self: 'Das ist dein eigener Code.',
