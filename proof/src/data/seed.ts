@@ -106,12 +106,12 @@ const POSTS: SeedPostSpec[] = [
   { user: 'lena', sport: 'run', hoursAgo: 27, durationS: 26 * 60 + 40, distanceM: 5100,
     route: { center: PLACES.tempelhof, radiusM: 640, stretch: 1.1 } },
   { user: 'lena', sport: 'run', hoursAgo: 50, durationS: 55 * 60 + 2, distanceM: 10300,
-    route: { center: PLACES.tempelhof, radiusM: 1300, stretch: 1.4 } },
+    route: { center: PLACES.tempelhof, radiusM: 1300, stretch: 1.4 }, visibility: 'public' },
   // Jonas: cyclist, streak 4
   { user: 'jonas', sport: 'ride', hoursAgo: 3, durationS: 72 * 60 + 40, distanceM: 32600,
     route: { center: PLACES.grunewald, radiusM: 3600, stretch: 1.6 } },
   { user: 'jonas', sport: 'ride', hoursAgo: 29, durationS: 49 * 60 + 10, distanceM: 21400,
-    route: { center: PLACES.grunewald, radiusM: 2500, stretch: 1.2 } },
+    route: { center: PLACES.grunewald, radiusM: 2500, stretch: 1.2 }, visibility: 'public' },
   // Mia: gym, streak 27
   { user: 'mia', sport: 'gym', hoursAgo: 2, durationS: 62 * 60, avgHeartRateBpm: 128, activeEnergyKcal: 410 },
   { user: 'mia', sport: 'gym', hoursAgo: 25, durationS: 48 * 60, avgHeartRateBpm: 121, activeEnergyKcal: 320 },

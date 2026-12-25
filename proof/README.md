@@ -66,11 +66,13 @@ Auf dem Startbildschirm „Als Testnutzer starten“ wählen:
 | `can.kickt` | Fußball | 2 | lena.laeuft, sophie.moves |
 | `sophie.moves` | Laufen + Gym | 0 (gerissen) | mia.lifts, can.kickt |
 
-Im Feed stehen nur Posts von dir und bestätigten Freunden. Reaktionen und Kommentare
-von Leuten, mit denen du nicht befreundet bist, siehst du nicht.
+Unter „Freunde“ stehen im Feed nur Posts von dir und bestätigten Freunden, unter „Entdecken“
+die öffentlichen Proofs aller. Reaktionen und Kommentare von Leuten, mit denen du nicht
+befreundet bist, siehst du nicht.
 
-Sichtbarkeit in den Testdaten: Die meisten Proofs sind „Freunde“. Sophies Gym-Workout ist
-**öffentlich** (Lena sieht es auf Sophies Profil, obwohl die beiden nicht befreundet sind),
+Sichtbarkeit in den Testdaten: Die meisten Proofs sind „Freunde“. **Öffentlich** sind Sophies
+Gym-Workout, Lenas 10-km-Lauf, Jonas’ ältere Radtour und Cans älteres Spiel (Lena sieht Sophies
+Workout unter „Entdecken“ und auf ihrem Profil, obwohl die beiden nicht befreundet sind).
 Mias ältestes Workout ist **„Nur ich“** (Freunde sehen bei Mia 2 statt 3 Proofs).
 
 Challenges in den Testdaten: „Proof-Woche“ (von lena, Can ist eingeladen), „Kilometer-Krieg“
@@ -145,7 +147,7 @@ Jeder Proof hat eine Sichtbarkeit:
 
 | Einstellung | Wer sieht den Proof |
 | --- | --- |
-| **Öffentlich** | Alle auf Proof, auf deinem Profil (z. B. nach der Suche nach deinem Namen). Im Feed erscheint er nur bei Freunden. Reagieren und kommentieren können nur Freunde. |
+| **Öffentlich** | Alle auf Proof: unter „Entdecken“ im Feed und auf deinem Profil. Reagieren und kommentieren können nur Freunde. |
 | **Freunde** (Standard) | Nur bestätigte Freunde, im Feed und auf deinem Profil. |
 | **Nur ich** | Nur du. Für deine Streak und die Challenge-Zahlen zählt er trotzdem. |
 
@@ -153,8 +155,15 @@ Jeder Proof hat eine Sichtbarkeit:
 - **Später ändern:** Im Feed bei deinem Post auf ⋯ tippen oder im Profil den Proof antippen.
 - **Voreinstellung:** Profil → Zahnrad → „Wer sieht deine neuen Proofs?“.
 - Wer blockiert ist (in beide Richtungen), sieht auch öffentliche Proofs nicht. Fotos, Strecke
-  und Zahlen folgen immer der Einstellung des Posts. Einen öffentlichen Entdecken-Feed gibt es
-  bewusst nicht.
+  und Zahlen folgen immer der Einstellung des Posts.
+
+## Entdecken
+
+Oben im Feed schaltest du zwischen **Freunde** und **Entdecken** um. Entdecken zeigt die
+neuesten öffentlichen Proofs von allen außer dir, auch von deinen Freunden. Bei Leuten, mit denen
+du nicht befreundet bist, gibt es statt der Reaktionen den Button **Anfrage senden** (oder
+**Annehmen**, wenn sie dich schon angefragt haben). Über ⋯ kannst du jeden Proof melden oder die
+Person blockieren.
 
 ## Freunde, Streaks, Challenges (Schritt 4)
 

@@ -3,13 +3,14 @@ import * as Haptics from 'expo-haptics';
 import { memo } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { FeedItem, ReactionEmoji } from '@/data/types';
+import type { FeedItem, FriendRelation, ReactionEmoji } from '@/data/types';
 import { t } from '@/i18n';
 import { formatTimeAgo } from '@/lib/format';
 import { reactionButtons } from '@/lib/reactions';
 import { colors, radius, spacing, type } from '@/theme';
 
 import { Avatar } from './Avatar';
+import { Pill } from './Pill';
 import { ProofBadge } from './ProofBadge';
 import { ProofPhoto } from './ProofPhoto';
 import { StatCard } from './StatCard';
@@ -24,6 +25,11 @@ interface PostCardProps {
   onOpenComments: (item: FeedItem) => void;
   onOpenAuthor: (item: FeedItem) => void;
   onMore: (item: FeedItem) => void;
+  /** Strangers' public posts (no reactions): how we are related, for the request button. */
+  relation?: FriendRelation;
+  friendActionBusy?: boolean;
+  /** Sends a request, or accepts theirs. */
+  onFriendAction?: (item: FeedItem) => void;
 }
 
 export const PostCard = memo(function PostCard({
@@ -34,6 +40,9 @@ export const PostCard = memo(function PostCard({
   onOpenComments,
   onOpenAuthor,
   onMore,
+  relation = 'none',
+  friendActionBusy = false,
+  onFriendAction,
 }: PostCardProps) {
   const { post, author, activity, route, commentCount } = item;
   return (
@@ -77,35 +86,58 @@ export const PostCard = memo(function PostCard({
       </ProofPhoto>
       <StatCard activity={activity} showBadge={false} route={route} />
 
-      <View style={styles.footer}>
-        {reactionButtons(item.reactions).map((r) => (
+      {item.canInteract ? (
+        <View style={styles.footer}>
+          {reactionButtons(item.reactions).map((r) => (
+            <Pressable
+              key={r.emoji}
+              onPress={() => {
+                if (Platform.OS !== 'web') void Haptics.selectionAsync();
+                onReact(item, r.emoji as ReactionEmoji);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={t.feed.react(r.emoji)}
+              accessibilityState={{ selected: r.mine }}
+              style={({ pressed }) => [styles.reaction, r.mine && styles.reactionMine, pressed && styles.pressed]}
+            >
+              <Text style={[styles.emoji, r.count === 0 && styles.emojiIdle]}>{r.emoji}</Text>
+              {r.count > 0 ? (
+                <Text style={[type.caption, r.mine ? styles.countMine : styles.count]}>{r.count}</Text>
+              ) : null}
+            </Pressable>
+          ))}
           <Pressable
-            key={r.emoji}
-            onPress={() => {
-              if (Platform.OS !== 'web') void Haptics.selectionAsync();
-              onReact(item, r.emoji as ReactionEmoji);
-            }}
+            onPress={() => onOpenComments(item)}
             accessibilityRole="button"
-            accessibilityLabel={t.feed.react(r.emoji)}
-            accessibilityState={{ selected: r.mine }}
-            style={({ pressed }) => [styles.reaction, r.mine && styles.reactionMine, pressed && styles.pressed]}
+            accessibilityLabel={t.feed.comments(commentCount)}
+            style={({ pressed }) => [styles.reaction, styles.commentButton, pressed && styles.pressed]}
           >
-            <Text style={[styles.emoji, r.count === 0 && styles.emojiIdle]}>{r.emoji}</Text>
-            {r.count > 0 ? (
-              <Text style={[type.caption, r.mine ? styles.countMine : styles.count]}>{r.count}</Text>
-            ) : null}
+            <Ionicons name="chatbubble-outline" size={17} color={colors.text} />
+            {commentCount > 0 ? <Text style={[type.caption, styles.count]}>{commentCount}</Text> : null}
           </Pressable>
-        ))}
-        <Pressable
-          onPress={() => onOpenComments(item)}
-          accessibilityRole="button"
-          accessibilityLabel={t.feed.comments(commentCount)}
-          style={({ pressed }) => [styles.reaction, styles.commentButton, pressed && styles.pressed]}
-        >
-          <Ionicons name="chatbubble-outline" size={17} color={colors.text} />
-          {commentCount > 0 ? <Text style={[type.caption, styles.count]}>{commentCount}</Text> : null}
-        </Pressable>
-      </View>
+        </View>
+      ) : (
+        <View style={styles.strangerFooter}>
+          <Ionicons name="lock-closed-outline" size={14} color={colors.textMuted} />
+          <Text style={[type.caption, styles.muted, styles.grow]}>{t.discover.friendsOnly}</Text>
+          {onFriendAction ? (
+            <Pill
+              label={
+                relation === 'outgoing'
+                  ? t.friends.requested
+                  : relation === 'incoming'
+                    ? t.friends.accept
+                    : t.friends.add
+              }
+              icon={relation === 'outgoing' ? 'checkmark' : 'person-add-outline'}
+              primary={relation !== 'outgoing'}
+              disabled={relation === 'outgoing' || friendActionBusy}
+              onPress={() => onFriendAction(item)}
+              testID="post-friend-action"
+            />
+          ) : null}
+        </View>
+      )}
     </View>
   );
 });
@@ -113,13 +145,30 @@ export const PostCard = memo(function PostCard({
 const styles = StyleSheet.create({
   card: { gap: spacing.sm + 2 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  author: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
   headerText: { flex: 1 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   badge: { position: 'absolute', top: spacing.md, right: spacing.md },
   username: { color: colors.text },
   muted: { color: colors.textMuted },
-  footer: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
+  strangerFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 38,
+  },
+  grow: { flex: 1 },
+  footer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    alignItems: 'center',
+  },
   reaction: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -133,7 +182,10 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.surface,
   },
-  reactionMine: { borderColor: colors.accent, backgroundColor: colors.surfaceAlt },
+  reactionMine: {
+    borderColor: colors.accent,
+    backgroundColor: colors.surfaceAlt,
+  },
   commentButton: { marginLeft: 'auto' },
   pressed: { opacity: 0.7, transform: [{ scale: 0.96 }] },
   emoji: { fontSize: 17 },

@@ -104,6 +104,11 @@ export interface DataStore {
   // --- Posts / feed ----------------------------------------------------
   /** Posts of me and my friends that I may see, newest first, without blocked users. */
   getFeed(): Promise<FeedItem[]>;
+  /**
+   * Discover: everyone's public posts except my own, newest first, without
+   * blocked users. Friends' posts are in it too; only those allow reactions.
+   */
+  getDiscover(): Promise<FeedItem[]>;
   /** A user's posts that I may see: all of mine, friends' public and friends posts, strangers' public ones. */
   getPostsOfUser(userId: string): Promise<FeedItem[]>;
   /**
@@ -175,6 +180,9 @@ export interface DataStore {
   /** Deletes the signed-in user and all their data, then signs out. */
   deleteAccount(): Promise<void>;
 }
+
+/** Discover shows at most this many posts (newest first). */
+export const DISCOVER_LIMIT = 50;
 
 export interface NewProfileInput {
   username: string;

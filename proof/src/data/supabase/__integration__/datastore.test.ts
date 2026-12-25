@@ -180,7 +180,13 @@ describe('SupabaseDataStore', () => {
     const onProfile = await sophie.ds.getPostsOfUser(lena.id);
     expect(onProfile.map((f) => f.post.id)).toEqual([post.id]);
     expect(onProfile[0]!.author).toEqual({ id: lena.id, username: lena.username });
+    expect(onProfile[0]!.canInteract).toBe(false);
     expect(onProfile[0]!.route!.length).toBeGreaterThan(10);
+    // Discover: Sophie finds it there; Jonas, a friend, too, and he may react.
+    const discovered = (await sophie.ds.getDiscover()).find((f) => f.post.id === post.id);
+    expect(discovered?.canInteract).toBe(false);
+    expect((await jonas.ds.getDiscover()).find((f) => f.post.id === post.id)?.canInteract).toBe(true);
+    expect((await lena.ds.getDiscover()).map((f) => f.post.id)).not.toContain(post.id);
     expect((await fetch(onProfile[0]!.photos.back)).status).toBe(200);
     expect(await code(sophie.ds.toggleReaction(post.id, '🔥'))).toBe('notAllowed');
     expect(await code(sophie.ds.addComment(post.id, 'hi'))).toBe('notAllowed');
@@ -190,6 +196,7 @@ describe('SupabaseDataStore', () => {
     expect(await jonas.ds.getPost(post.id)).toBeNull();
     expect(await jonas.ds.getActivity(activity.id)).toBeNull();
     expect(await sophie.ds.getPostsOfUser(lena.id)).toEqual([]);
+    expect((await sophie.ds.getDiscover()).map((f) => f.post.id)).not.toContain(post.id);
     expect(await code(jonas.ds.setPostVisibility(post.id, 'public'))).toBe('notFound');
     expect((await lena.ds.getPost(post.id))!.post.visibility).toBe('private');
 

@@ -261,4 +261,6 @@ export interface FeedItem {
   route: LatLng[] | null;
   reactions: ReactionCount[];
   commentCount: number;
+  /** I may react and comment: my own post or a friend's. False on strangers' public posts. */
+  canInteract: boolean;
 }

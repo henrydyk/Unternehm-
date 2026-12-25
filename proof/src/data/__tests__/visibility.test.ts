@@ -55,7 +55,8 @@ describe('post visibility', () => {
     await as(sophie);
     expect((await store.getFeed()).map((i) => i.post.id)).not.toContain(post.id);
     const onProfile = await store.getPostsOfUser(lena);
-    expect(onProfile.map((i) => i.post.id)).toEqual([post.id]);
+    expect(onProfile.map((i) => i.post.id)).toContain(post.id);
+    expect(onProfile.every((i) => i.post.visibility === 'public')).toBe(true);
     expect(onProfile[0]?.author).toEqual({ id: lena, username: 'lena.laeuft' });
     expect(await store.getPost(post.id)).not.toBeNull();
     expect(await store.getActivity(post.activityId)).not.toBeNull();
@@ -83,7 +84,9 @@ describe('post visibility', () => {
 
     await as(sophie);
     expect(await store.getPost(post.id)).toBeNull();
-    expect(await store.getPostsOfUser(lena)).toEqual([]);
+    const onProfile = await store.getPostsOfUser(lena);
+    expect(onProfile.map((i) => i.post.id)).not.toContain(post.id);
+    expect(onProfile.every((i) => i.post.visibility === 'public')).toBe(true);
     expect(await store.getActivity(post.activityId)).toBeNull();
     expect(await errorCode(store.toggleReaction(post.id, '🔥'))).toBe('notFound');
   });
@@ -152,7 +155,42 @@ describe('post visibility', () => {
     expect(await store.getProfile(lena)).not.toHaveProperty('defaultPostVisibility');
   });
 
-  it('seed: one public, one private example', async () => {
+  it('discover: everyone’s public posts but mine, reactions only from friends', async () => {
+    const { store, as, lenaPosts } = await setup();
+    const own = await lenaPosts('public');
+    const hidden = await lenaPosts('friends');
+
+    // Lena sees public posts of friends (Jonas, Can) and of Sophie, never her own.
+    const mine = await store.getDiscover();
+    expect(mine.map((i) => i.post.id)).not.toContain(own.id);
+    expect(mine.every((i) => i.post.visibility === 'public')).toBe(true);
+    expect(new Set(mine.map((i) => i.author.username))).toEqual(new Set(['jonas_rad', 'can.kickt', 'sophie.moves']));
+    expect(mine.map((i) => i.post.createdAt)).toEqual(mine.map((i) => i.post.createdAt).sort().reverse());
+    expect(mine.find((i) => i.author.id === jonas)?.canInteract).toBe(true);
+    expect(mine.find((i) => i.author.id === sophie)?.canInteract).toBe(false);
+
+    // Sophie, a stranger, finds Lena's public post there but not the friends one.
+    await as(sophie);
+    const hers = await store.getDiscover();
+    expect(hers.map((i) => i.post.id)).toContain(own.id);
+    expect(hers.map((i) => i.post.id)).not.toContain(hidden.id);
+    expect(hers.find((i) => i.post.id === own.id)?.canInteract).toBe(false);
+
+    // A block removes the other person's posts from discover, both ways.
+    await store.blockUser(lena);
+    expect((await store.getDiscover()).some((i) => i.author.id === lena)).toBe(false);
+    await as(lena);
+    expect((await store.getDiscover()).some((i) => i.author.id === sophie)).toBe(false);
+  });
+
+  it('feed items say whether I may react', async () => {
+    const { store, as } = await setup();
+    await as(lena);
+    expect((await store.getFeed()).every((i) => i.canInteract)).toBe(true);
+    expect((await store.getPostsOfUser(sophie)).every((i) => !i.canInteract)).toBe(true);
+  });
+
+  it('seed: public and private examples', async () => {
     const { store, as } = await setup();
     await as(lena);
     // Sophie is no friend of Lena, but her gym workout is public.

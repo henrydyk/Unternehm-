@@ -120,6 +120,13 @@ export const de = {
     openProfile: (username: string) => `Profil von ${username}`,
     findFriends: 'Freunde finden',
     newPosts: 'Neue Proofs',
+    modes: { friends: 'Freunde', discover: 'Entdecken' },
+  },
+  discover: {
+    hint: 'Öffentliche Proofs von allen auf Proof. Reagieren geht bei Freunden.',
+    emptyTitle: 'Noch keine öffentlichen Proofs.',
+    emptyText: 'Stell deinen nächsten Proof auf „Öffentlich“, dann sehen ihn hier alle.',
+    friendsOnly: 'Nur Freunde reagieren',
   },
   friends: {
     title: 'Freunde',
@@ -197,7 +204,7 @@ export const de = {
     change: 'Sichtbarkeit ändern',
     options: { public: 'Öffentlich', friends: 'Freunde', private: 'Nur ich' },
     hints: {
-      public: 'Für alle auf Proof, auf deinem Profil. Reagieren können nur Freunde.',
+      public: 'Für alle auf Proof, unter „Entdecken“ und auf deinem Profil. Reagieren können nur Freunde.',
       friends: 'Nur für deine Freunde.',
       private: 'Nur für dich. Zählt trotzdem für deine Streak.',
     },

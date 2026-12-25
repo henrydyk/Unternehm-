@@ -11,6 +11,7 @@ import { berlinDate, weekStartOf } from '@/verification/time';
 
 import {
   DataStoreError,
+  DISCOVER_LIMIT,
   type DataStore,
   type NewChallengeInput,
   type NewPostInput,
@@ -514,6 +515,18 @@ export class SupabaseDataStore implements DataStore {
     return this.toFeedItems(me, (data ?? []) as unknown as PostRow[]);
   }
 
+  async getDiscover(): Promise<FeedItem[]> {
+    const me = this.requireUser();
+    // discover_posts(): public posts of everyone but me; the posts policy removes blocks.
+    const { data, error } = await this.client
+      .rpc('discover_posts')
+      .select(POST_SELECT)
+      .order('created_at', { ascending: false })
+      .limit(DISCOVER_LIMIT);
+    if (error) throw failure(error);
+    return this.toFeedItems(me, (data ?? []) as unknown as PostRow[]);
+  }
+
   async getPostsOfUser(userId: string): Promise<FeedItem[]> {
     const me = this.requireUser();
     const { data, error } = await this.client
@@ -636,6 +649,9 @@ export class SupabaseDataStore implements DataStore {
       route: activity.tracks_public?.polyline ?? null,
       reactions: countReactions(row.reactions ?? [], me),
       commentCount: row.comments?.[0]?.count ?? 0,
+      // The author embed follows the profiles policy (me and friends, no blocks):
+      // exactly the people whose posts I may react to and comment on.
+      canInteract: row.author !== null,
     }));
   }
 

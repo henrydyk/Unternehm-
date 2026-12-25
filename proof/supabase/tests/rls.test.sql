@@ -459,6 +459,9 @@ select pg_temp.check(not exists (select 1 from public.profiles where id = '00000
 select pg_temp.check((select username from public.find_user_by_id('00000000-0000-4000-8000-000000000005')) = 'sophie.moves', 'find_user_by_id returns the name only');
 select pg_temp.check(not exists (select 1 from public.feed_posts() where user_id = '00000000-0000-4000-8000-000000000005'), 'public posts of strangers are not in the feed');
 select pg_temp.check(exists (select 1 from public.feed_posts() where user_id = '00000000-0000-4000-8000-000000000002'), 'friends'' posts are in the feed');
+select pg_temp.check(exists (select 1 from public.discover_posts() where id = '00000000-0000-4000-8002-000000000005'), 'public posts of strangers are in discover');
+select pg_temp.check(not exists (select 1 from public.discover_posts() where visibility <> 'public'), 'discover has public posts only');
+select pg_temp.check(not exists (select 1 from public.discover_posts() where user_id = auth.uid()), 'discover leaves out my own posts');
 do $$ begin
   insert into public.reactions (post_id, user_id, emoji) values ('00000000-0000-4000-8002-000000000005', auth.uid(), '🔥');
   raise exception 'FAILED: stranger reacted on a public post';
@@ -474,6 +477,7 @@ end $$;
 insert into public.blocks (blocker_id, blocked_id) values (auth.uid(), '00000000-0000-4000-8000-000000000005');
 select pg_temp.check(not exists (select 1 from public.posts where id = '00000000-0000-4000-8002-000000000005'), 'blocking hides a public post');
 select pg_temp.check(not exists (select 1 from storage.objects where name like '00000000-0000-4000-8000-000000000005/%'), 'blocking hides its photo');
+select pg_temp.check(not exists (select 1 from public.discover_posts() where user_id = '00000000-0000-4000-8000-000000000005'), 'blocking removes the posts from discover');
 delete from public.blocks where blocker_id = auth.uid() and blocked_id = '00000000-0000-4000-8000-000000000005';
 
 -- Lena makes her new post private: Jonas, a friend, loses post, activity and photos.

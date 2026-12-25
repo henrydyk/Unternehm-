@@ -392,13 +392,23 @@ $$;
 
 -- Feed: posts of me and my friends. Security invoker, so the posts policy
 -- still decides (no private posts of others, no blocks). Strangers' public
--- posts are only on their profile: there is no discover feed.
+-- posts are in discover_posts() and on their profile.
 create function public.feed_posts()
 returns setof public.posts
 language sql stable security invoker set search_path = ''
 as $$
   select p.* from public.posts p
   where p.user_id = auth.uid() or private.are_friends(auth.uid(), p.user_id);
+$$;
+
+-- Discover: everyone's public posts except my own. Security invoker as well,
+-- so the posts policy removes blocks in either direction.
+create function public.discover_posts()
+returns setof public.posts
+language sql stable security invoker set search_path = ''
+as $$
+  select p.* from public.posts p
+  where p.visibility = 'public' and p.user_id <> auth.uid();
 $$;
 
 -- Open friend requests (incoming + outgoing) with nothing but the username.
@@ -568,6 +578,7 @@ grant execute on all functions in schema private to authenticated;
 grant execute on function public.find_user_by_username(text) to authenticated;
 grant execute on function public.find_user_by_id(uuid) to authenticated;
 grant execute on function public.feed_posts() to authenticated;
+grant execute on function public.discover_posts() to authenticated;
 grant execute on function public.friend_requests() to authenticated;
 grant execute on function public.challenge_leaderboard(uuid) to authenticated;
 grant execute on function public.username_available(text) to anon, authenticated;

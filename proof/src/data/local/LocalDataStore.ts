@@ -11,6 +11,7 @@ import { addDays, berlinDate, weekStartOf } from '@/verification/time';
 
 import {
   DataStoreError,
+  DISCOVER_LIMIT,
   type ActivitySubmission,
   type DataStore,
   type NewChallengeInput,
@@ -484,6 +485,16 @@ export class LocalDataStore implements DataStore {
       .filter((item): item is FeedItem => item !== null);
   }
 
+  async getDiscover(): Promise<FeedItem[]> {
+    const viewer = this.requireUser();
+    return this.db.posts
+      .filter((post) => post.visibility === 'public' && post.userId !== viewer && canSeePost(this.db, viewer, post))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, DISCOVER_LIMIT)
+      .map((post) => this.toFeedItem(viewer, post))
+      .filter((item): item is FeedItem => item !== null);
+  }
+
   async getPostsOfUser(userId: string): Promise<FeedItem[]> {
     const viewer = this.requireUser();
     return this.db.posts
@@ -590,6 +601,7 @@ export class LocalDataStore implements DataStore {
       route: track?.polyline ?? null,
       reactions: this.reactionsOf(viewer, post.id),
       commentCount: this.visibleComments(viewer, post.id).length,
+      canInteract: canInteractWithPost(this.db, viewer, post),
     };
   }
 

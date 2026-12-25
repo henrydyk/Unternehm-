@@ -21,7 +21,7 @@ Tim ist kein Entwickler. Erkläre ihm nach jedem Schritt in einfachen Worten, wa
 | Fotos | Erst Rückkamera, dann Frontkamera, direkt nacheinander. **Kein** Galerie-Upload, kein Image-Picker. |
 | Design | Dunkles Theme, große Zahlen, wenig Text, schnell. Sprache Deutsch (Strings zentral in `src/i18n/de.ts`, damit Englisch später leicht kommt). |
 
-**Bewusst NICHT im MVP:** öffentlicher Entdecken-Feed, Direktnachrichten, Videos, Bezahlfunktionen, Marken-Challenges.
+**Bewusst NICHT im MVP:** Direktnachrichten, Videos, Bezahlfunktionen, Marken-Challenges. (Den öffentlichen Entdecken-Feed hat Tim im Dezember 2026 doch gewünscht, siehe Entscheidungslog.)
 
 ## 2. Stack
 
@@ -241,9 +241,10 @@ Halte `README.md` (in diesem Ordner) laufend aktuell, auf Deutsch: Voraussetzung
 - Feed-Karte: „Verifiziert“ sitzt oben rechts auf dem Foto, die gekürzte Route steckt in der Stats-Karte (`StatCard route`), Posts trennt eine Haarlinie. Avatare sind getönte Kreise ohne Pink, Gym hat das Symbol `weight-lifter`.
 - Start ist im Tab-Bar ein Volt-Button. Der Feed-Header zeigt die eigene Streak (`StreakChip`, gefüllt, sobald heute ein Proof gepostet ist). Der Willkommens-Screen erklärt die drei Schritte. Sport-Kacheln nutzen kurze Namen (`sportsTile`).
 - Sichtbarkeit pro Post (Tims Wunsch, ergänzt das Briefing): `public` | `friends` | `private` (`POST_VISIBILITIES`, SQL-Enum `post_visibility`), Standard `friends`. Die Voreinstellung steht in `profiles.default_post_visibility` und ist nur für den Besitzer lesbar (`my_profile()`).
-- „Öffentlich“ heißt: sichtbar für alle ohne Blockierung in eine Richtung, aber nur auf dem Profil. Kein Entdecken-Feed (laut Briefing nicht im MVP), der Feed bleibt bei mir und Freunden (`feed_posts()`). Das Profil Fremder bleibt privat: Name per `find_user_by_id()` (wie die Suche), keine Streak.
+- „Öffentlich“ heißt: sichtbar für alle ohne Blockierung in eine Richtung, auf dem Profil und unter „Entdecken“. Der Feed „Freunde“ bleibt bei mir und Freunden (`feed_posts()`). Das Profil Fremder bleibt privat: Name per `find_user_by_id()` (wie die Suche), keine Streak.
 - Reagieren und kommentieren nur Besitzer und Freunde, auch bei öffentlichen Posts (`can_interact_with_post`, sonst `notAllowed`). Grund: 18+-Community ohne Moderation, keine Kommentare von Fremden.
 - „Nur ich“-Posts zählen für Streak und Challenge-Ranglisten (dort stehen nur Summen, keine Posts).
 - Aktivität, gekürzte Route und Fotos folgen dem Post (`can_see_activity`, `can_see_photo`). Eine Aktivität ohne Post sieht nur der Besitzer. Das ist strenger als vorher (Freunde sahen sie), damit „Nur ich“ wirklich privat bleibt.
 - Nur die Sichtbarkeit eines Posts lässt sich nachträglich ändern (Spaltenrecht `update (visibility)`). Realtime liefert auch öffentliche Posts Fremder, `subscribeToFeed` meldet nur die von Freunden.
 - UI: Auswahl in der Post-Vorschau (`VisibilityPicker`), Voreinstellung in den Einstellungen, Ändern über ⋯ am eigenen Post oder Antippen im eigenen Profil (`VisibilitySheet`). Eigene Posts zeigen ihre Sichtbarkeit. Suchtreffer öffnen das Profil, Fremde sehen dort Name, Anfrage-Button und öffentliche Proofs.
+- Entdecken-Feed (Tims Wunsch, hebt die Briefing-Ausnahme auf): Umschalter „Freunde | Entdecken“ oben im Feed. Entdecken zeigt die neuesten 50 öffentlichen Posts aller außer mir (`discover_posts()`, security invoker, Blockierungen filtert die Posts-Policy), auch die von Freunden. `FeedItem.canInteract` sagt, ob ich reagieren darf (in Supabase: der Autor-Embed ist da, die Profiles-Policy deckt genau mich und Freunde ab). Bei Fremden stehen statt Reaktionen „Nur Freunde reagieren“ und der Button „Anfrage senden“ bzw. „Annehmen“. Melden und Blockieren gehen wie überall über ⋯. Seed: Lenas 10-km-Lauf und Jonas’ ältere Radtour sind zusätzlich öffentlich.

@@ -1,6 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
 import { FriendsButton } from '@/components/FriendsButton';
@@ -13,30 +14,69 @@ import { StreakChip } from '@/components/StreakChip';
 import { VisibilitySheet } from '@/components/VisibilitySheet';
 import { dataStore } from '@/data';
 import { useSession } from '@/data/session';
-import type { FeedItem, Post, ReactionEmoji } from '@/data/types';
+import type { FeedItem, FriendRelation, FriendRequest, Post, ReactionEmoji } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
 import { toggledReactions } from '@/lib/reactions';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing, type } from '@/theme';
 
-/** Feed: only me and confirmed friends, newest first. */
+type Mode = 'friends' | 'discover';
+
+/** Feed: me and confirmed friends. Discover: everyone's public proofs. Newest first. */
 export default function FeedScreen() {
+  const [mode, setMode] = useState<Mode>('friends');
+  const header = (
+    <>
+      <ScreenHeader
+        title={t.feed.title}
+        right={
+          <View style={styles.headerRight}>
+            <StreakChip />
+            <FriendsButton />
+          </View>
+        }
+      />
+      <ModeSwitch mode={mode} onChange={setMode} />
+    </>
+  );
+  // A separate list per mode, so each keeps its own data and scroll position logic simple.
+  return mode === 'friends' ? (
+    <PostList key="friends" mode="friends" header={header} />
+  ) : (
+    <PostList key="discover" mode="discover" header={header} />
+  );
+}
+
+interface ListData {
+  items: FeedItem[];
+  /** Open friend requests, for the button on strangers' posts in discover. */
+  requests: FriendRequest[];
+}
+
+async function loadList(mode: Mode): Promise<ListData> {
+  if (mode === 'friends') return { items: await dataStore.getFeed(), requests: [] };
+  const [items, requests] = await Promise.all([dataStore.getDiscover(), dataStore.listFriendRequests()]);
+  return { items, requests };
+}
+
+function PostList({ mode, header }: { mode: Mode; header: ReactElement }) {
   const router = useRouter();
   const { userId: me } = useSession();
-  const { data, refreshing, refresh, loading, update } = useFocusData(() => dataStore.getFeed());
+  const { data, refreshing, refresh, loading, update } = useFocusData(() => loadList(mode));
   const nowMs = useNow(true, 60_000);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const [menu, setMenu] = useState<ModerationTarget | null>(null);
   const [ownPost, setOwnPost] = useState<Post | null>(null);
+  const [busyUser, setBusyUser] = useState<string | null>(null);
   const list = useRef<FlatList<FeedItem>>(null);
   const [hasNewPosts, setHasNewPosts] = useState(false);
 
   // Friends' new posts (Supabase Realtime) show a button instead of jumping the list.
   useEffect(() => {
-    if (!me) return;
+    if (!me || mode !== 'friends') return;
     return dataStore.subscribeToFeed(() => setHasNewPosts(true));
-  }, [me]);
+  }, [me, mode]);
 
   const showNewPosts = useCallback(async () => {
     setHasNewPosts(false);
@@ -46,7 +86,13 @@ export default function FeedScreen() {
 
   const setReactions = useCallback(
     (postId: string, reactions: FeedItem['reactions']) =>
-      update((items) => items?.map((i) => (i.post.id === postId ? { ...i, reactions } : i))),
+      update(
+        (d) =>
+          d && {
+            ...d,
+            items: d.items.map((i) => (i.post.id === postId ? { ...i, reactions } : i)),
+          },
+      ),
     [update],
   );
 
@@ -64,7 +110,11 @@ export default function FeedScreen() {
   );
 
   const onOpenComments = useCallback(
-    (item: FeedItem) => router.push({ pathname: '/comments/[postId]', params: { postId: item.post.id } }),
+    (item: FeedItem) =>
+      router.push({
+        pathname: '/comments/[postId]',
+        params: { postId: item.post.id },
+      }),
     [router],
   );
 
@@ -85,11 +135,47 @@ export default function FeedScreen() {
     [me],
   );
 
+  const relationOf = useCallback(
+    (userId: string): FriendRelation => data?.requests.find((r) => r.userId === userId)?.direction ?? 'none',
+    [data?.requests],
+  );
+
+  const onFriendAction = useCallback(
+    async (item: FeedItem) => {
+      const userId = item.author.id;
+      setBusyUser(userId);
+      try {
+        if (relationOf(userId) === 'incoming') await dataStore.acceptFriendRequest(userId);
+        else await dataStore.sendFriendRequest(userId);
+      } catch {
+        // The list reloads either way and shows the real state.
+      }
+      await refresh();
+      setBusyUser(null);
+    },
+    [relationOf, refresh],
+  );
+
+  const empty =
+    mode === 'friends' ? (
+      <EmptyState
+        icon="people-outline"
+        title={t.feed.emptyTitle}
+        text={t.feed.emptyText}
+        action={{
+          label: t.feed.findFriends,
+          onPress: () => router.push('/friends'),
+        }}
+      />
+    ) : (
+      <EmptyState icon="compass-outline" title={t.discover.emptyTitle} text={t.discover.emptyText} />
+    );
+
   return (
     <Screen bottomInset={false} contentStyle={styles.noPad}>
       <FlatList
         ref={list}
-        data={data ?? []}
+        data={data?.items ?? []}
         keyExtractor={(item) => item.post.id}
         renderItem={({ item }) => (
           <PostCard
@@ -100,34 +186,23 @@ export default function FeedScreen() {
             onOpenComments={onOpenComments}
             onOpenAuthor={onOpenAuthor}
             onMore={onMore}
+            relation={item.canInteract ? undefined : relationOf(item.author.id)}
+            friendActionBusy={busyUser === item.author.id}
+            onFriendAction={onFriendAction}
           />
         )}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={
-          <ScreenHeader
-            title={t.feed.title}
-            right={
-              <View style={styles.headerRight}>
-                <StreakChip />
-                <FriendsButton />
-              </View>
-            }
-          />
+          <View style={styles.header}>
+            {header}
+            {mode === 'discover' && (data?.items.length ?? 0) > 0 ? (
+              <Text style={[type.caption, styles.muted]}>{t.discover.hint}</Text>
+            ) : null}
+          </View>
         }
-        ListEmptyComponent={
-          loading ? undefined : (
-            <EmptyState
-              icon="people-outline"
-              title={t.feed.emptyTitle}
-              text={t.feed.emptyText}
-              action={{ label: t.feed.findFriends, onPress: () => router.push('/friends') }}
-            />
-          )
-        }
+        ListEmptyComponent={loading ? undefined : empty}
         contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={showNewPosts} tintColor={colors.accent} />
-        }
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={showNewPosts} tintColor={colors.accent} />}
       />
       {hasNewPosts ? (
         <View style={styles.newPosts} pointerEvents="box-none">
@@ -143,8 +218,43 @@ export default function FeedScreen() {
       <VisibilitySheet
         key={ownPost?.id ?? 'closed'}
         post={ownPost}
-        onClose={() => setOwnPost(null)} onChanged={() => void refresh()} />
+        onClose={() => setOwnPost(null)}
+        onChanged={() => void refresh()}
+      />
     </Screen>
+  );
+}
+
+const MODES: { mode: Mode; icon: 'people' | 'compass' }[] = [
+  { mode: 'friends', icon: 'people' },
+  { mode: 'discover', icon: 'compass' },
+];
+
+function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
+  return (
+    <View style={styles.switch} accessibilityRole="tablist">
+      {MODES.map((m) => {
+        const selected = m.mode === mode;
+        const color = selected ? colors.accentText : colors.textMuted;
+        return (
+          <Pressable
+            key={m.mode}
+            onPress={() => onChange(m.mode)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            testID={`feed-mode-${m.mode}`}
+            style={({ pressed }) => [
+              styles.segment,
+              selected && styles.selected,
+              pressed && !selected && styles.pressed,
+            ]}
+          >
+            <Ionicons name={selected ? m.icon : `${m.icon}-outline`} size={17} color={color} />
+            <Text style={[type.bodyBold, { color }]}>{t.feed.modes[m.mode]}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -154,8 +264,42 @@ function Separator() {
 
 const styles = StyleSheet.create({
   noPad: { paddingHorizontal: 0 },
+  header: { gap: spacing.md, marginBottom: spacing.lg },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  list: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, flexGrow: 1 },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.xl },
-  newPosts: { position: 'absolute', top: spacing.md, left: 0, right: 0, alignItems: 'center' },
+  muted: { color: colors.textMuted },
+  list: {
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xxl,
+    flexGrow: 1,
+  },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
+    marginVertical: spacing.xl,
+  },
+  newPosts: {
+    position: 'absolute',
+    top: spacing.md,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  switch: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    padding: 4,
+    gap: 4,
+  },
+  segment: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 40,
+    borderRadius: radius.pill,
+  },
+  selected: { backgroundColor: colors.accent },
+  pressed: { backgroundColor: colors.surfaceAlt },
 });
