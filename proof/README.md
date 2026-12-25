@@ -82,9 +82,22 @@ sind eingeladen).
 **Testdaten neu laden:** Profil → Zahnrad → „Dev: Testdaten neu laden“. Die Beispiel-Posts
 werden dann wieder auf „gerade eben“ gesetzt (Streaks reißen sonst nach zwei Tagen).
 
+## So ist die App aufgebaut
+
+Es gibt keine Tab-Leiste mehr. Die **Startseite ist der Feed**:
+
+- **Oben links:** Freunde (mit Zahl offener Anfragen) und der Pokal für die Challenges
+- **Mitte:** „Proof“, darunter „Freunde | Entdecken“ zum Umschalten
+- **Oben rechts:** deine Streak (die Flamme leuchtet, sobald du heute gepostet hast) und dein Profil
+- **Unten:** der runde Knopf startet einen Proof. Darunter steht, wie es um deine Streak heute steht.
+
+Auf jedem Post stehen Zahlen und Route direkt auf dem Foto. Antippen tauscht Rück- und
+Frontkamera. Alles ist schwarz-weiß, Volt-Grün gibt es nur für Proof-Momente (Verifiziert,
+Streak, Kalender, Abzeichen).
+
 ## Aktivität testen (Schritt 1)
 
-**Am Schreibtisch:** Tab „Start“ → unten „Dev: Testroute abspielen“. Dort spielst du
+**Am Schreibtisch:** runder Knopf unten auf der Startseite → unten „Dev: Testroute abspielen“. Dort spielst du
 aufgezeichnete Aktivitäten ein, die genauso geprüft werden wie echte:
 
 | Testfall | Erwartet |
@@ -212,7 +225,7 @@ Person blockieren.
   zeigt beim ersten Einschalten eine gelbe Warnung zu Push-Nachrichten, die kannst du
   ignorieren: Diese Erinnerung kommt vom Handy selbst, nicht vom Server. Im Browser gibt es
   sie nicht.
-- **Challenges:** Tab „Challenges“ → ＋. Name, was zählt (Kilometer, Minuten oder Anzahl
+- **Challenges:** Pokal oben links auf der Startseite → ＋. Name, was zählt (Kilometer, Minuten oder Anzahl
   Proofs), diese oder nächste Woche, Freunde einladen. Eingeladene sehen die Rangliste erst,
   wenn sie „Mitmachen“ tippen. Es zählen nur Proofs (verifizierte Aktivität **mit** Post),
   Montag bis Sonntag. Wer die Challenge erstellt hat, kann sie löschen, alle anderen können
