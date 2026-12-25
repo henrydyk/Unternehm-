@@ -28,7 +28,7 @@ type Phase = 'connecting' | 'blocked' | 'ready' | 'running' | 'saving';
 export default function LiveScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ sport?: string }>();
-  const sport: GpsSport = params.sport === 'ride' ? 'ride' : 'run';
+  const sport: GpsSport = params.sport === 'ride' || params.sport === 'hike' ? params.sport : 'run';
 
   const [phase, setPhase] = useState<Phase>('connecting');
   const [access, setAccess] = useState<LocationAccess>('granted');

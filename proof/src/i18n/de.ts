@@ -20,24 +20,35 @@ export const de = {
   sports: {
     run: 'Laufen',
     ride: 'Rad',
+    hike: 'Wandern',
     gym: 'Gym',
+    swim: 'Schwimmen',
     team: 'Teamsport',
+    climb: 'Bouldern',
   },
   /** Big sport tiles: short enough for one line. */
   sportsTile: {
     run: 'Laufen',
     ride: 'Radfahren',
+    hike: 'Wandern',
     gym: 'Gym',
+    swim: 'Schwimmen',
     team: 'Teamsport',
+    climb: 'Bouldern',
   },
   sportsLong: {
     run: 'Laufen',
     ride: 'Radfahren',
+    hike: 'Wandern',
     gym: 'Gym / Workout',
+    swim: 'Schwimmen',
     team: 'Fußball / Teamsport',
+    climb: 'Bouldern / Klettern',
   },
   units: {
     km: 'km',
+    m: 'm',
+    per100m: '/100 m',
     min: 'min',
     kmh: 'km/h',
     bpm: 'bpm',
@@ -112,8 +123,11 @@ export const de = {
       fastest_run: 'Schnellster Lauf',
       longest_ride: 'Längste Radtour',
       fastest_ride: 'Schnellste Radtour',
+      longest_hike: 'Längste Wanderung',
+      longest_swim: 'Längste Schwimmstrecke',
       longest_gym: 'Längstes Training',
       longest_team: 'Längstes Spiel',
+      longest_climb: 'Längste Session',
     },
     newRecord: (labels: string[]) =>
       labels.length === 1 ? `Neue Bestleistung: ${labels[0]}` : `Neue Bestleistungen: ${labels.join(', ')}`,
@@ -145,7 +159,7 @@ export const de = {
     start: "Los geht's",
     testUser: 'Als Testnutzer starten',
     how: [
-      { title: 'Sport machen', text: 'Laufen, Rad, Gym oder Teamsport' },
+      { title: 'Sport machen', text: 'Laufen, Rad, Wandern, Gym, Schwimmen, Teamsport oder Bouldern' },
       { title: 'Verifizieren', text: 'Per GPS, Health-Daten oder Check-in am Platz' },
       { title: 'Proof posten', text: 'Doppelfoto, live. Nur deine Freunde sehen es.' },
     ],
@@ -362,8 +376,11 @@ export const de = {
     method: {
       run: 'mit GPS',
       ride: 'mit GPS',
+      hike: 'mit GPS',
       gym: 'über Apple Health / Health Connect',
+      swim: 'mit deiner Uhr, über Apple Health / Health Connect',
       team: 'Check-in am Platz',
+      climb: 'Check-in in der Halle',
     },
     devPlayback: 'Dev: Testroute abspielen',
   },
@@ -450,26 +467,46 @@ export const de = {
       playback: 'Testroute abspielen',
     },
     checkin: {
-      title: 'Sportplatz',
       locating: 'Suche deinen Standort …',
-      searching: 'Suche Sportplätze im Umkreis von 500 m …',
-      none: 'Kein Sportplatz im Umkreis von 500 m gefunden.',
-      error: 'Sportplätze konnten nicht geladen werden. Bist du online?',
       here: 'Du bist hier',
       away: (m: number) => `${m} m entfernt`,
-      unnamed: 'Sportplatz',
       checkIn: 'Einchecken',
-      goCloser: 'Stell dich auf den Platz, um einzuchecken.',
       refresh: 'Standort aktualisieren',
-      sessionTitle: 'Auf dem Platz',
-      inside: (n: number, total: number) => `${n} von ${total} Abfragen auf dem Platz`,
       nextQuery: (time: string) => `Nächste Standortabfrage in ${time}`,
-      rules: 'Mindestens 45 Min. und 80 % der Abfragen auf dem Platz.',
       osmCredit: 'Kartendaten © OpenStreetMap-Mitwirkende',
+    },
+    /** Check-in texts that depend on the place: a pitch or a climbing gym. */
+    checkinPlace: {
+      team: {
+        title: 'Sportplatz',
+        searching: 'Suche Sportplätze im Umkreis von 500 m …',
+        none: 'Kein Sportplatz im Umkreis von 500 m gefunden.',
+        error: 'Sportplätze konnten nicht geladen werden. Bist du online?',
+        unnamed: 'Sportplatz',
+        goCloser: 'Stell dich auf den Platz, um einzuchecken.',
+        sessionTitle: 'Auf dem Platz',
+        inside: (n: number, total: number) => `${n} von ${total} Abfragen auf dem Platz`,
+        rules: 'Mindestens 45 Min. und 80 % der Abfragen auf dem Platz.',
+      },
+      climb: {
+        title: 'Kletterhalle',
+        searching: 'Suche Kletter- und Boulderhallen im Umkreis von 500 m …',
+        none: 'Keine Kletter- oder Boulderhalle im Umkreis von 500 m gefunden.',
+        error: 'Hallen konnten nicht geladen werden. Bist du online?',
+        unnamed: 'Kletterhalle',
+        goCloser: 'Geh in die Halle, um einzuchecken.',
+        sessionTitle: 'In der Halle',
+        inside: (n: number, total: number) => `${n} von ${total} Abfragen in der Halle`,
+        rules: 'Mindestens 45 Min. und 80 % der Abfragen in der Halle. In Hallen ist GPS schwächer: Bleib in der Nähe der Fenster, wenn es hakt.',
+      },
     },
     gym: {
       title: 'Workout',
-      hint: 'Wähle ein Workout aus den letzten 24 Stunden.',
+      kind: {
+        gym: { title: 'Workout', empty: 'Kein Workout in den letzten 24 Stunden.' },
+        swim: { title: 'Schwimmen', empty: 'Keine Schwimmeinheit in den letzten 24 Stunden.' },
+      },
+      hint: 'Wähle eine Einheit aus den letzten 24 Stunden.',
       simulated:
         'Prototyp: Die Workouts sind simuliert. Echte Daten aus Apple Health / Health Connect kommen in Schritt 6.',
       empty: 'Kein Workout in den letzten 24 Stunden.',
@@ -515,6 +552,8 @@ export const de = {
         runTooShort: 'Zu kurz',
         rideValid: 'Tour 12 km',
         rideStopAndGo: 'Stop-and-go',
+        hikeValid: 'Wanderung 6 km',
+        hikeWithBus: 'Mit dem Bus',
         teamValid: '85 Min. auf dem Platz',
         teamOutside: 'Check-in außerhalb',
         teamLeftEarly: 'Zu früh gegangen',
@@ -524,8 +563,8 @@ export const de = {
       mocked_location: 'Fake-GPS erkannt: Der Standort kam nicht vom echten GPS.',
       no_signal: 'Kein brauchbares GPS-Signal. Geh nach draußen und lass die App offen.',
       time_mismatch: 'Die Uhrzeit der Aktivität passt nicht zur aktuellen Zeit. Stell Datum und Uhrzeit auf deinem Handy auf automatisch.',
-      car_sustained: (seconds: number) =>
-        `${Math.round(seconds / 60) || 1} Min. am Stück schneller als 30 km/h. Das sieht nach Auto oder Bahn aus.`,
+      car_sustained: (seconds: number, kmh: number) =>
+        `${Math.round(seconds / 60) || 1} Min. am Stück schneller als ${kmh} km/h. Das sieht nach Auto, Bus oder Bahn aus.`,
       car_stop_and_go: (cycles: number) =>
         `${cycles}-mal aus dem Stand auf Autotempo beschleunigt. Das sieht nach Autofahrt aus.`,
       implausible_share: (sharePct: number, maxPct: number) =>
@@ -541,12 +580,13 @@ export const de = {
         `Zu kurz: ${minutes} Min. Nötig sind ${minMinutes} Min.`,
       workout_too_old: (maxHours: number) =>
         `Das Workout ist schon länger als ${maxHours} Std. vorbei. Prüf es direkt nach dem Training.`,
-      venue_unknown: 'Diesen Sportplatz gibt es in OpenStreetMap nicht. Wähl einen Platz aus der Liste.',
-      checkin_outside: (meters: number) => `Beim Check-in warst du ${meters} m vom Platz entfernt.`,
+      venue_unknown:
+        'Diesen Ort gibt es in OpenStreetMap nicht, oder er passt nicht zu dieser Sportart. Wähl einen aus der Liste.',
+      checkin_outside: (meters: number) => `Beim Check-in warst du ${meters} m vom Ort entfernt.`,
       session_too_short: (minutes: number, minMinutes: number) =>
-        `Zu kurz: ${minutes} Min. Nötig sind ${minMinutes} Min. auf dem Platz.`,
+        `Zu kurz: ${minutes} Min. Nötig sind ${minMinutes} Min. vor Ort.`,
       inside_share_low: (sharePct: number, minPct: number) =>
-        `Nur ${sharePct} % der Standortabfragen auf dem Platz (nötig: ${minPct} %). App offen lassen!`,
+        `Nur ${sharePct} % der Standortabfragen vor Ort (nötig: ${minPct} %). App offen lassen!`,
     },
   },
   venueSports: {
@@ -566,6 +606,8 @@ export const de = {
     multi: 'Multisport',
     skateboard: 'Skatepark',
     fitness: 'Fitness',
+    climbing: 'Klettern',
+    bouldering: 'Bouldern',
   } as Record<string, string>,
   camera: {
     back: 'Rückkamera',

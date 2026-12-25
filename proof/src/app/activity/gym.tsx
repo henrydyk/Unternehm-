@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -11,17 +11,21 @@ import type { HealthWorkout } from '@/data/types';
 import { WORKOUT_SCENARIOS, type WorkoutScenario } from '@/dev/testWorkouts';
 import { t } from '@/i18n';
 import { showDevTools } from '@/lib/devTools';
-import { formatDuration, formatTimeAgo } from '@/lib/format';
+import { formatDuration, formatMeters, formatTimeAgo } from '@/lib/format';
 import { healthProvider } from '@/services/health';
 import { colors, radius, spacing, sportColors, type } from '@/theme';
 import { verifyHealthWorkout } from '@/verification/health';
+import type { HealthSport } from '@/verification/rules';
 
 const DAY_MS = 86_400_000;
 
-/** Gym: pick a finished workout from Apple Health / Health Connect (simulated in the prototype). */
+/** Gym or swimming: pick a finished workout from Apple Health / Health Connect (simulated in the prototype). */
 export default function GymScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ sport?: string }>();
+  const sport: HealthSport = params.sport === 'swim' ? 'swim' : 'gym';
   const G = t.activity.gym;
+  const K = G.kind[sport];
   const [scenario, setScenario] = useState<WorkoutScenario>(healthProvider.getScenario());
   const [workouts, setWorkouts] = useState<HealthWorkout[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -31,13 +35,13 @@ export default function GymScreen() {
     let cancelled = false;
     void (async () => {
       await healthProvider.requestPermission();
-      const list = await healthProvider.getRecentWorkouts(Date.now() - DAY_MS);
+      const list = await healthProvider.getRecentWorkouts(sport, Date.now() - DAY_MS);
       if (!cancelled) setWorkouts(list);
     })();
     return () => {
       cancelled = true;
     };
-  }, [scenario]);
+  }, [scenario, sport]);
 
   const pickScenario = (next: WorkoutScenario) => {
     healthProvider.setScenario(next);
@@ -49,7 +53,7 @@ export default function GymScreen() {
     setBusy(workout.id);
     setError(false);
     try {
-      const activity = await dataStore.submitActivity({ source: 'health', sport: 'gym', workout });
+      const activity = await dataStore.submitActivity({ source: 'health', sport, workout });
       router.replace({ pathname: '/activity/result', params: { id: activity.id } });
     } catch {
       setError(true);
@@ -59,16 +63,18 @@ export default function GymScreen() {
 
   return (
     <Screen scroll>
-      <ScreenHeader back title={G.title} />
+      <ScreenHeader back title={K.title} />
       <Text style={[type.body, styles.muted]}>{G.hint}</Text>
 
       <View style={styles.list}>
         {workouts === null ? (
           <ActivityIndicator color={colors.text} />
         ) : workouts.length === 0 ? (
-          <Text style={[type.body, styles.muted]}>{G.empty}</Text>
+          <Text style={[type.body, styles.muted]}>{K.empty}</Text>
         ) : (
-          workouts.map((w) => <WorkoutCard key={w.id} workout={w} busy={busy === w.id} onCheck={() => void check(w)} />)
+          workouts.map((w) => (
+            <WorkoutCard key={w.id} sport={sport} workout={w} busy={busy === w.id} onCheck={() => void check(w)} />
+          ))
         )}
         {error ? <Text style={[type.body, styles.error]}>{t.common.error}</Text> : null}
       </View>
@@ -99,19 +105,39 @@ export default function GymScreen() {
   );
 }
 
-function WorkoutCard({ workout, busy, onCheck }: { workout: HealthWorkout; busy: boolean; onCheck: () => void }) {
+function WorkoutCard({
+  sport,
+  workout,
+  busy,
+  onCheck,
+}: {
+  sport: HealthSport;
+  workout: HealthWorkout;
+  busy: boolean;
+  onCheck: () => void;
+}) {
   const G = t.activity.gym;
   const now = new Date();
   const preview = verifyHealthWorkout(workout, now.getTime());
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
-        <Text style={[type.heading, styles.text]}>{G.workout}</Text>
+        <Text style={[type.heading, styles.text]}>{G.kind[sport].title}</Text>
         <Text style={[type.caption, styles.muted]}>
           {G.ended(formatTimeAgo(new Date(workout.endedAt).toISOString(), now))}
         </Text>
       </View>
       <View style={styles.stats}>
+        {sport === 'swim' && workout.distanceM ? (
+          <View style={styles.stat}>
+            <BigNumber
+              value={formatMeters(workout.distanceM)}
+              unit={t.units.m}
+              label={t.post.distance}
+              size="numberSm"
+            />
+          </View>
+        ) : null}
         <View style={styles.stat}>
           <BigNumber value={formatDuration(preview.durationS)} label={t.post.duration} size="numberSm" />
         </View>
@@ -125,7 +151,11 @@ function WorkoutCard({ workout, busy, onCheck }: { workout: HealthWorkout; busy:
         </View>
       </View>
       <Text style={[type.caption, styles.muted]}>
-        {[workout.sourceName, workout.userEntered ? G.handEntered : null, preview.avgHeartRateBpm ? null : G.noHeartRate]
+        {[
+          workout.sourceName,
+          workout.userEntered ? G.handEntered : null,
+          preview.avgHeartRateBpm ? null : G.noHeartRate,
+        ]
           .filter(Boolean)
           .join(' · ')}
       </Text>

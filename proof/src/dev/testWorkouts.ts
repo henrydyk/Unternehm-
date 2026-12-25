@@ -1,7 +1,8 @@
 /**
- * Simulated gym workouts (Apple Health / Health Connect style) for the
- * prototype: one case that passes and one for every rejection reason.
+ * Simulated gym and swimming workouts (Apple Health / Health Connect style)
+ * for the prototype: one case that passes and one for every rejection reason.
  */
+import type { HealthSport } from '../verification/rules';
 import type { HealthWorkout, HeartRateSample } from '../verification/types';
 
 export const WORKOUT_SCENARIOS = ['valid', 'manual', 'lowHeartRate', 'noHeartRate', 'tooShort', 'tooOld'] as const;
@@ -21,20 +22,23 @@ function heartRate(startedAt: number, endedAt: number, base: number, swing: numb
   return samples;
 }
 
-export function simulateWorkout(scenario: WorkoutScenario, now: number): HealthWorkout {
+export function simulateWorkout(scenario: WorkoutScenario, now: number, sport: HealthSport = 'gym'): HealthWorkout {
+  const swim = sport === 'swim';
   const minutesAgo = scenario === 'tooOld' ? 3 * 60 + 10 : 12;
-  const durationMin = scenario === 'tooShort' ? 14 : 52;
+  const durationMin = scenario === 'tooShort' ? 14 : swim ? 41 : 52;
   const endedAt = now - minutesAgo * MIN;
   const startedAt = endedAt - durationMin * MIN;
 
   const watch = 'Apple Watch (simuliert)';
   const base: HealthWorkout = {
-    id: `sim-${scenario}-${Math.floor(endedAt / MIN)}`,
+    id: `sim-${sport}-${scenario}-${Math.floor(endedAt / MIN)}`,
     startedAt,
     endedAt,
     userEntered: false,
-    heartRate: heartRate(startedAt, endedAt, 122, 18),
-    activeEnergyKcal: Math.round(durationMin * 7.4),
+    heartRate: heartRate(startedAt, endedAt, swim ? 128 : 122, swim ? 10 : 18),
+    activeEnergyKcal: Math.round(durationMin * (swim ? 9.1 : 7.4)),
+    // About 2:10 per 100 m, in whole 25 m lengths.
+    distanceM: swim ? Math.round(((durationMin * 60) / 130) * 4) * 25 : null,
     sourceName: watch,
   };
 

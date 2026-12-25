@@ -16,7 +16,7 @@ export function describeReason(reason: RejectReason): string {
     case 'time_mismatch':
       return R.time_mismatch;
     case 'car_sustained':
-      return R.car_sustained(reason.seconds);
+      return R.car_sustained(reason.seconds, reason.kmh ?? 30);
     case 'car_stop_and_go':
       return R.car_stop_and_go(reason.cycles);
     case 'implausible_share':

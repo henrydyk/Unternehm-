@@ -17,15 +17,16 @@ export const RULES = {
      * Fixes that jump further than `jump.distanceM` are always kept.
      */
     minSegmentS: 5,
-    maxSegmentSpeedKmh: { run: 25, ride: 60 },
+    /** Hiking: fast walking or a short jog downhill, never car speed. */
+    maxSegmentSpeedKmh: { run: 25, ride: 60, hike: 15 },
     /** More than 200 m in less than 5 s. */
     jump: { distanceM: 200, withinS: 5 },
     car: {
-      /** Running: at least 60 s in a row faster than 30 km/h. */
-      runSustainedKmh: 30,
+      /** At least 60 s in a row faster than this (running 30 km/h, hiking 20 km/h; not cycling). */
+      sustainedKmh: { run: 30, ride: null, hike: 20 },
       minSustainedS: 60,
       /** Stop-and-go: from standstill to car speed within seconds, again and again. */
-      stopAndGo: { stopKmh: 5, goKmh: { run: 25, ride: 45 }, withinS: 15, minCycles: 3 },
+      stopAndGo: { stopKmh: 5, goKmh: { run: 25, ride: 45, hike: 20 }, withinS: 15, minCycles: 3 },
     },
     /** Below this speed you are standing, not moving (for "15 min" of running). */
     movingKmh: 3,
@@ -33,7 +34,9 @@ export const RULES = {
     min: {
       /** Running: 2 km OR 15 min in motion. */
       run: { distanceM: 2000, movingS: 15 * 60 },
-      ride: { distanceM: 5000 },
+      ride: { distanceM: 5000, movingS: null },
+      /** Hiking: 3 km OR 30 min in motion. */
+      hike: { distanceM: 3000, movingS: 30 * 60 },
     },
     /** Fixes may lie this far outside [startedAt, endedAt]; others are ignored. */
     windowToleranceS: 10,
@@ -76,3 +79,12 @@ export const RULES = {
 } as const;
 
 export type GpsSport = keyof typeof RULES.gps.maxSegmentSpeedKmh;
+/** Workouts from Apple Health / Health Connect. */
+export type HealthSport = 'gym' | 'swim';
+/** Check-in at an OpenStreetMap place: a pitch, or a climbing/bouldering gym. */
+export type CheckinSport = 'team' | 'climb';
+export type VerifiedSport = GpsSport | HealthSport | CheckinSport;
+
+export const GPS_SPORTS: readonly GpsSport[] = ['run', 'ride', 'hike'];
+export const HEALTH_SPORTS: readonly HealthSport[] = ['gym', 'swim'];
+export const CHECKIN_SPORTS: readonly CheckinSport[] = ['team', 'climb'];

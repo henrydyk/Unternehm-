@@ -9,12 +9,18 @@ export const RECORD_KINDS = [
   'fastest_run',
   'longest_ride',
   'fastest_ride',
+  'longest_hike',
+  'longest_swim',
   'longest_gym',
   'longest_team',
+  'longest_climb',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
-export type RecordSport = 'run' | 'ride' | 'gym' | 'team';
+export type RecordSport = 'run' | 'ride' | 'hike' | 'gym' | 'swim' | 'team' | 'climb';
+
+/** Longest by meters (the rest of the "longest_" kinds go by time). */
+const DISTANCE_KINDS: readonly RecordKind[] = ['longest_run', 'longest_ride', 'longest_hike', 'longest_swim'];
 
 /** Pace records need at least this distance, so a short sprint does not count. */
 export const PACE_RECORD_MIN_M = 2000;
@@ -29,8 +35,11 @@ export interface RecordActivity {
 export const RECORD_KINDS_BY_SPORT: Record<RecordSport, readonly RecordKind[]> = {
   run: ['longest_run', 'fastest_run'],
   ride: ['longest_ride', 'fastest_ride'],
+  hike: ['longest_hike'],
   gym: ['longest_gym'],
+  swim: ['longest_swim'],
   team: ['longest_team'],
+  climb: ['longest_climb'],
 };
 
 export function isRecordKind(value: unknown): value is RecordKind {
@@ -43,7 +52,7 @@ export function isRecordKind(value: unknown): value is RecordKind {
  */
 export function recordValue(kind: RecordKind, a: RecordActivity): number | null {
   if (!RECORD_KINDS_BY_SPORT[a.sport].includes(kind)) return null;
-  if (kind === 'longest_run' || kind === 'longest_ride') return a.distanceM && a.distanceM > 0 ? a.distanceM : null;
+  if (DISTANCE_KINDS.includes(kind)) return a.distanceM && a.distanceM > 0 ? a.distanceM : null;
   if (kind === 'fastest_run' || kind === 'fastest_ride') {
     const pace = a.avgPaceSPerKm;
     return pace && pace > 0 && (a.distanceM ?? 0) >= PACE_RECORD_MIN_M ? pace : null;

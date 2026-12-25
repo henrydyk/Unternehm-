@@ -9,8 +9,11 @@ type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 export const SPORT_ICONS: Record<Sport, IconName> = {
   run: 'run-fast',
   ride: 'bike-fast',
+  hike: 'hiking',
   gym: 'weight-lifter',
+  swim: 'swim',
   team: 'soccer',
+  climb: 'carabiner',
 };
 
 export function SportIcon({ sport, size = 20, color }: { sport: Sport; size?: number; color?: string }) {

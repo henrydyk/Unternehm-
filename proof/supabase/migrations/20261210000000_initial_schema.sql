@@ -15,7 +15,7 @@
 -- Types
 -- ---------------------------------------------------------------------------
 
-create type public.sport as enum ('run', 'ride', 'gym', 'team');
+create type public.sport as enum ('run', 'ride', 'hike', 'gym', 'swim', 'team', 'climb');
 create type public.activity_source as enum ('gps', 'health', 'checkin');
 create type public.activity_status as enum ('pending', 'verified', 'rejected');
 create type public.friendship_status as enum ('pending', 'accepted');
@@ -71,7 +71,8 @@ create table public.venues (
   id uuid primary key default gen_random_uuid(),
   osm_id text not null unique,
   name text,
-  sport text,
+  sport text, -- first value of the OSM sport tag, for display
+  sports text[] not null default '{}', -- all values; climbing needs climbing or bouldering
   polygon jsonb not null -- GeoJSON ring: [[lng, lat], ...]
 );
 
@@ -119,7 +120,8 @@ create table public.posts (
   visibility public.post_visibility not null default 'friends',
   -- Personal bests this proof set; only the trigger on_post_records() writes it.
   records text[] not null default '{}' check (records <@ array[
-    'longest_run', 'fastest_run', 'longest_ride', 'fastest_ride', 'longest_gym', 'longest_team'
+    'longest_run', 'fastest_run', 'longest_ride', 'fastest_ride', 'longest_hike', 'longest_swim',
+    'longest_gym', 'longest_team', 'longest_climb'
   ]::text[]),
   created_at timestamptz not null default now()
 );
@@ -408,8 +410,9 @@ create trigger posts_update_streak
   for each row execute function public.on_post_created();
 
 -- Personal bests: a proof beats every earlier proof of the same sport (private
--- ones included; the first proof of a sport beats nothing). Pace counts from
--- 2 km. Mirrors newRecords() in src/verification/records.ts.
+-- ones included; the first proof of a sport beats nothing). Longest by meters
+-- for run, ride, hike and swim, by time for gym, team and climb. Pace counts
+-- from 2 km. Mirrors newRecords() in src/verification/records.ts.
 create function public.on_post_records()
 returns trigger
 language plpgsql security definer set search_path = ''
@@ -433,7 +436,7 @@ begin
     select avg_pace_s_per_km from earlier where avg_pace_s_per_km > 0 and distance_m >= 2000
   )
   select array_remove(array[
-    case when a.sport in ('run', 'ride') and a.distance_m > 0
+    case when a.sport in ('run', 'ride', 'hike', 'swim') and a.distance_m > 0
           and exists (select 1 from earlier where distance_m > 0)
           and not exists (select 1 from earlier where distance_m >= a.distance_m)
       then 'longest_' || a.sport::text end,
@@ -441,7 +444,7 @@ begin
           and exists (select 1 from paced)
           and not exists (select 1 from paced where avg_pace_s_per_km <= a.avg_pace_s_per_km)
       then 'fastest_' || a.sport::text end,
-    case when a.sport in ('gym', 'team') and a.duration_s > 0
+    case when a.sport in ('gym', 'team', 'climb') and a.duration_s > 0
           and exists (select 1 from earlier where duration_s > 0)
           and not exists (select 1 from earlier where duration_s >= a.duration_s)
       then 'longest_' || a.sport::text end

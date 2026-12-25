@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -10,20 +10,14 @@ import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StatCard } from '@/components/StatCard';
 import { dataStore } from '@/data';
-import type { Activity, Sport } from '@/data/types';
+import type { Activity } from '@/data/types';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
+import { activityRoute } from '@/lib/activityRoutes';
 import { showDevTools } from '@/lib/devTools';
 import { formatClock } from '@/lib/format';
 import { colors, spacing, type } from '@/theme';
 import { postDeadline } from '@/verification/post';
-
-const START_SCREEN: Record<Sport, Href> = {
-  run: { pathname: '/activity/live', params: { sport: 'run' } },
-  ride: { pathname: '/activity/live', params: { sport: 'ride' } },
-  gym: '/activity/gym',
-  team: '/activity/checkin',
-};
 
 /** ✓ verified or ✕ rejected with reasons. Dev: play a recorded test route. */
 export default function ResultScreen() {
@@ -71,7 +65,7 @@ export default function ResultScreen() {
       </>
     ) : activity?.status === 'rejected' ? (
       <>
-        <Button label={R.tryAgain} onPress={() => router.replace(START_SCREEN[activity.sport])} />
+        <Button label={R.tryAgain} onPress={() => router.replace(activityRoute(activity.sport))} />
         <Button label={R.done} variant="ghost" onPress={done} />
       </>
     ) : (

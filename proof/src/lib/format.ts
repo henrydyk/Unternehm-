@@ -20,6 +20,17 @@ export function formatKm(meters: number): string {
   return km.toFixed(2).replace('.', ',');
 }
 
+/** 1250 -> "1.250" (whole meters, German thousands dot). */
+export function formatMeters(meters: number): string {
+  return String(Math.max(0, Math.round(meters))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/** Swimming pace: seconds per 100 m -> "2:05". "–" without distance. */
+export function formatPacePer100m(meters: number, seconds: number): string {
+  if (meters <= 0 || seconds <= 0) return '–';
+  return formatPace((seconds / meters) * 100);
+}
+
 /** Seconds per km -> "5:12". Returns "–" for missing or absurd values. */
 export function formatPace(secondsPerKm: number | null): string {
   if (secondsPerKm === null || !Number.isFinite(secondsPerKm) || secondsPerKm <= 0) return '–';

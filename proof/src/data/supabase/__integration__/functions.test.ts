@@ -2,6 +2,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 
 import { CHECKIN_SCENARIOS, GPS_SCENARIOS, TEST_PITCH } from '@/dev/testRoutes';
+import { simulateWorkout } from '@/dev/testWorkouts';
 import type { ActivitySubmission } from '@/verification/submission';
 
 import { adminClient, localClient, signedUpClient } from './local';
@@ -65,6 +66,27 @@ describe('verify-activity', () => {
     });
     expect(faked.data.activity.status).toBe('rejected');
     expect(faked.data.activity.reject_reasons[0].code).toBe('checkin_outside');
+  });
+
+  it('hikes and swims; climbing only counts where OpenStreetMap says climbing', async () => {
+    const { client } = await signedUpClient('fn.more');
+    const hike = GPS_SCENARIOS.hikeValid(Date.now());
+    const hiked = await client.functions.invoke('verify-activity', {
+      body: { source: 'gps', sport: 'hike', startedAt: hike.startedAt, endedAt: hike.endedAt, points: hike.points },
+    });
+    expect(hiked.data.activity).toMatchObject({ sport: 'hike', status: 'verified' });
+
+    const workout = simulateWorkout('valid', Date.now(), 'swim');
+    const swum = await client.functions.invoke('verify-activity', { body: { source: 'health', sport: 'swim', workout } });
+    expect(swum.data.activity).toMatchObject({ sport: 'swim', status: 'verified', distance_m: 1900 });
+
+    // The local test pitch is a football pitch, not a climbing gym.
+    const { venue, startedAt, endedAt, pings } = CHECKIN_SCENARIOS.teamValid(Date.now());
+    const climbed = await client.functions.invoke('verify-activity', {
+      body: { source: 'checkin', sport: 'climb', venue, startedAt, endedAt, pings },
+    });
+    expect(climbed.data.activity.status).toBe('rejected');
+    expect(climbed.data.activity.reject_reasons).toEqual([{ code: 'venue_unknown' }]);
   });
 
   it('refuses broken input, callers without a profile and strangers', async () => {

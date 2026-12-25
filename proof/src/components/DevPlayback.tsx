@@ -7,6 +7,7 @@ import { CHECKIN_SCENARIOS, GPS_SCENARIOS, type CheckinScenario, type GpsScenari
 import { simulateWorkout, WORKOUT_SCENARIOS } from '@/dev/testWorkouts';
 import { t } from '@/i18n';
 import { colors, radius, spacing, sportColors, type } from '@/theme';
+import { HEALTH_SPORTS, type CheckinSport } from '@/verification/rules';
 
 import { SportIcon } from './SportIcon';
 
@@ -27,15 +28,15 @@ function gpsItem(key: GpsScenario): Item {
   };
 }
 
-function checkinItem(key: CheckinScenario): Item {
+function checkinItem(key: CheckinScenario, sport: CheckinSport = 'team'): Item {
   return {
-    key,
+    key: `${sport}-${key}`,
     label: t.activity.dev.scenarios[key],
     make: (now) => {
       const rec = CHECKIN_SCENARIOS[key](now);
       return {
         source: 'checkin',
-        sport: 'team',
+        sport,
         venue: rec.venue,
         startedAt: rec.startedAt,
         endedAt: rec.endedAt,
@@ -51,21 +52,28 @@ const GROUPS: { sport: Sport; items: Item[] }[] = [
     items: (['runValid', 'runWithCar', 'runWithJump', 'runMocked', 'runTooShort'] as const).map(gpsItem),
   },
   { sport: 'ride', items: (['rideValid', 'rideStopAndGo'] as const).map(gpsItem) },
-  {
-    sport: 'gym',
-    items: WORKOUT_SCENARIOS.map((scenario) => ({
-      key: `gym-${scenario}`,
+  { sport: 'hike', items: (['hikeValid', 'hikeWithBus'] as const).map(gpsItem) },
+  ...HEALTH_SPORTS.map((sport) => ({
+    sport,
+    items: WORKOUT_SCENARIOS.filter((s) => sport === 'gym' || s === 'valid' || s === 'manual').map((scenario) => ({
+      key: `${sport}-${scenario}`,
       label: t.activity.gym.scenarios[scenario],
       make: (now: number): ActivitySubmission => ({
         source: 'health',
-        sport: 'gym',
-        workout: simulateWorkout(scenario, now),
+        sport,
+        workout: simulateWorkout(scenario, now, sport),
       }),
     })),
-  },
+  })),
   // The test pitch is not on OpenStreetMap, so a real server rejects it (venue_unknown).
   ...(dataStore.backend === 'local'
-    ? [{ sport: 'team' as const, items: (['teamValid', 'teamOutside', 'teamLeftEarly'] as const).map(checkinItem) }]
+    ? [
+        {
+          sport: 'team' as const,
+          items: (['teamValid', 'teamOutside', 'teamLeftEarly'] as const).map((key) => checkinItem(key)),
+        },
+        { sport: 'climb' as const, items: [checkinItem('teamValid', 'climb')] },
+      ]
     : []),
 ];
 

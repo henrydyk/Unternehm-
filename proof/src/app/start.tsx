@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
@@ -6,20 +6,14 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { SportTile } from '@/components/SportTile';
 import { StreakStatus } from '@/components/StreakStatus';
 import { dataStore } from '@/data';
-import { SPORTS, type Sport } from '@/data/types';
+import { SPORTS } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
+import { activityRoute } from '@/lib/activityRoutes';
 import { showDevTools } from '@/lib/devTools';
 import { colors, spacing, type } from '@/theme';
 
-const ROUTES: Record<Sport, Href> = {
-  run: { pathname: '/activity/live', params: { sport: 'run' } },
-  ride: { pathname: '/activity/live', params: { sport: 'ride' } },
-  gym: '/activity/gym',
-  team: '/activity/checkin',
-};
-
-/** Pick a sport: GPS for run/ride, Health for gym, check-in for team sport. */
+/** Pick a sport: GPS for run/ride/hike, Health for gym/swim, check-in for team sport and climbing. */
 export default function StartScreen() {
   const router = useRouter();
   const { data: me } = useFocusData(() => dataStore.getMyProfile());
@@ -36,7 +30,7 @@ export default function StartScreen() {
       ) : null}
       <View style={styles.grid}>
         {SPORTS.map((sport) => (
-          <SportTile key={sport} sport={sport} note={t.start.method[sport]} onPress={() => router.push(ROUTES[sport])} />
+          <SportTile key={sport} sport={sport} note={t.start.method[sport]} onPress={() => router.push(activityRoute(sport))} />
         ))}
       </View>
       {showDevTools ? (

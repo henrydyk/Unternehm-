@@ -1,4 +1,4 @@
-import { SPORTS, type FeedItem, type Sport } from '@/data/types';
+import { SOURCE_BY_SPORT, SPORTS, type FeedItem, type Sport } from '@/data/types';
 import { berlinDate } from '@/verification/time';
 
 import { monthOf } from './calendar';
@@ -34,7 +34,7 @@ export function monthRecap(items: readonly FeedItem[], month: string): MonthReca
     days.add(day);
     bySport[item.activity.sport]++;
     durationS += item.activity.durationS;
-    if (item.activity.sport === 'run' || item.activity.sport === 'ride') distanceM += item.activity.distanceM ?? 0;
+    if (SOURCE_BY_SPORT[item.activity.sport] === 'gps') distanceM += item.activity.distanceM ?? 0;
     if (item.post.visibility !== 'private') photos.push(item);
   }
   photos.sort((a, b) => b.post.createdAt.localeCompare(a.post.createdAt));

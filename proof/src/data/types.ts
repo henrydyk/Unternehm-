@@ -12,7 +12,8 @@ export type { HealthWorkout, LatLng, LngLatRing, TrackPoint } from '@/verificati
 export { CHALLENGE_METRICS, CHALLENGE_NAME_MAX, type ChallengeMetric } from '@/verification/challenge';
 export { RECORD_KINDS, type RecordKind } from '@/verification/records';
 
-export const SPORTS = ['run', 'ride', 'gym', 'team'] as const;
+/** In this order everywhere (start screen, profile, recap). */
+export const SPORTS = ['run', 'ride', 'hike', 'gym', 'swim', 'team', 'climb'] as const;
 export type Sport = (typeof SPORTS)[number];
 
 export type ActivitySource = 'gps' | 'health' | 'checkin';
@@ -31,8 +32,11 @@ export type ReportReason = (typeof REPORT_REASONS)[number];
 export const SOURCE_BY_SPORT: Record<Sport, ActivitySource> = {
   run: 'gps',
   ride: 'gps',
+  hike: 'gps',
   gym: 'health',
+  swim: 'health',
   team: 'checkin',
+  climb: 'checkin',
 };
 
 /**

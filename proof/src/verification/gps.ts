@@ -135,7 +135,7 @@ function stopAndGoCycles(sport: GpsSport, segments: Segment[]): number {
 }
 
 /**
- * Checks a run or ride. Pure function: the app uses it as a preview, the
+ * Checks a run, ride or hike. Pure function: the app uses it as a preview, the
  * server (step 5) runs the same code and its result is binding.
  */
 export function verifyGpsActivity(input: GpsInput): GpsVerification {
@@ -171,9 +171,12 @@ export function verifyGpsActivity(input: GpsInput): GpsVerification {
   } else if (kept.length < 2) {
     reasons.push({ code: 'no_signal' });
   } else {
-    if (input.sport === 'run') {
-      const fastS = longestFastStretchS(segments, rules.car.runSustainedKmh);
-      if (fastS >= rules.car.minSustainedS) reasons.push({ code: 'car_sustained', seconds: Math.round(fastS) });
+    const sustainedKmh = rules.car.sustainedKmh[input.sport];
+    if (sustainedKmh !== null) {
+      const fastS = longestFastStretchS(segments, sustainedKmh);
+      if (fastS >= rules.car.minSustainedS) {
+        reasons.push({ code: 'car_sustained', seconds: Math.round(fastS), kmh: sustainedKmh });
+      }
     }
     const cycles = stopAndGoCycles(input.sport, segments);
     if (cycles >= rules.car.stopAndGo.minCycles) reasons.push({ code: 'car_stop_and_go', cycles });
@@ -186,17 +189,16 @@ export function verifyGpsActivity(input: GpsInput): GpsVerification {
       });
     }
 
-    const longEnough =
-      input.sport === 'run'
-        ? distanceM >= rules.min.run.distanceM || movingS >= rules.min.run.movingS
-        : distanceM >= rules.min.ride.distanceM;
+    // Running and hiking: distance OR time in motion; cycling: distance only.
+    const min = rules.min[input.sport];
+    const longEnough = distanceM >= min.distanceM || (min.movingS !== null && movingS >= min.movingS);
     if (!longEnough) {
       reasons.push({
         code: 'gps_too_short',
         distanceM: Math.round(distanceM),
         movingS: Math.round(movingS),
-        minDistanceM: rules.min[input.sport].distanceM,
-        minMovingS: input.sport === 'run' ? rules.min.run.movingS : null,
+        minDistanceM: min.distanceM,
+        minMovingS: min.movingS,
       });
     }
   }

@@ -197,6 +197,110 @@ def team(variant):
     return finish(img, 2.6, 7, rng)
 
 
+def hike(variant):
+    rng = np.random.default_rng(51 + variant)
+    hz = 0.5 if variant == 0 else 0.44
+    img = gradient([(0, (40, 70, 120)), (hz * 0.7, (150, 175, 205)), (hz, (245, 205, 160)), (hz + 0.001, (70, 85, 60)), (1, (34, 44, 30))])
+    vy = H * hz
+    # mountain ranges, far ones lighter (haze)
+    def ranges(d):
+        for k, (shade, amp, base) in enumerate([((120, 130, 160, 255), 210, 40), ((80, 92, 110, 255), 150, 10), ((48, 62, 52, 255), 90, -20)]):
+            pts = [(-10, vy + 10)]
+            for x in np.linspace(-10, W + 10, 18):
+                peak = abs(math.sin(x / (90 + 40 * k) + variant * 1.7 + k)) ** 1.6
+                pts.append((x, vy - base - amp * peak - rng.uniform(0, 12)))
+            pts.append((W + 10, vy + 10))
+            d.polygon(pts, fill=shade)
+    img = over(img, layer(ranges, 2.5))
+    # snow caps glow on the far range
+    img = add(img, bokeh(rng, 10, (0, vy - 260, W, vy - 120), [(255, 245, 235)], 14, 34, 9, (40, 90)), 0.5)
+    # winding trail towards the camera
+    def trail(d):
+        pts_l, pts_r = [], []
+        for i in range(30):
+            t = i / 29
+            y = vy + 12 + (H - vy) * t ** 1.4
+            x = W * (0.52 if variant == 0 else 0.44) + math.sin(t * 5 + variant) * 70 * (1 - t) + (t ** 2) * 60
+            half = 3 + 150 * t ** 1.5
+            pts_l.append((x - half, y))
+            pts_r.append((x + half, y))
+        d.polygon(pts_l + pts_r[::-1], fill=(150, 120, 85, 255))
+    img = over(img, layer(trail, 2))
+    # grass tufts in the foreground
+    def grass(d):
+        for _ in range(120):
+            x = rng.uniform(-20, W + 20)
+            y = rng.uniform(H * 0.72, H + 10)
+            h_ = rng.uniform(20, 60)
+            d.line([(x, y), (x + rng.uniform(-8, 8), y - h_)], fill=(60, 90, 45, 200), width=3)
+    img = over(img, layer(grass, 3))
+    img = add(img, bokeh(rng, 6, (0, 0, W, vy * 0.6), [(255, 230, 190)], 40, 90, 16, (30, 70)), 0.5)
+    return finish(img, 2.8, 7, rng)
+
+
+def swim(variant):
+    rng = np.random.default_rng(61 + variant)
+    hz = 0.3 if variant == 0 else 0.26
+    img = gradient([(0, (18, 24, 34)), (hz, (50, 64, 80)), (hz + 0.001, (40, 150, 190)), (0.65, (20, 110, 160)), (1, (10, 70, 120))])
+    vy, vx = H * hz, W * (0.5 if variant == 0 else 0.58)
+    # hall windows / ceiling lights
+    def lights(d):
+        for i in range(7):
+            x = 30 + i * (W - 60) / 6
+            d.rounded_rectangle([x - 34, 40, x + 34, 70], radius=8, fill=(240, 245, 255, 220))
+    img = add(img, layer(lights, 8), 0.9)
+    # lane ropes converge at the far wall: red/white beads
+    def ropes(d):
+        for xb in np.linspace(-W * 0.6, W * 1.6, 7):
+            for k in range(40):
+                t = (k / 39) ** 1.6
+                x = vx + (xb - vx) * t
+                y = vy + (H + 30 - vy) * t
+                r = 2 + 14 * t
+                c = (230, 50, 50, 240) if (k // 3) % 2 == 0 else (245, 245, 245, 240)
+                d.ellipse([x - r, y - r * 0.7, x + r, y + r * 0.7], fill=c)
+    img = over(img, layer(ropes, 2))
+    # dark lane lines on the pool floor
+    img = over(img, layer(lambda d: persp_lines(d, vx, vy, np.linspace(-W * 0.3, W * 1.3, 6), (10, 40, 80, 120), 10), 6))
+    # caustics: soft light blobs on the water
+    img = add(img, bokeh(rng, 60, (0, vy, W, H), [(180, 240, 255), (120, 220, 255)], 6, 22, 5, (30, 90)), 0.6)
+    return finish(img, 2.6, 6, rng)
+
+
+def climb(variant):
+    rng = np.random.default_rng(71 + variant)
+    img = gradient([(0, (30, 32, 38)), (0.5, (60, 64, 72)), (1, (24, 26, 30))])
+    # angled wall panels
+    def panels(d):
+        cols = [(70, 110, 120, 255), (200, 200, 195, 255), (60, 70, 90, 255), (180, 150, 110, 255)]
+        x = -40
+        k = variant
+        while x < W + 40:
+            w_ = rng.uniform(160, 260)
+            top = rng.uniform(-40, 60)
+            d.polygon([(x, top), (x + w_, top + rng.uniform(-30, 30)), (x + w_ + rng.uniform(-40, 40), H * 0.8), (x - 20, H * 0.8)], fill=cols[k % len(cols)])
+            x += w_
+            k += 1
+    img = over(img, layer(panels, 3))
+    # colourful holds
+    def holds(d):
+        palette = [(240, 70, 60), (60, 180, 90), (250, 210, 60), (70, 120, 240), (240, 120, 200), (40, 40, 40)]
+        for _ in range(70):
+            x, y = rng.uniform(0, W), rng.uniform(20, H * 0.78)
+            r = rng.uniform(10, 30)
+            c = palette[rng.integers(len(palette))]
+            pts = [(x + r * math.cos(a) * rng.uniform(0.6, 1.2), y + r * math.sin(a) * rng.uniform(0.6, 1.2)) for a in np.linspace(0, 2 * math.pi, 7)[:-1]]
+            d.polygon(pts, fill=(*c, 255))
+    img = over(img, layer(holds, 2.5 if variant == 0 else 4))
+    # crash mats
+    img = over(img, layer(lambda d: d.rectangle([-20, H * 0.8, W + 20, H + 20], fill=(30, 40, 70, 255)), 3))
+    img = over(img, layer(lambda d: [d.line([(x, H * 0.8), (x + 40, H)], fill=(20, 26, 46, 255), width=5) for x in np.linspace(0, W, 6)], 3))
+    img = add(img, bokeh(rng, 8, (0, 0, W, H * 0.3), [(255, 240, 220)], 30, 70, 14, (30, 70)), 0.5)
+    if variant == 1:
+        img = img[:, ::-1]
+    return finish(img, 2.2, 7, rng, 0.6)
+
+
 def front(scene):
     w, h = 360, 480
     im = scene.crop((W * 0.15, H * 0.2, W * 0.85, H * 0.2 + (W * 0.7) * 4 / 3)).resize((w, h))
@@ -205,7 +309,7 @@ def front(scene):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
-for name, fn in (('run', run), ('ride', ride), ('gym', gym), ('team', team)):
+for name, fn in (('run', run), ('ride', ride), ('hike', hike), ('gym', gym), ('swim', swim), ('team', team), ('climb', climb)):
     scenes = [fn(v) for v in (0, 1)]
     for v, im in enumerate(scenes):
         im.save(os.path.join(OUT, f'{name}-{v}.jpg'), quality=78, optimize=True, progressive=True)

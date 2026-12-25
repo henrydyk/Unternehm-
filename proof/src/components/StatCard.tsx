@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { Activity, LatLng, RecordKind } from '@/data/types';
 import { t } from '@/i18n';
-import { formatDuration, formatKm, formatPace, formatSpeedKmh } from '@/lib/format';
+import { formatDuration, formatKm, formatMeters, formatPace, formatPacePer100m, formatSpeedKmh } from '@/lib/format';
 import { recordLabels } from '@/lib/records';
 import { colors, radius, spacing, type } from '@/theme';
 
@@ -20,18 +20,27 @@ interface Stat {
 
 export function statsFor(activity: Activity): Stat[] {
   const duration: Stat = { value: formatDuration(activity.durationS), label: t.post.duration };
-  if (activity.sport === 'run' || activity.sport === 'ride') {
+  const heartRate: Stat[] = activity.avgHeartRateBpm
+    ? [{ value: String(activity.avgHeartRateBpm), unit: t.units.bpm, label: t.post.avgHeartRate }]
+    : [];
+  if (activity.sport === 'run' || activity.sport === 'ride' || activity.sport === 'hike') {
     const distanceM = activity.distanceM ?? 0;
-    // Runners think in min/km, cyclists in km/h.
+    // Runners think in min/km, cyclists and hikers in km/h.
     const speed: Stat =
       activity.sport === 'run'
         ? { value: formatPace(activity.avgPaceSPerKm), unit: t.units.perKm, label: t.post.pace }
         : { value: formatSpeedKmh(distanceM, activity.durationS), unit: t.units.kmh, label: t.post.pace };
     return [{ value: formatKm(distanceM), unit: t.units.km, label: t.post.distance }, duration, speed];
   }
-  if (activity.sport === 'gym' && activity.avgHeartRateBpm) {
-    return [duration, { value: String(activity.avgHeartRateBpm), unit: 'bpm', label: t.post.avgHeartRate }];
+  if (activity.sport === 'swim' && activity.distanceM) {
+    // Swimmers count meters and think in time per 100 m.
+    return [
+      { value: formatMeters(activity.distanceM), unit: t.units.m, label: t.post.distance },
+      duration,
+      { value: formatPacePer100m(activity.distanceM, activity.durationS), unit: t.units.per100m, label: t.post.pace },
+    ];
   }
+  if (activity.sport === 'gym' || activity.sport === 'swim') return [duration, ...heartRate];
   return [duration];
 }
 

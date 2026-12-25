@@ -15,8 +15,11 @@ const SPORT_OF: Record<RecordKind, Sport> = {
   fastest_run: 'run',
   longest_ride: 'ride',
   fastest_ride: 'ride',
+  longest_hike: 'hike',
+  longest_swim: 'swim',
   longest_gym: 'gym',
   longest_team: 'team',
+  longest_climb: 'climb',
 };
 
 /** One row per personal best: sport, what, the value and when. Hidden without proofs. */

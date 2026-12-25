@@ -46,6 +46,8 @@ export interface HealthWorkout {
   userEntered: boolean;
   heartRate: HeartRateSample[];
   activeEnergyKcal: number | null;
+  /** Swimming: meters the watch counted (pool lengths or open water). Left out or null otherwise. */
+  distanceM?: number | null;
   /** Device or app that recorded it, e.g. "Apple Watch". */
   sourceName: string | null;
 }

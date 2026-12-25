@@ -33,8 +33,11 @@ export const colors = {
 export const sportColors = {
   run: '#FF6B35',
   ride: '#3DA5FF',
+  hike: '#C8A15A',
   gym: '#B36BFF',
+  swim: '#3DD6E0',
   team: '#3DDC84',
+  climb: '#FF5C8A',
 } as const;
 
 export const spacing = {

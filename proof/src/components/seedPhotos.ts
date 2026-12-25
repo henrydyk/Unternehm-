@@ -16,12 +16,24 @@ export const SEED_PHOTOS: Record<Sport, { back: readonly ImageSourcePropType[]; 
     back: [require('../../assets/seed/ride-0.jpg'), require('../../assets/seed/ride-1.jpg')],
     front: require('../../assets/seed/ride-front.jpg'),
   },
+  hike: {
+    back: [require('../../assets/seed/hike-0.jpg'), require('../../assets/seed/hike-1.jpg')],
+    front: require('../../assets/seed/hike-front.jpg'),
+  },
   gym: {
     back: [require('../../assets/seed/gym-0.jpg'), require('../../assets/seed/gym-1.jpg')],
     front: require('../../assets/seed/gym-front.jpg'),
   },
+  swim: {
+    back: [require('../../assets/seed/swim-0.jpg'), require('../../assets/seed/swim-1.jpg')],
+    front: require('../../assets/seed/swim-front.jpg'),
+  },
   team: {
     back: [require('../../assets/seed/team-0.jpg'), require('../../assets/seed/team-1.jpg')],
     front: require('../../assets/seed/team-front.jpg'),
+  },
+  climb: {
+    back: [require('../../assets/seed/climb-0.jpg'), require('../../assets/seed/climb-1.jpg')],
+    front: require('../../assets/seed/climb-front.jpg'),
   },
 };

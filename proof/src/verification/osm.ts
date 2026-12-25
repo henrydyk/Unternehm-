@@ -1,3 +1,4 @@
+import type { CheckinSport } from './rules.ts';
 import type { LngLatRing } from './types.ts';
 
 /**
@@ -14,7 +15,10 @@ export interface VenueInput {
   /** "way/123" or "relation/456" */
   osmId: string;
   name: string | null;
+  /** The first value of the `sport` tag (for display). */
   sport: string | null;
+  /** All values of the `sport` tag. Only from OpenStreetMap; the phone's copy is not trusted. */
+  sports?: string[];
   /** GeoJSON-style closed ring: [lng, lat][] */
   polygon: LngLatRing;
 }
@@ -25,14 +29,35 @@ export function isOsmId(value: unknown): value is string {
   return typeof value === 'string' && OSM_ID.test(value);
 }
 
-/** Only these count as a place for team sport. */
-export const VENUE_TAG_FILTER = '["leisure"~"^(pitch|sports_centre)$"]';
+/**
+ * Places a check-in counts at. Team sport: any pitch or sports centre.
+ * Climbing and bouldering: only places tagged for it (a climbing gym is mostly
+ * a sports or fitness centre with sport=climbing; "bouldering" is a common
+ * extra value). Overpass matches a substring, venueFitsSport() the exact value.
+ */
+export const VENUE_TAG_FILTERS: Record<CheckinSport, string> = {
+  team: '["leisure"~"^(pitch|sports_centre)$"]',
+  climb: '["leisure"~"^(pitch|sports_centre|fitness_centre)$"]["sport"~"climbing|bouldering"]',
+};
 
-/** Overpass query for one pitch by its OSM id, e.g. "way/123". Empty answer if it is no pitch. */
-export function buildVenueByIdQuery(osmId: string): string {
+/** Same rule as VENUE_TAG_FILTERS.climb, for venues already known (e.g. from the venues table). */
+export function venueFitsSport(sport: CheckinSport, sports: readonly string[]): boolean {
+  return sport === 'team' || sports.some((s) => s === 'climbing' || s === 'bouldering');
+}
+
+/** Overpass query for one place by its OSM id, e.g. "way/123". Empty answer if it does not fit the sport. */
+export function buildVenueByIdQuery(osmId: string, sport: CheckinSport = 'team'): string {
   const match = OSM_ID.exec(osmId);
   if (!match) throw new Error(`not an OSM id: ${osmId}`);
-  return `[out:json][timeout:10];${match[1]}(${Number(match[2])})${VENUE_TAG_FILTER};out tags geom;`;
+  return `[out:json][timeout:10];${match[1]}(${Number(match[2])})${VENUE_TAG_FILTERS[sport]};out tags geom;`;
+}
+
+/** All values of a `sport` tag ("soccer;basketball" → ["soccer", "basketball"]). */
+export function sportValues(tag: string | null | undefined): string[] {
+  return (tag ?? '')
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
 }
 
 interface OverpassPoint {
@@ -94,7 +119,8 @@ export function parseVenues(json: unknown): VenueInput[] {
     venues.push({
       osmId: `${el.type}/${el.id}`,
       name: el.tags?.name?.trim() || null,
-      sport: el.tags?.sport?.split(';')[0]?.trim() || null,
+      sport: sportValues(el.tags?.sport)[0] ?? null,
+      sports: sportValues(el.tags?.sport),
       polygon,
     });
   }

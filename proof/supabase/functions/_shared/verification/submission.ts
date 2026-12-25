@@ -4,7 +4,15 @@ import { verifyHealthWorkout } from './health.ts';
 import { isOsmId, type VenueInput } from './osm.ts';
 import { publicRoute } from './privacy.ts';
 import type { RejectReason } from './reasons.ts';
-import { RULES, type GpsSport } from './rules.ts';
+import {
+  CHECKIN_SPORTS,
+  GPS_SPORTS,
+  HEALTH_SPORTS,
+  RULES,
+  type CheckinSport,
+  type GpsSport,
+  type HealthSport,
+} from './rules.ts';
 import type { HealthWorkout, HeartRateSample, LatLng, LngLatRing, TrackPoint } from './types.ts';
 
 /**
@@ -15,10 +23,10 @@ import type { HealthWorkout, HeartRateSample, LatLng, LngLatRing, TrackPoint } f
 
 export type ActivitySubmission =
   | { source: 'gps'; sport: GpsSport; startedAt: number; endedAt: number; points: TrackPoint[] }
-  | { source: 'health'; sport: 'gym'; workout: HealthWorkout }
+  | { source: 'health'; sport: HealthSport; workout: HealthWorkout }
   | {
       source: 'checkin';
-      sport: 'team';
+      sport: CheckinSport;
       venue: VenueInput;
       startedAt: number;
       endedAt: number;
@@ -36,7 +44,7 @@ export interface EvaluatedActivity {
   /** Empty when ok. */
   reasons: RejectReason[];
   durationS: number;
-  /** Whole meters (GPS only). */
+  /** Whole meters (GPS, and swimming from the watch). */
   distanceM: number | null;
   /** Whole seconds per km (GPS only, null without distance). */
   avgPaceSPerKm: number | null;
@@ -112,6 +120,11 @@ export function evaluateSubmission(
         endedAt: workout.endedAt,
         ...withClock(v.reasons, workout.endedAt),
         durationS: v.durationS,
+        // The watch counts the lengths; manual entries are rejected above.
+        distanceM:
+          input.sport === 'swim' && workout.distanceM != null && workout.distanceM > 0
+            ? Math.round(workout.distanceM)
+            : null,
         avgHeartRateBpm: v.avgHeartRateBpm,
         activeEnergyKcal: v.activeEnergyKcal === null ? null : Math.round(v.activeEnergyKcal),
       };
@@ -236,7 +249,7 @@ function parse(json: unknown): ActivitySubmission {
   const o = record(json, 'body');
   switch (o.source) {
     case 'gps': {
-      if (o.sport !== 'run' && o.sport !== 'ride') fail('sport', 'expected run or ride');
+      if (!(GPS_SPORTS as readonly unknown[]).includes(o.sport)) fail('sport', 'expected run, ride or hike');
       const points = list(o.points, 'points', SUBMISSION_LIMITS.maxTrackPoints);
       return {
         source: 'gps',
@@ -246,7 +259,7 @@ function parse(json: unknown): ActivitySubmission {
       };
     }
     case 'health': {
-      if (o.sport !== 'gym') fail('sport', 'expected gym');
+      if (!(HEALTH_SPORTS as readonly unknown[]).includes(o.sport)) fail('sport', 'expected gym or swim');
       const w = record(o.workout, 'workout');
       const window = timeWindow(w);
       const id = text(w.id, 'workout.id');
@@ -254,25 +267,28 @@ function parse(json: unknown): ActivitySubmission {
       const samples = list(w.heartRate, 'workout.heartRate', SUBMISSION_LIMITS.maxHeartRateSamples);
       return {
         source: 'health',
-        sport: 'gym',
+        sport: o.sport as HealthSport,
         workout: {
           id: id as string,
           ...window,
           userEntered: bool(w.userEntered, 'workout.userEntered'),
           heartRate: samples.map((s, i) => heartRateSample(s, `workout.heartRate[${i}]`)),
           activeEnergyKcal: nullableNum(w.activeEnergyKcal, 'workout.activeEnergyKcal', 0, 100_000),
+          ...(w.distanceM === undefined
+            ? {}
+            : { distanceM: nullableNum(w.distanceM, 'workout.distanceM', 0, 100_000) }),
           sourceName: text(w.sourceName, 'workout.sourceName'),
         },
       };
     }
     case 'checkin': {
-      if (o.sport !== 'team') fail('sport', 'expected team');
+      if (!(CHECKIN_SPORTS as readonly unknown[]).includes(o.sport)) fail('sport', 'expected team or climb');
       const v = record(o.venue, 'venue');
       if (!isOsmId(v.osmId)) fail('venue.osmId', 'expected way/<id> or relation/<id>');
       const pings = list(o.pings, 'pings', SUBMISSION_LIMITS.maxPings);
       return {
         source: 'checkin',
-        sport: 'team',
+        sport: o.sport as CheckinSport,
         venue: {
           osmId: v.osmId as string,
           name: text(v.name, 'venue.name'),

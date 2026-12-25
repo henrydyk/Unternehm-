@@ -20,7 +20,7 @@ describe('SimulatedHealthProvider', () => {
   it.each(WORKOUT_SCENARIOS)('scenario %s produces exactly its verification result', async (scenario) => {
     const provider = new SimulatedHealthProvider(() => NOW);
     provider.setScenario(scenario);
-    const [workout] = await provider.getRecentWorkouts(NOW - 86_400_000);
+    const [workout] = await provider.getRecentWorkouts('gym', NOW - 86_400_000);
     const result = verifyHealthWorkout(workout!, NOW);
     expect(result.reasons.map((r) => r.code)).toEqual(expected[scenario]);
   });
@@ -28,6 +28,6 @@ describe('SimulatedHealthProvider', () => {
   it('only returns workouts that ended after `since`', async () => {
     const provider = new SimulatedHealthProvider(() => NOW);
     provider.setScenario('tooOld');
-    expect(await provider.getRecentWorkouts(NOW - 60 * 60_000)).toEqual([]);
+    expect(await provider.getRecentWorkouts('gym', NOW - 60 * 60_000)).toEqual([]);
   });
 });

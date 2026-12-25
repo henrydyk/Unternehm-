@@ -30,7 +30,7 @@ describe('month recap', () => {
     expect(r.days).toBe(3);
     expect(r.distanceM).toBe(39000);
     expect(r.durationS).toBe(10800);
-    expect(r.bySport).toEqual({ run: 2, ride: 1, gym: 1, team: 0 });
+    expect(r.bySport).toEqual({ run: 2, ride: 1, hike: 0, gym: 1, swim: 0, team: 0, climb: 0 });
   });
 
   it('leaves "Nur ich" photos out, newest first', () => {

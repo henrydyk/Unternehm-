@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -21,14 +21,14 @@ import { findVenuesNear, sortByDistance, type NearbyVenue } from '@/services/ove
 import { ensureLocationAccess, getCurrentFix, type LocationAccess } from '@/services/tracking';
 import { colors, radius, spacing, sportColors, type } from '@/theme';
 import { checkPing } from '@/verification/checkin';
-import { RULES } from '@/verification/rules';
+import { RULES, type CheckinSport } from '@/verification/rules';
 
 type Phase = 'locating' | 'blocked' | 'searching' | 'error' | 'pick' | 'starting' | 'session' | 'saving';
 
 const INTERVAL_MS = RULES.checkin.sampleIntervalS * 1000;
 
-function venueTitle(venue: NearbyVenue): string {
-  return venue.name ?? (venue.sport && t.venueSports[venue.sport]) ?? t.activity.checkin.unnamed;
+function venueTitle(venue: NearbyVenue, sport: CheckinSport): string {
+  return venue.name ?? (venue.sport && t.venueSports[venue.sport]) ?? t.activity.checkinPlace[sport].unnamed;
 }
 
 /** A fix, or null if the phone takes too long (e.g. indoors). */
@@ -40,10 +40,12 @@ async function fixWithin(ms: number, clock: { current: number[] }): Promise<Trac
   return point;
 }
 
-/** Team sport: check in on a pitch from OpenStreetMap, location every 3 min. */
+/** Team sport or climbing: check in at a place from OpenStreetMap, location every 3 min. */
 export default function CheckinScreen() {
   const router = useRouter();
-  const C = t.activity.checkin;
+  const params = useLocalSearchParams<{ sport?: string }>();
+  const sport: CheckinSport = params.sport === 'climb' ? 'climb' : 'team';
+  const C = { ...t.activity.checkin, ...t.activity.checkinPlace[sport] };
 
   const [phase, setPhase] = useState<Phase>('locating');
   const [access, setAccess] = useState<LocationAccess>('granted');
@@ -83,7 +85,7 @@ export default function CheckinScreen() {
       setFix(position);
       setPhase('searching');
       try {
-        const found = await findVenuesNear(position);
+        const found = await findVenuesNear(position, sport);
         if (cancelled) return;
         setVenues(found);
         setSelected(found[0] ?? null);
@@ -95,7 +97,7 @@ export default function CheckinScreen() {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, sport]);
 
   // During the session: one location query every 3 minutes.
   useEffect(() => {
@@ -178,7 +180,7 @@ export default function CheckinScreen() {
     try {
       const activity = await dataStore.submitActivity({
         source: 'checkin',
-        sport: 'team',
+        sport,
         venue,
         startedAt: toFixClock(clockRef.current, startedAt),
         endedAt: toFixClock(clockRef.current, Date.now()),
@@ -194,8 +196,8 @@ export default function CheckinScreen() {
   const header = (
     <View style={styles.header}>
       <View style={styles.sport}>
-        <SportIcon sport="team" size={22} />
-        <Text style={[type.label, { color: sportColors.team }]}>{t.sportsLong.team}</Text>
+        <SportIcon sport={sport} size={22} />
+        <Text style={[type.label, styles.text]}>{t.sportsLong[sport]}</Text>
       </View>
       <Pressable
         onPress={() => (phase === 'session' ? setConfirmDiscard(true) : router.back())}
@@ -259,7 +261,7 @@ export default function CheckinScreen() {
         <KeepScreenOn />
         {header}
         <Text style={[type.title, styles.text]} numberOfLines={1}>
-          {selected ? venueTitle(selected) : ''}
+          {selected ? venueTitle(selected, sport) : ''}
         </Text>
         <View style={styles.center}>
           <BigNumber value={formatDuration(elapsedS)} size="hero" align="center" />
@@ -321,7 +323,7 @@ export default function CheckinScreen() {
               >
                 <View style={styles.flex}>
                   <Text style={[type.bodyBold, styles.text]} numberOfLines={1}>
-                    {venueTitle(venue)}
+                    {venueTitle(venue, sport)}
                   </Text>
                   {venue.sport && venue.name ? (
                     <Text style={[type.caption, styles.muted]}>{t.venueSports[venue.sport] ?? venue.sport}</Text>

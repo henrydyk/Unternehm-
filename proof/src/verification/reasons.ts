@@ -9,7 +9,7 @@ export type RejectReason =
   // Every source: the activity's time does not fit the server's clock
   | { code: 'time_mismatch' }
   // GPS
-  | { code: 'car_sustained'; seconds: number }
+  | { code: 'car_sustained'; seconds: number; /** Older rows lack it: 30 (running). */ kmh?: number }
   | { code: 'car_stop_and_go'; cycles: number }
   | { code: 'implausible_share'; sharePct: number; maxPct: number }
   | {

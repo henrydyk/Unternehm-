@@ -219,6 +219,30 @@ export const GPS_SCENARIOS = {
     );
   },
 
+  /** One lap (about 6 km) at about 5 km/h: a walk that counts as a hike. */
+  hikeValid: (now: number) =>
+    gpsRecording(
+      'hike',
+      simulateTrack({ path: TEMPELHOF_LOOP, startTs: 0, intervalS: 3, speedAt: steady(1.4, 15), seed: 15 }),
+      now,
+    ),
+
+  /** A "hike" on a bus: 3 min at 30 km/h in the middle. */
+  hikeWithBus: (now: number) => {
+    const walk = steady(1.4, 16);
+    return gpsRecording(
+      'hike',
+      simulateTrack({
+        path: [...TEMPELHOF_LOOP.slice(8, 10), ...ROAD.slice(1)],
+        startTs: 0,
+        intervalS: 1,
+        speedAt: (t, s) => (s >= 1200 && s < 2700 ? 8.3 : walk(t)),
+        seed: 16,
+      }),
+      now,
+    );
+  },
+
   /** A "bike ride" that is really a car in city traffic: 0 to 50 km/h in seconds, over and over. */
   rideStopAndGo: (now: number) => {
     const cycle = (t: number) => {

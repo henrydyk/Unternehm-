@@ -9,7 +9,14 @@
  */
 import { withSupabase } from '@supabase/server';
 
-import { buildVenueByIdQuery, OVERPASS_ENDPOINT, parseVenues, type VenueInput } from '../_shared/verification/osm.ts';
+import {
+  buildVenueByIdQuery,
+  OVERPASS_ENDPOINT,
+  parseVenues,
+  venueFitsSport,
+  type VenueInput,
+} from '../_shared/verification/osm.ts';
+import type { CheckinSport } from '../_shared/verification/rules.ts';
 import { evaluateSubmission, parseActivitySubmission } from '../_shared/verification/submission.ts';
 import type { LngLatRing } from '../_shared/verification/types.ts';
 
@@ -24,7 +31,7 @@ const fail = (status: number, error: string, detail?: string) =>
 
 type VenueLookup = { kind: 'known'; id: string; polygon: LngLatRing } | { kind: 'unknown' } | { kind: 'unreachable' };
 
-async function fetchVenueFromOsm(osmId: string): Promise<VenueInput | null | 'unreachable'> {
+async function fetchVenueFromOsm(osmId: string, sport: CheckinSport): Promise<VenueInput | null | 'unreachable'> {
   try {
     const response = await fetch(OVERPASS_ENDPOINT, {
       method: 'POST',
@@ -32,14 +39,16 @@ async function fetchVenueFromOsm(osmId: string): Promise<VenueInput | null | 'un
         'Content-Type': 'application/x-www-form-urlencoded',
         Accept: 'application/json',
       },
-      body: `data=${encodeURIComponent(buildVenueByIdQuery(osmId))}`,
+      body: `data=${encodeURIComponent(buildVenueByIdQuery(osmId, sport))}`,
       signal: AbortSignal.timeout(OVERPASS_TIMEOUT_MS),
     });
     if (!response.ok) {
       console.warn(`Overpass answered ${response.status} for ${osmId}`);
       return 'unreachable';
     }
-    return parseVenues(await response.json()).find((v) => v.osmId === osmId) ?? null;
+    return (
+      parseVenues(await response.json()).find((v) => v.osmId === osmId && venueFitsSport(sport, v.sports ?? [])) ?? null
+    );
   } catch (error) {
     console.warn(`Overpass not reachable for ${osmId}:`, error);
     return 'unreachable';
@@ -47,16 +56,21 @@ async function fetchVenueFromOsm(osmId: string): Promise<VenueInput | null | 'un
 }
 
 /**
- * The pitch as the server knows it: first the venues table (only this
+ * The place as the server knows it: first the venues table (only this
  * function writes it, always from OpenStreetMap), then OpenStreetMap itself.
+ * Climbing needs a place tagged for climbing or bouldering: a cached pitch
+ * that is not is asked again (its tags may have changed), then refused.
  */
-async function lookUpVenue(admin: Admin, osmId: string): Promise<VenueLookup> {
-  const cached = await admin.from('venues').select('id, polygon').eq('osm_id', osmId).maybeSingle();
+async function lookUpVenue(admin: Admin, osmId: string, sport: CheckinSport): Promise<VenueLookup> {
+  const cached = await admin.from('venues').select('id, polygon, sports').eq('osm_id', osmId).maybeSingle();
   if (cached.error) throw cached.error;
-  if (cached.data) return { kind: 'known', id: cached.data.id, polygon: cached.data.polygon };
+  if (cached.data && venueFitsSport(sport, cached.data.sports ?? [])) {
+    return { kind: 'known', id: cached.data.id, polygon: cached.data.polygon };
+  }
 
-  const venue = await fetchVenueFromOsm(osmId);
-  if (venue === 'unreachable') return { kind: 'unreachable' };
+  const venue = await fetchVenueFromOsm(osmId, sport);
+  // Known, but not for this sport: never fall back to the phone's polygon.
+  if (venue === 'unreachable') return cached.data ? { kind: 'unknown' } : { kind: 'unreachable' };
   if (venue === null) return { kind: 'unknown' };
 
   const saved = await admin
@@ -66,6 +80,7 @@ async function lookUpVenue(admin: Admin, osmId: string): Promise<VenueLookup> {
         osm_id: venue.osmId,
         name: venue.name,
         sport: venue.sport,
+        sports: venue.sports ?? [],
         polygon: venue.polygon,
       },
       { onConflict: 'osm_id' },
@@ -111,7 +126,7 @@ async function handle(req: Request, ctx: any): Promise<Response> {
   let venueId: string | null = null;
   let venuePolygon: LngLatRing | null | undefined;
   if (input.source === 'checkin') {
-    const venue = await lookUpVenue(admin, input.venue.osmId);
+    const venue = await lookUpVenue(admin, input.venue.osmId, input.sport);
     if (venue.kind === 'known') {
       venueId = venue.id;
       venuePolygon = venue.polygon;

@@ -1,5 +1,6 @@
 import { simulateWorkout, type WorkoutScenario } from '@/dev/testWorkouts';
 import type { HealthWorkout } from '@/data/types';
+import type { HealthSport } from '@/verification/rules';
 
 import type { HealthProvider } from './HealthProvider';
 
@@ -27,8 +28,8 @@ export class SimulatedHealthProvider implements HealthProvider {
     return true;
   }
 
-  async getRecentWorkouts(since: number): Promise<HealthWorkout[]> {
-    const workout = simulateWorkout(this.scenario, this.clock());
+  async getRecentWorkouts(sport: HealthSport, since: number): Promise<HealthWorkout[]> {
+    const workout = simulateWorkout(this.scenario, this.clock(), sport);
     return workout.endedAt >= since ? [workout] : [];
   }
 }
