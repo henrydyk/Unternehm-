@@ -280,6 +280,13 @@ Person blockieren.
   Codes sind keine echten Gutscheine. Zum Ausprobieren: als Lena einen Lauf posten, dann ist das
   25-km-Ziel erreicht. Eine echte gesponserte Challenge legst du später mit
   `supabase/snippets/sponsored-challenge.sql` im SQL Editor von Supabase an.
+- **Moderation:** Gemeldete Posts, Kommentare und Profile landen bei den Moderatoren (im Prototyp
+  lena.laeuft: Profil → ⚙️ → „Moderation“, mit drei Beispiel-Meldungen). Am häufigsten Gemeldetes
+  steht oben. Wer gemeldet hat, sieht niemand. Pro Meldung: „Kein Verstoß“ (bleibt stehen),
+  „Entfernen“ (Post oder Kommentar ist für alle weg) oder „Account löschen“ (wie „Account löschen“
+  in den Einstellungen, nur für gemeldete Leute). Apple und Google verlangen das für Apps, in
+  denen Leute Fotos und Texte posten. Bis zur Anmeldung mit Apple/Google (Schritt 6) kann sich
+  jemand nach dem Löschen aber neu anmelden.
 - **Englisch:** Die App spricht Deutsch auf deutschen Handys und Englisch auf allen anderen.
   Umstellen unter Profil → ⚙️ → „Sprache“ (Wie das Handy, Deutsch, English), gilt nur auf diesem
   Handy. Auch Zahlen und Daten passen sich an („5,23 km“ / „5.23 km“). Was Leute schreiben
@@ -319,7 +326,7 @@ Aufbau und Regeln: siehe [`CLAUDE.md`](./CLAUDE.md). Kurz:
 - `src/data/DataStore.ts` – einzige Schnittstelle für Daten; `local/` = Prototyp, `supabase/` = Server
 - `src/verification/` – reine Prüf-Logik ohne React Native (App: Vorschau, Server: verbindlich)
 - `supabase/migrations/` – Datenbankschema inkl. Row Level Security, Storage, Cron, Realtime
-- `supabase/functions/` – Edge Functions `verify-activity` und `delete-account`
+- `supabase/functions/` – Edge Functions `verify-activity`, `delete-account` und `moderation`
 
 ## Supabase einrichten
 
@@ -392,10 +399,14 @@ Auf einem Computer mit Node.js im Ordner `proof`:
 npx supabase login                          # öffnet den Browser
 npx supabase link --project-ref DEIN-REF    # REF = der Teil vor .supabase.co
 npx supabase db push --remote               # fragt nach dem Datenbank-Passwort
-npx supabase functions deploy --use-api     # verify-activity und delete-account
+npx supabase functions deploy --use-api     # verify-activity, delete-account und moderation
 ```
 Danach im Dashboard unter **Authentication → Sign In / Providers** die anonymen Anmeldungen
 (**Allow anonymous sign-ins**) einschalten: https://supabase.com/dashboard/project/_/auth/providers
+
+Damit du Meldungen bearbeiten kannst: In der App ein Profil anlegen, dann im **SQL Editor**
+`supabase/snippets/moderator.sql` mit deinem Benutzernamen ausführen. Danach steht in der App unter
+Einstellungen „Moderation“.
 
 ## Builds für TestFlight und Play Store
 
