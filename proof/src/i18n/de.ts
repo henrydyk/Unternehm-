@@ -62,6 +62,23 @@ export const de = {
     safe: (n: number) => `Heute erledigt. ${n === 1 ? '1 Tag' : `${n} Tage`} in Folge.`,
     none: 'Noch keine Streak. Dein nächster Proof startet sie.',
   },
+  badges: {
+    title: 'ABZEICHEN',
+    count: (earned: number, total: number) => `${earned} von ${total}`,
+    unit: 'TAGE',
+    name: (days: number) => (days === 365 ? 'Ein Jahr in Folge' : `${days} Tage in Folge`),
+    next: (days: number, left: number) =>
+      `Nächstes Abzeichen: ${days} Tage. Noch ${left === 1 ? '1 Tag' : `${left} Tage`} in Folge.`,
+    all: 'Alle Abzeichen geholt. Respekt.',
+    a11y: (days: number, earned: boolean) => `Abzeichen ${days} Tage, ${earned ? 'erreicht' : 'noch nicht erreicht'}`,
+  },
+  done: {
+    title: 'Proof gepostet',
+    streak: (n: number) => (n === 1 ? '1 Tag in Folge' : `${n} Tage in Folge`),
+    newBadge: 'NEUES ABZEICHEN',
+    share: 'Als Story teilen',
+    toFeed: 'Zum Feed',
+  },
   calendar: {
     title: 'LETZTE 16 WOCHEN',
     days: (n: number) => (n === 1 ? '1 Tag mit Proof' : `${n} Tage mit Proof`),

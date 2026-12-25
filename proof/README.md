@@ -189,6 +189,12 @@ Person blockieren.
 - **Streak:** Ein Tag (deutsche Zeit) ohne Proof setzt sie auf 0, ohne Ruhetage. Im Profil und
   auf „Start“ siehst du, ob du heute schon dran warst. Wenn nicht, läuft ein Countdown bis
   Mitternacht.
+- **Abzeichen:** Im Profil stehen 8 Streak-Abzeichen (3, 7, 14, 30, 50, 100, 200 und 365 Tage in
+  Folge). Erreichte leuchten grün, das nächste hat einen gestrichelten Rand, darunter steht, wie
+  viele Tage noch fehlen. Zählt die beste Streak, also bleibt ein Abzeichen, auch wenn die Streak
+  reißt.
+- **Nach dem Posten:** Statt direkt zum Feed kommt „Proof gepostet“ mit deiner Streak, einem neuen
+  Abzeichen (falls eins dazukam) und neuen Bestleistungen. Von dort „Als Story teilen“ oder „Zum Feed“.
 - **Proof-Kalender:** Im Profil (deinem und dem von Freunden) zeigt ein Raster die letzten
   16 Wochen, eine Spalte pro Woche, Montag oben. Jeder Tag mit Proof leuchtet grün, heute hat einen
   weißen Rand. „Nur ich“-Proofs zählen als Tag mit (wie bei der Streak), Freunde sehen nur das Datum,

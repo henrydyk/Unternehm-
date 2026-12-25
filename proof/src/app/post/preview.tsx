@@ -25,6 +25,8 @@ interface Loaded {
   activity: Activity | null;
   route: LatLng[] | null;
   defaultVisibility: PostVisibility;
+  /** Before this post: the done screen shows badges earned in between. */
+  streakBest: number;
 }
 
 /** Double photo + stats + trimmed route + badge, who sees it, then "Posten". */
@@ -48,7 +50,13 @@ export default function PreviewScreen() {
       dataStore.getMyProfile(),
     ]).then(([activity, route, me]) => {
       if (!cancelled) {
-        setLoaded({ activityId, activity, route, defaultVisibility: me?.defaultPostVisibility ?? 'friends' });
+        setLoaded({
+          activityId,
+          activity,
+          route,
+          defaultVisibility: me?.defaultPostVisibility ?? 'friends',
+          streakBest: me?.streakBest ?? 0,
+        });
       }
     });
     return () => {
@@ -73,7 +81,7 @@ export default function PreviewScreen() {
     setPosting(true);
     setError(null);
     try {
-      await dataStore.createPost({
+      const item = await dataStore.createPost({
         activityId: draft.activityId,
         photoBackUri: draft.back,
         photoFrontUri: draft.front,
@@ -81,8 +89,11 @@ export default function PreviewScreen() {
       });
       setDraft(null);
       syncRemindersNow();
-      // Back to the feed, where the new proof is on top.
-      router.dismissTo('/');
+      // Streak, badges and records first; from there to the feed or a story.
+      router.replace({
+        pathname: '/post/done',
+        params: { postId: item.post.id, bestBefore: String(data?.streakBest ?? 0) },
+      });
     } catch (e) {
       const final = e instanceof DataStoreError && e.code !== 'notSignedIn';
       setError({ text: postErrorText(e), final });

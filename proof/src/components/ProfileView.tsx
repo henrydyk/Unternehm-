@@ -12,6 +12,7 @@ import { Avatar } from './Avatar';
 import { BigNumber } from './BigNumber';
 import { PersonalBests } from './PersonalBests';
 import { ProofCalendar } from './ProofCalendar';
+import { StreakBadges } from './StreakBadges';
 import { ProofPhoto } from './ProofPhoto';
 import { SportIcon } from './SportIcon';
 import { statsFor } from './StatCard';
@@ -72,6 +73,7 @@ export function ProfileView({
 
       <View style={styles.calendar}>
         <ProofCalendar days={calendarDays} today={today} />
+        <StreakBadges streakBest={profile.streakBest} streak={streak} />
       </View>
 
       <View style={styles.sports}>
@@ -163,7 +165,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
     alignItems: 'center',
   },
-  calendar: { marginTop: spacing.md },
+  calendar: { marginTop: spacing.md, gap: spacing.md },
   sports: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginVertical: spacing.xl },
   chip: {
     flexDirection: 'row',
