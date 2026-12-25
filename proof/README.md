@@ -103,8 +103,8 @@ aufgezeichnete Aktivitäten ein, die genauso geprüft werden wie echte:
 
 | Testfall | Erwartet |
 | --- | --- |
-| Lauf 6 km, Tour 12 km, 85 Min. auf dem Platz, Gym „Besteht“ | ✓ Verifiziert |
-| Autofahrt, Stop-and-go | ✕ sieht nach Auto aus |
+| Lauf 6 km, Tour 12 km, Wanderung 6 km, 85 Min. auf dem Platz bzw. in der Halle, Gym/Schwimmen „Besteht“ | ✓ Verifiziert |
+| Autofahrt, Stop-and-go, Wandern „Mit dem Bus“ | ✕ sieht nach Auto aus |
 | GPS-Sprung | ✕ zu viel unplausible Strecke |
 | Fake-GPS | ✕ Fake-GPS erkannt |
 | Zu kurz | ✕ unter 2 km und unter 15 Min. |
@@ -123,6 +123,17 @@ Check-in verifiziert.
 
 **Gym:** Die Workouts sind im Prototyp simuliert (echte Health-Daten brauchen einen
 Development Build, Schritt 6). Unter „Dev: Testfall“ wählst du, welches Workout erscheint.
+
+**Wandern:** wie Laufen mit GPS. Zählt ab 3 km **oder** 30 Minuten in Bewegung. Schneller als
+15 km/h ist kein Wandern mehr, und eine Minute am Stück über 20 km/h gilt als Bus oder Auto.
+
+**Schwimmen:** wie Gym über Apple Health / Health Connect (im Prototyp simuliert), mit denselben
+Regeln (Puls, mindestens 20 Minuten, nicht von Hand eingetragen). Die Meter kommen von der Uhr,
+auf der Stats-Karte steht dazu das Tempo pro 100 m.
+
+**Bouldern / Klettern:** Check-in wie beim Teamsport, aber nur in Hallen oder an Felsen, die
+in OpenStreetMap als Klettern oder Bouldern eingetragen sind (`sport=climbing` oder
+`sport=bouldering`). Dieselben Regeln: mindestens 45 Minuten, 80 % der Abfragen vor Ort.
 
 ## Proof posten (Schritt 2)
 
@@ -245,8 +256,8 @@ Person blockieren.
 - **Bestleistungen:** Ist ein Proof länger oder schneller als alle deine früheren derselben
   Sportart, steht auf der Stats-Karte „Neue Bestleistung“ mit Pokal (auch auf dem Story-Bild).
   Der erste Proof einer Sportart zählt noch nicht. Im Profil (deinem und dem von Freunden) stehen
-  unter „Bestleistungen“ längster und schnellster Lauf, längste und schnellste Radtour, längstes
-  Training und längstes Spiel. Schnell zählt erst ab 2 km. Zum Ausprobieren: als Lena einen Lauf
+  unter „Bestleistungen“ längster und schnellster Lauf, längste und schnellste Radtour, längste
+  Wanderung, längste Schwimmstrecke, längstes Training, längstes Spiel und längste Kletter-Session. Schnell zählt erst ab 2 km. Zum Ausprobieren: als Lena einen Lauf
   mit „Testroute abspielen“ posten, oder bei Jonas’ neuester Radtour im Feed schauen.
 - **Erinnerung am Abend:** Profil → Zahnrad → „Erinnern, wenn der Proof fehlt“ einschalten und
   eine Uhrzeit wählen (18–22 Uhr, deutsche Zeit). Das Handy fragt einmal nach der Erlaubnis.
@@ -260,6 +271,15 @@ Person blockieren.
   wenn sie „Mitmachen“ tippen. Es zählen nur Proofs (verifizierte Aktivität **mit** Post),
   Montag bis Sonntag. Wer die Challenge erstellt hat, kann sie löschen, alle anderen können
   sie verlassen.
+- **Gesponserte Challenges:** stehen oben unter „Challenges“ → „Gesponsert“. Proof legt sie mit
+  einem Partner an (Laden, Halle, Verein), alle können mitmachen. Ziel erreichen (z. B. 25 km
+  Laufen in 30 Tagen), dann „Code holen“ und „Kopieren“. Den Code gibt nur der Server heraus,
+  wenn er deine Proofs selbst gezählt hat. Es zählen alle Proofs im Zeitraum, auch die von vor
+  dem Beitritt. Von den anderen siehst du nur die Anzahl und deinen Platz, mit Namen nur dich und
+  deine Freunde. Die drei Sponsoren im Prototyp sind ausgedacht und als „Beispiel“ markiert, die
+  Codes sind keine echten Gutscheine. Zum Ausprobieren: als Lena einen Lauf posten, dann ist das
+  25-km-Ziel erreicht. Eine echte gesponserte Challenge legst du später mit
+  `supabase/snippets/sponsored-challenge.sql` im SQL Editor von Supabase an.
 
 ## Umgebungsvariablen
 

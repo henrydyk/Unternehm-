@@ -14,7 +14,9 @@ import type {
   StoredProfile,
   LiveReaction,
   Reaction,
+  SponsoredMember,
   Sport,
+  StoredSponsoredChallenge,
   TrackPublic,
   Venue,
 } from './types';
@@ -366,6 +368,7 @@ export function createSeed(now: Date): Database {
   });
 
   return {
+    ...seedSponsored(now),
     profiles,
     friendships,
     blocks: [],
@@ -381,6 +384,82 @@ export function createSeed(now: Date): Database {
     challenges,
     challengeMembers,
   };
+}
+
+type SponsoredSpec = Omit<StoredSponsoredChallenge, 'id' | 'startsOn' | 'endsOn' | 'createdAt'> & {
+  /** Days from today (Berlin). */
+  from: number;
+  to: number;
+  members: SeedUserKey[];
+};
+
+/**
+ * Example sponsors. Made up and marked as examples: no real shop or brand.
+ * Relative to today, so the seed never runs out: Lena is close to the
+ * running goal (one more run) and already has 3 of 5 weekly proofs.
+ */
+const SPONSORED: SponsoredSpec[] = [
+  {
+    name: '25 km in 30 Tagen',
+    sponsorName: 'Laufladen (Beispiel)',
+    sponsorColor: '#FF6B3D',
+    description: 'Lauf in 30 Tagen 25 km. Jeder verifizierte Lauf zählt.',
+    metric: 'distance',
+    sport: 'run',
+    goal: 25_000,
+    reward: '15 % auf Laufschuhe',
+    rewardTerms: 'Beispiel im Prototyp, kein echter Gutschein.',
+    rewardCode: 'BEISPIEL-LAUF15',
+    from: -10,
+    to: 19,
+    members: ['lena', 'jonas', 'sophie'],
+  },
+  {
+    name: 'Eine Woche dranbleiben',
+    sponsorName: 'Sportshop (Beispiel)',
+    sponsorColor: '#3DD6E0',
+    description: '5 Proofs in einer Woche, egal welcher Sport.',
+    metric: 'proofs',
+    sport: null,
+    goal: 5,
+    reward: 'Eine Trinkflasche gratis',
+    rewardTerms: 'Beispiel im Prototyp, kein echter Gutschein.',
+    rewardCode: 'BEISPIEL-FLASCHE',
+    from: -3,
+    to: 3,
+    members: ['mia', 'can'],
+  },
+  {
+    name: 'Boulder-Wochen',
+    sponsorName: 'Boulderhalle (Beispiel)',
+    sponsorColor: '#FF5C8A',
+    description: '4 Sessions in der Halle, eingecheckt mit Proof.',
+    metric: 'proofs',
+    sport: 'climb',
+    goal: 4,
+    reward: 'Ein Eintritt gratis',
+    rewardTerms: 'Beispiel im Prototyp, kein echter Gutschein.',
+    rewardCode: 'BEISPIEL-BLOC',
+    from: 4,
+    to: 31,
+    members: [],
+  },
+];
+
+/** The example sponsored challenges and who joined them. */
+export function seedSponsored(now: Date): Pick<Database, 'sponsoredChallenges' | 'sponsoredMembers'> {
+  const today = berlinDate(now);
+  const createdAt = new Date(now.getTime() - 11 * DAY).toISOString();
+  const sponsoredChallenges: StoredSponsoredChallenge[] = [];
+  const sponsoredMembers: SponsoredMember[] = [];
+  SPONSORED.forEach(({ from, to, members, ...rest }, i) => {
+    const id = seedId(7, i + 1);
+    sponsoredChallenges.push({ ...rest, id, startsOn: addDays(today, from), endsOn: addDays(today, to), createdAt });
+    for (const user of members) {
+      sponsoredMembers.push({ challengeId: id, userId: SEED_USER_IDS[user], joinedAt: createdAt, claimedAt: null });
+    }
+  });
+  return { sponsoredChallenges, sponsoredMembers };
 }
 
 export function emptyDatabase(): Database {
@@ -399,5 +478,7 @@ export function emptyDatabase(): Database {
     reports: [],
     challenges: [],
     challengeMembers: [],
+    sponsoredChallenges: [],
+    sponsoredMembers: [],
   };
 }

@@ -20,6 +20,7 @@ import type {
   ReportReason,
   ReportTargetType,
   Sport,
+  SponsoredView,
   UserSearchResult,
 } from './types';
 
@@ -109,6 +110,23 @@ export interface DataStore {
   leaveChallenge(challengeId: string): Promise<void>;
   /** Creator only: deletes the challenge for everyone. */
   deleteChallenge(challengeId: string): Promise<void>;
+
+  // --- Sponsored challenges ------------------------------------------------
+  /**
+   * Running and upcoming sponsored challenges, and finished ones for 14 more
+   * days (to fetch the reward). Running first. `friends` stays empty here.
+   */
+  listSponsoredChallenges(): Promise<SponsoredView[]>;
+  /** One of the list, with the friends board; null if not (or no longer) listed. */
+  getSponsoredChallenge(challengeId: string): Promise<SponsoredView | null>;
+  /** Joins until the last day (`notAllowed` after). Joining twice is fine. */
+  joinSponsoredChallenge(challengeId: string): Promise<void>;
+  leaveSponsoredChallenge(challengeId: string): Promise<void>;
+  /**
+   * The reward code, once my proofs reach the goal (`goalNotReached` before,
+   * `notAllowed` without joining). The server counts, not the app.
+   */
+  claimSponsoredReward(challengeId: string): Promise<string>;
 
   // --- Posts / feed ----------------------------------------------------
   /** Posts of me and my friends that I may see, newest first, without blocked users. */
@@ -262,7 +280,8 @@ export class DataStoreError extends Error {
       | 'postWindowClosed'
       | 'alreadyPosted'
       | 'commentInvalid'
-      | 'challengeInvalid',
+      | 'challengeInvalid'
+      | 'goalNotReached',
     message?: string,
   ) {
     super(message ?? code);

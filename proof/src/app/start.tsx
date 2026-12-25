@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { SportTile } from '@/components/SportTile';
+import { SportTile, TileSpacer } from '@/components/SportTile';
 import { StreakStatus } from '@/components/StreakStatus';
 import { dataStore } from '@/data';
 import { SPORTS } from '@/data/types';
@@ -30,8 +30,14 @@ export default function StartScreen() {
       ) : null}
       <View style={styles.grid}>
         {SPORTS.map((sport) => (
-          <SportTile key={sport} sport={sport} note={t.start.method[sport]} onPress={() => router.push(activityRoute(sport))} />
+          <SportTile
+            key={sport}
+            sport={sport}
+            note={t.start.method[sport]}
+            onPress={() => router.push(activityRoute(sport))}
+          />
         ))}
+        <TileSpacer count={SPORTS.length} />
       </View>
       {showDevTools ? (
         <Pressable

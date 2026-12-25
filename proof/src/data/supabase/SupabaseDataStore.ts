@@ -7,8 +7,9 @@ import { checkBirthdate } from '@/verification/age';
 import { rankLeaderboard } from '@/verification/challenge';
 import { checkPostAllowed, type PostRefusal } from '@/verification/post';
 import { personalBests, type RecordSport } from '@/verification/records';
+import { SPONSORED_LIST_DAYS } from '@/verification/sponsored';
 import type { ActivitySubmission } from '@/verification/submission';
-import { berlinDate, weekStartOf } from '@/verification/time';
+import { addDays, berlinDate, weekStartOf } from '@/verification/time';
 
 import {
   DataStoreError,
@@ -42,6 +43,7 @@ import {
   type PublicProfile,
   type ReactionCount,
   type ReactionEmoji,
+  type SponsoredView,
   type UserRef,
   type UserSearchResult,
 } from '../types';
@@ -49,18 +51,22 @@ import {
   countReactions,
   POST_SELECT,
   PROFILE_COLUMNS,
+  SPONSORED_COLUMNS,
   toActivity,
   toChallenge,
   toComment,
   toPost,
   toProfile,
   toPublicProfile,
+  toSponsoredChallenge,
   type ActivityRow,
   type ChallengeRow,
   type CommentRow,
   type MyProfileRow,
   type PostRow,
   type ProfileRow,
+  type SponsoredOverviewRow,
+  type SponsoredRow,
 } from './rows';
 
 export interface SupabaseDataStoreOptions {
@@ -571,6 +577,99 @@ export class SupabaseDataStore implements DataStore {
       value: Number(r.value),
     }));
     return rankLeaderboard(rows).map((r) => ({ ...r, isMe: r.userId === me }));
+  }
+
+  // --- Sponsored challenges --------------------------------------------
+
+  async listSponsoredChallenges(): Promise<SponsoredView[]> {
+    this.requireUser();
+    const today = berlinDate(new Date());
+    const views = await this.sponsoredViews();
+    const rank = (v: SponsoredView) =>
+      v.challenge.startsOn > today ? 1 : v.challenge.endsOn < today ? 2 : 0; // running, upcoming, ended
+    return views.sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        a.challenge.endsOn.localeCompare(b.challenge.endsOn) ||
+        a.challenge.name.localeCompare(b.challenge.name),
+    );
+  }
+
+  async getSponsoredChallenge(challengeId: string): Promise<SponsoredView | null> {
+    const me = this.requireUser();
+    const view = (await this.sponsoredViews(challengeId))[0];
+    if (!view) return null;
+    if (!view.joined) return view;
+    const { data, error } = await this.client.rpc('sponsored_friends', { p_challenge_id: challengeId });
+    if (error) throw failure(error);
+    const rows = ((data ?? []) as { user_id: string; username: string; value: number | string }[]).map((r) => ({
+      userId: r.user_id,
+      username: r.username,
+      value: Number(r.value),
+    }));
+    return { ...view, friends: rankLeaderboard(rows).map((r) => ({ ...r, isMe: r.userId === me })) };
+  }
+
+  async joinSponsoredChallenge(challengeId: string): Promise<void> {
+    const me = this.requireUser();
+    const { error } = await this.client.from('sponsored_members').insert({ challenge_id: challengeId, user_id: me });
+    if (!error || error.code === PG.uniqueViolation) return;
+    // The policy refuses finished challenges; an unknown id fails the foreign key.
+    if (error.code === PG.insufficientPrivilege) throw new DataStoreError('notAllowed');
+    if (error.code === PG.foreignKeyViolation) throw new DataStoreError('notFound');
+    throw failure(error);
+  }
+
+  async leaveSponsoredChallenge(challengeId: string): Promise<void> {
+    const me = this.requireUser();
+    const { error } = await this.client
+      .from('sponsored_members')
+      .delete()
+      .eq('challenge_id', challengeId)
+      .eq('user_id', me);
+    if (error) throw failure(error);
+  }
+
+  async claimSponsoredReward(challengeId: string): Promise<string> {
+    this.requireUser();
+    const { data, error } = await this.client.rpc('claim_sponsored_reward', { p_challenge_id: challengeId });
+    if (error) {
+      if (error.code === PG.insufficientPrivilege) throw new DataStoreError('notAllowed');
+      if (error.code === PG.checkViolation) throw new DataStoreError('goalNotReached');
+      throw failure(error);
+    }
+    return data as string;
+  }
+
+  /** The challenges (no reward code) joined with sponsored_overview() (counts, my value and rank). */
+  private async sponsoredViews(onlyId?: string): Promise<SponsoredView[]> {
+    let query = this.client
+      .from('sponsored_challenges')
+      .select(SPONSORED_COLUMNS)
+      .gte('ends_on', addDays(berlinDate(new Date()), -SPONSORED_LIST_DAYS));
+    if (onlyId) query = query.eq('id', onlyId);
+    const [challenges, overview] = await Promise.all([
+      query.returns<SponsoredRow[]>(),
+      this.client.rpc('sponsored_overview'),
+    ]);
+    if (challenges.error) throw failure(challenges.error);
+    if (overview.error) throw failure(overview.error);
+    const stats = new Map(((overview.data ?? []) as SponsoredOverviewRow[]).map((r) => [r.challenge_id, r]));
+    return (challenges.data ?? []).flatMap((row): SponsoredView[] => {
+      const s = stats.get(row.id);
+      if (!s) return [];
+      return [
+        {
+          challenge: toSponsoredChallenge(row),
+          participants: s.participants,
+          joined: s.joined,
+          myValue: s.my_value === null ? null : Number(s.my_value),
+          myRank: s.my_rank,
+          claimed: s.claimed,
+          friends: [],
+        },
+      ];
+    });
   }
 
   // --- Feed ------------------------------------------------------------

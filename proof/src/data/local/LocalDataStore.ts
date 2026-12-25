@@ -7,6 +7,13 @@ import { checkPostAllowed, type PostRefusal } from '@/verification/post';
 import { newRecords, personalBests } from '@/verification/records';
 import { RULES } from '@/verification/rules';
 import { effectiveStreak, streakAfterProof } from '@/verification/streak';
+import {
+  sponsoredListed,
+  sponsoredPhase,
+  sponsoredRank,
+  sponsoredValue,
+  type SponsoredProof,
+} from '@/verification/sponsored';
 import { evaluateSubmission } from '@/verification/submission';
 import { addDays, berlinDate, daysBetween, weekStartOf } from '@/verification/time';
 
@@ -22,7 +29,7 @@ import {
   type NewVenue,
 } from '../DataStore';
 import { isPlaceholderPhoto, type PhotoStore } from '../photos';
-import { createSeed, emptyDatabase, SEED_USER_IDS } from '../seed';
+import { createSeed, emptyDatabase, SEED_USER_IDS, seedSponsored } from '../seed';
 import {
   CHALLENGE_METRICS,
   CHALLENGE_NAME_MAX,
@@ -46,7 +53,9 @@ import {
   type Post,
   type PostVisibility,
   type Profile,
+  type SponsoredView,
   type StoredProfile,
+  type StoredSponsoredChallenge,
   type PublicProfile,
   type ReactionCount,
   type ReactionEmoji,
@@ -124,7 +133,10 @@ export class LocalDataStore implements DataStore {
     let loaded: Database | null = null;
     if (raw) {
       try {
-        loaded = { ...emptyDatabase(), ...(JSON.parse(raw) as Partial<Database>) };
+        const parsed = JSON.parse(raw) as Partial<Database>;
+        loaded = { ...emptyDatabase(), ...parsed };
+        // Data from before sponsored challenges: they come from Proof, not from users.
+        if (!parsed.sponsoredChallenges) Object.assign(loaded, seedSponsored(this.clock()));
       } catch {
         loaded = null;
       }
@@ -506,6 +518,112 @@ export class LocalDataStore implements DataStore {
       })
       .filter((r): r is { userId: string; username: string; value: number } => r !== null);
     return rankLeaderboard(rows).map((r) => ({ ...r, isMe: r.userId === viewer }));
+  }
+
+  // --- Sponsored challenges --------------------------------------------
+
+  async listSponsoredChallenges(): Promise<SponsoredView[]> {
+    const me = this.requireUser();
+    const today = berlinDate(this.clock());
+    const order = { running: 0, upcoming: 1, ended: 2 } as const;
+    return this.db.sponsoredChallenges
+      .filter((c) => sponsoredListed(c, today))
+      .sort(
+        (a, b) =>
+          order[sponsoredPhase(a, today)] - order[sponsoredPhase(b, today)] ||
+          a.endsOn.localeCompare(b.endsOn) ||
+          a.name.localeCompare(b.name),
+      )
+      .map((c) => this.toSponsoredView(me, c, false));
+  }
+
+  async getSponsoredChallenge(challengeId: string): Promise<SponsoredView | null> {
+    const me = this.requireUser();
+    const challenge = this.listedSponsored(challengeId);
+    return challenge ? this.toSponsoredView(me, challenge, true) : null;
+  }
+
+  async joinSponsoredChallenge(challengeId: string): Promise<void> {
+    const me = this.requireUser();
+    const challenge = this.listedSponsored(challengeId);
+    if (!challenge) throw new DataStoreError('notFound');
+    if (sponsoredPhase(challenge, berlinDate(this.clock())) === 'ended') throw new DataStoreError('notAllowed');
+    if (this.sponsoredMember(me, challengeId)) return;
+    this.db.sponsoredMembers.push({ challengeId, userId: me, joinedAt: this.clock().toISOString(), claimedAt: null });
+    await this.persist();
+  }
+
+  async leaveSponsoredChallenge(challengeId: string): Promise<void> {
+    const me = this.requireUser();
+    this.db.sponsoredMembers = this.db.sponsoredMembers.filter(
+      (m) => !(m.challengeId === challengeId && m.userId === me),
+    );
+    await this.persist();
+  }
+
+  async claimSponsoredReward(challengeId: string): Promise<string> {
+    const me = this.requireUser();
+    const challenge = this.db.sponsoredChallenges.find((c) => c.id === challengeId);
+    const member = this.sponsoredMember(me, challengeId);
+    if (!challenge || !member) throw new DataStoreError('notAllowed');
+    if (this.sponsoredValueOf(me, challenge) < challenge.goal) throw new DataStoreError('goalNotReached');
+    member.claimedAt ??= this.clock().toISOString();
+    await this.persist();
+    return challenge.rewardCode;
+  }
+
+  private listedSponsored(challengeId: string): StoredSponsoredChallenge | undefined {
+    const today = berlinDate(this.clock());
+    return this.db.sponsoredChallenges.find((c) => c.id === challengeId && sponsoredListed(c, today));
+  }
+
+  private sponsoredMember(userId: string, challengeId: string) {
+    return this.db.sponsoredMembers.find((m) => m.challengeId === challengeId && m.userId === userId);
+  }
+
+  /** Like private.sponsored_value(): my proofs in the period, any visibility. */
+  private sponsoredValueOf(userId: string, challenge: StoredSponsoredChallenge): number {
+    const proofs: SponsoredProof[] = this.db.posts
+      .filter((post) => post.userId === userId)
+      .flatMap((post) => {
+        const a = this.db.activities.find((x) => x.id === post.activityId);
+        if (!a || a.status !== 'verified') return [];
+        return [{ sport: a.sport, day: berlinDate(new Date(post.createdAt)), distanceM: a.distanceM, durationS: a.durationS }];
+      });
+    return sponsoredValue(challenge, proofs);
+  }
+
+  /** Like sponsored_overview() and sponsored_friends(): strangers stay a count. */
+  private toSponsoredView(viewer: string, stored: StoredSponsoredChallenge, withFriends: boolean): SponsoredView {
+    const { rewardCode: _code, ...challenge } = stored;
+    const members = this.db.sponsoredMembers.filter((m) => m.challengeId === stored.id);
+    const values = members.map((m) => ({ userId: m.userId, value: this.sponsoredValueOf(m.userId, stored) }));
+    const mine = members.find((m) => m.userId === viewer);
+    const myValue = mine ? (values.find((v) => v.userId === viewer)?.value ?? 0) : null;
+    const friends: LeaderboardRow[] =
+      withFriends && mine
+        ? rankLeaderboard(
+            values
+              .filter((v) => v.userId === viewer || canSeeContentOf(this.db, viewer, v.userId))
+              .map((v) => ({ ...v, username: this.findProfile(v.userId)?.username ?? '' }))
+              .filter((v) => v.username !== ''),
+          ).map((r) => ({ ...r, isMe: r.userId === viewer }))
+        : [];
+    return {
+      challenge,
+      participants: members.length,
+      joined: mine !== undefined,
+      myValue,
+      myRank:
+        myValue === null
+          ? null
+          : sponsoredRank(
+              myValue,
+              values.map((v) => v.value),
+            ),
+      claimed: Boolean(mine?.claimedAt),
+      friends,
+    };
   }
 
   // --- Feed ------------------------------------------------------------
@@ -1024,6 +1142,7 @@ export class LocalDataStore implements DataStore {
       posts: db.posts.filter((p) => p.userId !== me),
       reactions: db.reactions.filter((r) => r.userId !== me && !myPostIds.has(r.postId)),
       liveReactions: db.liveReactions.filter((r) => r.userId !== me && !myPostIds.has(r.postId)),
+      sponsoredMembers: db.sponsoredMembers.filter((m) => m.userId !== me),
       comments: db.comments.filter((c) => c.userId !== me && !myPostIds.has(c.postId)),
       reports: db.reports.filter(
         (r) =>

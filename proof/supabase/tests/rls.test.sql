@@ -659,4 +659,120 @@ with d as (delete from public.live_reactions where post_id = '00000000-0000-4000
 select pg_temp.check((select count(*) from d) = 1, 'the post owner removes the live reaction');
 reset role;
 
+-- ---------------------------------------------------------------- sponsored challenges
+-- Own fixtures: Mara and Ben are friends, Ole knows nobody. Mara has two runs
+-- and a gym workout in the period, Ben one ride, Ole one run.
+insert into auth.users (id) values
+  ('00000000-0000-4000-8000-000000000011'), ('00000000-0000-4000-8000-000000000012'), ('00000000-0000-4000-8000-000000000013');
+insert into public.profiles (id, username, birthdate, favorite_sports) values
+  ('00000000-0000-4000-8000-000000000011', 'mara.s', '2000-01-01', '{run}'),
+  ('00000000-0000-4000-8000-000000000012', 'ben.s', '2000-01-01', '{ride}'),
+  ('00000000-0000-4000-8000-000000000013', 'ole.s', '2000-01-01', '{run}');
+insert into public.friendships (requester_id, addressee_id, status) values
+  ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000012', 'accepted');
+insert into public.activities (id, user_id, sport, source, started_at, ended_at, duration_s, distance_m, status, verified_at) values
+  ('00000000-0000-4000-8001-000000000041', '00000000-0000-4000-8000-000000000011', 'run', 'gps', now() - interval '40 minutes', now() - interval '10 minutes', 1800, 5000, 'verified', now() - interval '9 minutes'),
+  ('00000000-0000-4000-8001-000000000042', '00000000-0000-4000-8000-000000000011', 'run', 'gps', now() - interval '40 minutes', now() - interval '10 minutes', 1800, 4000, 'verified', now() - interval '9 minutes'),
+  ('00000000-0000-4000-8001-000000000043', '00000000-0000-4000-8000-000000000011', 'gym', 'health', now() - interval '40 minutes', now() - interval '10 minutes', 1800, null, 'verified', now() - interval '9 minutes'),
+  ('00000000-0000-4000-8001-000000000044', '00000000-0000-4000-8000-000000000012', 'ride', 'gps', now() - interval '40 minutes', now() - interval '10 minutes', 1800, 20000, 'verified', now() - interval '9 minutes'),
+  ('00000000-0000-4000-8001-000000000045', '00000000-0000-4000-8000-000000000013', 'run', 'gps', now() - interval '40 minutes', now() - interval '10 minutes', 1800, 6000, 'verified', now() - interval '9 minutes'),
+  -- verified but never posted: does not count
+  ('00000000-0000-4000-8001-000000000046', '00000000-0000-4000-8000-000000000011', 'run', 'gps', now() - interval '40 minutes', now() - interval '10 minutes', 1800, 9000, 'verified', now() - interval '9 minutes');
+insert into public.posts (activity_id, user_id, photo_back_path, photo_front_path, visibility)
+select a.id, a.user_id, a.user_id || '/' || p.id || '/back.jpg', a.user_id || '/' || p.id || '/front.jpg',
+       case when a.id = '00000000-0000-4000-8001-000000000042' then 'private'::public.post_visibility else 'friends' end
+from public.activities a, lateral (select gen_random_uuid() as id) p
+where a.id in ('00000000-0000-4000-8001-000000000041', '00000000-0000-4000-8001-000000000042', '00000000-0000-4000-8001-000000000043',
+               '00000000-0000-4000-8001-000000000044', '00000000-0000-4000-8001-000000000045');
+-- photo paths must be <user>/<post id>/...: fix them up to the real ids
+update public.posts set photo_back_path = user_id || '/' || id || '/back.jpg', photo_front_path = user_id || '/' || id || '/front.jpg'
+where user_id in ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000013');
+
+insert into public.sponsored_challenges (id, name, sponsor_name, metric, sport, goal, starts_on, ends_on, reward, reward_code) values
+  ('00000000-0000-4000-8007-000000000001', '10 km im Dezember', 'Laufladen Beispiel', 'distance', 'run', 9000,
+   (now() at time zone 'Europe/Berlin')::date - 3, (now() at time zone 'Europe/Berlin')::date + 10, '15 % Rabatt', 'RUN-15-TEST'),
+  ('00000000-0000-4000-8007-000000000002', 'Jeden Tag', 'Beispiel', 'proofs', null, 30,
+   (now() at time zone 'Europe/Berlin')::date - 3, (now() at time zone 'Europe/Berlin')::date + 10, 'Ein Shirt', 'SHIRT-TEST'),
+  ('00000000-0000-4000-8007-000000000003', 'Vorbei', 'Beispiel', 'proofs', null, 1,
+   (now() at time zone 'Europe/Berlin')::date - 20, (now() at time zone 'Europe/Berlin')::date - 1, 'Nichts mehr', 'OLD-TEST');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000011', false);
+select pg_temp.check((select count(*) from public.sponsored_challenges) = 3, 'everyone with a profile sees sponsored challenges');
+do $$ begin
+  begin
+    perform reward_code from public.sponsored_challenges;
+    raise exception 'FAILED: reward code readable';
+  exception when insufficient_privilege then raise notice 'ok - the reward code is not readable';
+  end;
+  begin
+    insert into public.sponsored_challenges (name, sponsor_name, metric, goal, starts_on, ends_on, reward, reward_code)
+    values ('Fake', 'Me', 'proofs', 1, current_date, current_date + 1, 'x', 'x');
+    raise exception 'FAILED: a user created a sponsored challenge';
+  exception when insufficient_privilege then raise notice 'ok - only Proof creates sponsored challenges';
+  end;
+  begin
+    perform public.claim_sponsored_reward('00000000-0000-4000-8007-000000000001');
+    raise exception 'FAILED: claimed without joining';
+  exception when insufficient_privilege then raise notice 'ok - no reward without joining';
+  end;
+end $$;
+select pg_temp.check((select not joined and my_value is null and my_rank is null from public.sponsored_overview()
+  where challenge_id = '00000000-0000-4000-8007-000000000001'), 'before joining: no value, no rank');
+select pg_temp.check(not exists (select 1 from public.sponsored_friends('00000000-0000-4000-8007-000000000001')), 'nor a friends board');
+
+insert into public.sponsored_members (challenge_id, user_id) values ('00000000-0000-4000-8007-000000000001', auth.uid());
+insert into public.sponsored_members (challenge_id, user_id) values ('00000000-0000-4000-8007-000000000002', auth.uid());
+do $$ begin
+  begin
+    insert into public.sponsored_members (challenge_id, user_id) values ('00000000-0000-4000-8007-000000000001', '00000000-0000-4000-8000-000000000012');
+    raise exception 'FAILED: joined someone else';
+  exception when insufficient_privilege then raise notice 'ok - only I join myself';
+  end;
+  begin
+    insert into public.sponsored_members (challenge_id, user_id) values ('00000000-0000-4000-8007-000000000003', auth.uid());
+    raise exception 'FAILED: joined a finished challenge';
+  exception when insufficient_privilege then raise notice 'ok - finished challenges take nobody new';
+  end;
+  begin
+    update public.sponsored_members set claimed_at = now() where user_id = auth.uid();
+    raise exception 'FAILED: wrote claimed_at';
+  exception when insufficient_privilege then raise notice 'ok - claimed_at is the server''s';
+  end;
+  begin
+    perform public.claim_sponsored_reward('00000000-0000-4000-8007-000000000002');
+    raise exception 'FAILED: claimed below the goal';
+  exception when check_violation then raise notice 'ok - no reward below the goal';
+  end;
+end $$;
+select pg_temp.check((select my_value from public.sponsored_overview() where challenge_id = '00000000-0000-4000-8007-000000000001') = 9000,
+  'runs in the period count, the private one too; gym and unposted runs do not');
+select pg_temp.check((select my_value from public.sponsored_overview() where challenge_id = '00000000-0000-4000-8007-000000000002') = 3,
+  'without a sport filter every proof counts');
+select pg_temp.check(public.claim_sponsored_reward('00000000-0000-4000-8007-000000000001') = 'RUN-15-TEST', 'goal reached: Mara gets the code');
+select pg_temp.check((select claimed from public.sponsored_overview() where challenge_id = '00000000-0000-4000-8007-000000000001'), 'and it is noted');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000012', false);
+insert into public.sponsored_members (challenge_id, user_id) values ('00000000-0000-4000-8007-000000000001', auth.uid());
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000013', false);
+insert into public.sponsored_members (challenge_id, user_id) values ('00000000-0000-4000-8007-000000000001', auth.uid());
+select pg_temp.check((select participants = 3 and my_value = 6000 and my_rank = 2 from public.sponsored_overview()
+  where challenge_id = '00000000-0000-4000-8007-000000000001'), 'Ole: 3 take part, 6 km, second place');
+select pg_temp.check((select array_agg(username) from public.sponsored_friends('00000000-0000-4000-8007-000000000001')) = '{ole.s}',
+  'strangers see only themselves on the friends board');
+select pg_temp.check(not exists (select 1 from public.sponsored_members where user_id <> auth.uid()), 'nor other members'' rows');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000011', false);
+select pg_temp.check((select array_agg(username order by value desc) from public.sponsored_friends('00000000-0000-4000-8007-000000000001'))
+  = '{mara.s,ben.s}', 'Mara sees herself and Ben (a ride is 0 m of running), not Ole');
+select pg_temp.check((select my_rank from public.sponsored_overview() where challenge_id = '00000000-0000-4000-8007-000000000001') = 1, 'Mara is first');
+with d as (delete from public.sponsored_members where challenge_id = '00000000-0000-4000-8007-000000000002' returning 1)
+select pg_temp.check((select count(*) from d) = 1, 'Mara leaves a sponsored challenge');
+with d as (delete from public.sponsored_members where user_id = '00000000-0000-4000-8000-000000000012' returning 1)
+select pg_temp.check((select count(*) from d) = 0, 'but cannot remove Ben');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000ff', false);
+select pg_temp.check((select count(*) from public.sponsored_overview()) = 0, 'no profile, no sponsored challenges');
+select pg_temp.check((select count(*) from public.sponsored_challenges) = 0, 'not even the list');
+reset role;
+
 do $$ begin raise notice 'ALL RLS TESTS PASSED'; end $$;

@@ -211,6 +211,43 @@ export interface ChallengeMember {
   joinedAt: string | null;
 }
 
+/**
+ * A challenge Proof sets up with a partner (a shop, a gym), open to everyone.
+ * Reach the goal in the period, get the reward code. Never created in the app.
+ */
+export interface SponsoredChallenge {
+  id: string;
+  name: string;
+  sponsorName: string;
+  /** Hex colour of the sponsor's monogram (no logos yet). */
+  sponsorColor: string;
+  description: string | null;
+  metric: ChallengeMetric;
+  /** Only proofs of this sport count; null: every sport. */
+  sport: Sport | null;
+  /** Meters, seconds or proofs, like the leaderboard values. */
+  goal: number;
+  /** Berlin calendar days, both included. */
+  startsOn: string;
+  endsOn: string;
+  reward: string;
+  rewardTerms: string | null;
+  createdAt: string;
+}
+
+/** Local prototype only: on the server the code is never readable directly. */
+export interface StoredSponsoredChallenge extends SponsoredChallenge {
+  rewardCode: string;
+}
+
+export interface SponsoredMember {
+  challengeId: string;
+  userId: string;
+  joinedAt: string;
+  /** When I first fetched the code; set by the server. */
+  claimedAt: string | null;
+}
+
 /** Everything the local prototype persists. Same shape as the SQL schema. */
 export interface Database {
   profiles: StoredProfile[];
@@ -227,6 +264,8 @@ export interface Database {
   reports: Report[];
   challenges: Challenge[];
   challengeMembers: ChallengeMember[];
+  sponsoredChallenges: StoredSponsoredChallenge[];
+  sponsoredMembers: SponsoredMember[];
 }
 
 /** How often an emoji was given to a post, by people the viewer may see. */
@@ -285,6 +324,22 @@ export interface ChallengeView {
   leaderboard: LeaderboardRow[];
   /** Invited friends who have not joined (yet). */
   invitedCount: number;
+}
+
+/** A sponsored challenge as the list and the detail screen show it. */
+export interface SponsoredView {
+  challenge: SponsoredChallenge;
+  /** Everyone who joined. Strangers stay a number. */
+  participants: number;
+  joined: boolean;
+  /** Once joined: my meters, seconds or proofs in the period. */
+  myValue: number | null;
+  /** Once joined: 1 + the number of people with more. */
+  myRank: number | null;
+  /** I fetched the reward code before. */
+  claimed: boolean;
+  /** Me and friends who joined, best first. Only from getSponsoredChallenge, once joined. */
+  friends: LeaderboardRow[];
 }
 
 /** A user's best proof of one kind, e.g. the longest run. */

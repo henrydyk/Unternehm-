@@ -190,6 +190,40 @@ create table public.challenge_members (
 );
 create index challenge_members_user_idx on public.challenge_members (user_id);
 
+-- Sponsored challenges: open to everyone, set up by Proof for a partner (a
+-- shop, a gym, later brands). Only the service role writes them (SQL editor
+-- or a script), see README. Reach the goal in the period, get the reward code.
+-- The code is never readable through the API: claim_sponsored_reward() hands
+-- it out once the server has counted the proofs.
+create table public.sponsored_challenges (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 1 and 60),
+  sponsor_name text not null check (char_length(btrim(sponsor_name)) between 1 and 60),
+  -- Colour of the sponsor's monogram (a real logo comes later).
+  sponsor_color text not null default '#FFFFFF' check (sponsor_color ~ '^#[0-9A-Fa-f]{6}$'),
+  description text check (char_length(description) <= 300),
+  metric public.challenge_metric not null,
+  sport public.sport, -- null: every sport counts
+  goal integer not null check (goal > 0), -- meters, seconds or proofs, like the leaderboard
+  starts_on date not null,
+  ends_on date not null,
+  reward text not null check (char_length(btrim(reward)) between 1 and 120),
+  reward_terms text check (char_length(reward_terms) <= 300),
+  reward_code text not null check (char_length(btrim(reward_code)) between 1 and 40),
+  created_at timestamptz not null default now(),
+  check (ends_on >= starts_on and ends_on <= starts_on + 92)
+);
+
+-- Who takes part. Others only see the count and, among friends, the values.
+create table public.sponsored_members (
+  challenge_id uuid not null references public.sponsored_challenges (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  claimed_at timestamptz, -- written only by claim_sponsored_reward()
+  primary key (challenge_id, user_id)
+);
+create index sponsored_members_user_idx on public.sponsored_members (user_id);
+
 -- ---------------------------------------------------------------------------
 -- Visibility helpers (security definer: they must see rows the caller can't).
 -- They live in the non-exposed schema "private", so the API cannot be used to
@@ -590,6 +624,96 @@ as $$
     and (m.user_id = auth.uid() or not private.is_blocked_either_way(auth.uid(), m.user_id));
 $$;
 
+-- Progress of one person in a sponsored challenge: their proofs (any
+-- visibility) in the period by the post's Berlin day, of the sport if set.
+create function private.sponsored_value(p_challenge_id uuid, p_user_id uuid)
+returns bigint
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce((
+    select case c.metric
+             when 'distance' then sum(coalesce(a.distance_m, 0))::bigint
+             when 'minutes' then sum(a.duration_s)::bigint
+             else count(*)::bigint
+           end
+    from public.posts po
+    join public.activities a on a.id = po.activity_id
+    where po.user_id = p_user_id
+      and a.status = 'verified'
+      and (c.sport is null or a.sport = c.sport)
+      and (po.created_at at time zone 'Europe/Berlin')::date between c.starts_on and c.ends_on
+  ), 0)
+  from public.sponsored_challenges c
+  where c.id = p_challenge_id;
+$$;
+
+-- The list: running and upcoming challenges, and finished ones for 14 days
+-- (to fetch the reward). Participants are a count; my value and rank only
+-- once I joined. Rank: 1 + people with more.
+create function public.sponsored_overview()
+returns table (
+  challenge_id uuid, participants integer, joined boolean, my_value bigint, my_rank integer, claimed boolean
+)
+language sql stable security definer set search_path = ''
+as $$
+  with visible as (
+    select c.id from public.sponsored_challenges c
+    where c.ends_on >= (now() at time zone 'Europe/Berlin')::date - 14
+      and exists (select 1 from public.profiles where id = auth.uid())
+  ),
+  values_ as (
+    select m.challenge_id, m.user_id, private.sponsored_value(m.challenge_id, m.user_id) as value, m.claimed_at
+    from public.sponsored_members m
+    join visible v on v.id = m.challenge_id
+  )
+  select v.id,
+         (select count(*)::integer from values_ x where x.challenge_id = v.id),
+         me.user_id is not null,
+         me.value,
+         case when me.user_id is null then null
+              else 1 + (select count(*)::integer from values_ x where x.challenge_id = v.id and x.value > me.value) end,
+         coalesce(me.claimed_at is not null, false)
+  from visible v
+  left join values_ me on me.challenge_id = v.id and me.user_id = auth.uid();
+$$;
+
+-- Me and my friends who joined (no blocks), only once I joined myself.
+create function public.sponsored_friends(p_challenge_id uuid)
+returns table (user_id uuid, username text, value bigint)
+language sql stable security definer set search_path = ''
+as $$
+  select m.user_id, p.username, private.sponsored_value(m.challenge_id, m.user_id)
+  from public.sponsored_members m
+  join public.profiles p on p.id = m.user_id
+  where m.challenge_id = p_challenge_id
+    and exists (select 1 from public.sponsored_members me where me.challenge_id = p_challenge_id and me.user_id = auth.uid())
+    and (m.user_id = auth.uid()
+         or (private.are_friends(auth.uid(), m.user_id) and not private.is_blocked_either_way(auth.uid(), m.user_id)));
+$$;
+
+-- The reward code, for members who reached the goal (counted here, not in
+-- the app). Notes the first claim.
+create function public.claim_sponsored_reward(p_challenge_id uuid)
+returns text
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  c public.sponsored_challenges;
+begin
+  select * into c from public.sponsored_challenges where id = p_challenge_id;
+  if c.id is null
+     or not exists (select 1 from public.sponsored_members where challenge_id = c.id and user_id = auth.uid()) then
+    raise exception 'not a member' using errcode = 'insufficient_privilege';
+  end if;
+  if private.sponsored_value(c.id, auth.uid()) < c.goal then
+    raise exception 'goal not reached' using errcode = 'check_violation';
+  end if;
+  update public.sponsored_members set claimed_at = coalesce(claimed_at, now())
+  where challenge_id = c.id and user_id = auth.uid();
+  return c.reward_code;
+end;
+$$;
+
 -- Removes raw GPS after 7 days. Scheduled with pg_cron in step 5.
 create function public.purge_expired_tracks()
 returns integer
@@ -697,6 +821,9 @@ grant execute on function public.username_available(text) to anon, authenticated
 grant execute on function public.my_profile() to authenticated;
 grant execute on function public.create_challenge(text, public.challenge_metric, date, uuid[]) to authenticated;
 grant execute on function public.purge_reports_about_user(uuid) to service_role;
+grant execute on function public.sponsored_overview() to authenticated;
+grant execute on function public.sponsored_friends(uuid) to authenticated;
+grant execute on function public.claim_sponsored_reward(uuid) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Privileges: least privilege per column; RLS decides which rows.
@@ -735,6 +862,12 @@ grant select on public.reports to authenticated;
 grant select, insert, delete on public.challenges to authenticated;
 grant select, insert, delete on public.challenge_members to authenticated;
 grant update (joined_at) on public.challenge_members to authenticated;
+-- Everything but the reward code.
+grant select (id, name, sponsor_name, sponsor_color, description, metric, sport, goal, starts_on, ends_on,
+              reward, reward_terms, created_at)
+  on public.sponsored_challenges to authenticated;
+grant select, delete on public.sponsored_members to authenticated;
+grant insert (challenge_id, user_id) on public.sponsored_members to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Row Level Security
@@ -754,6 +887,8 @@ alter table public.comments enable row level security;
 alter table public.reports enable row level security;
 alter table public.challenges enable row level security;
 alter table public.challenge_members enable row level security;
+alter table public.sponsored_challenges enable row level security;
+alter table public.sponsored_members enable row level security;
 
 -- profiles
 create policy "profiles: self and friends"
@@ -901,6 +1036,23 @@ create policy "challenge_members: leave or creator removes"
   on public.challenge_members for delete to authenticated
   using (user_id = auth.uid()
          or exists (select 1 from public.challenges c where c.id = challenge_id and c.created_by = auth.uid()));
+
+-- sponsored challenges: everyone with a profile sees them; only the service role writes
+create policy "sponsored_challenges: everyone with a profile"
+  on public.sponsored_challenges for select to authenticated
+  using (exists (select 1 from public.profiles where id = auth.uid()));
+create policy "sponsored_members: own rows"
+  on public.sponsored_members for select to authenticated using (user_id = auth.uid());
+create policy "sponsored_members: join until the end"
+  on public.sponsored_members for insert to authenticated
+  with check (
+    user_id = auth.uid()
+    and exists (select 1 from public.profiles where id = auth.uid())
+    and exists (select 1 from public.sponsored_challenges c
+                where c.id = challenge_id and c.ends_on >= (now() at time zone 'Europe/Berlin')::date)
+  );
+create policy "sponsored_members: leave"
+  on public.sponsored_members for delete to authenticated using (user_id = auth.uid());
 
 -- ---------------------------------------------------------------------------
 -- Storage: private bucket "proofs", path = <user_id>/<post_id>/<back|front>.jpg

@@ -12,6 +12,7 @@ import type {
   ReactionCount,
   RejectReason,
   Sport,
+  SponsoredChallenge,
 } from '../types';
 
 /**
@@ -109,6 +110,53 @@ export interface ChallengeRow {
   week_end: string;
   created_by: string | null;
   created_at: string;
+}
+
+/** Every column but reward_code, which the API never hands out. */
+export const SPONSORED_COLUMNS =
+  'id, name, sponsor_name, sponsor_color, description, metric, sport, goal, starts_on, ends_on, reward, reward_terms, created_at';
+
+export interface SponsoredRow {
+  id: string;
+  name: string;
+  sponsor_name: string;
+  sponsor_color: string;
+  description: string | null;
+  metric: SponsoredChallenge['metric'];
+  sport: SponsoredChallenge['sport'];
+  goal: number;
+  starts_on: string;
+  ends_on: string;
+  reward: string;
+  reward_terms: string | null;
+  created_at: string;
+}
+
+export interface SponsoredOverviewRow {
+  challenge_id: string;
+  participants: number;
+  joined: boolean;
+  my_value: number | string | null;
+  my_rank: number | null;
+  claimed: boolean;
+}
+
+export function toSponsoredChallenge(row: SponsoredRow): SponsoredChallenge {
+  return {
+    id: row.id,
+    name: row.name,
+    sponsorName: row.sponsor_name,
+    sponsorColor: row.sponsor_color,
+    description: row.description,
+    metric: row.metric,
+    sport: row.sport,
+    goal: row.goal,
+    startsOn: row.starts_on,
+    endsOn: row.ends_on,
+    reward: row.reward,
+    rewardTerms: row.reward_terms,
+    createdAt: row.created_at,
+  };
 }
 
 /** `avatarUrl`: the signed URL of `avatar_path`, if any (see SupabaseDataStore.avatarUrls). */

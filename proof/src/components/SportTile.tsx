@@ -47,7 +47,13 @@ export function SportTile({ sport, selected = false, onPress, note }: SportTileP
   );
 }
 
+/** Fills the last row of a two-column grid, so an odd last tile keeps its size. */
+export function TileSpacer({ count }: { count: number }) {
+  return count % 2 === 1 ? <View style={styles.spacer} /> : null;
+}
+
 const styles = StyleSheet.create({
+  spacer: { flexBasis: '47%', flexGrow: 1 },
   tile: {
     flexBasis: '47%',
     flexGrow: 1,

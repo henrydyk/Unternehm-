@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { GPS_SCENARIOS } from '@/dev/testRoutes';
-import { berlinDate, weekStartOf } from '@/verification/time';
+import { addDays, berlinDate, weekStartOf } from '@/verification/time';
 
 import { DataStoreError } from '../../DataStore';
 import { SupabaseDataStore } from '../SupabaseDataStore';
@@ -293,6 +293,56 @@ describe('SupabaseDataStore', () => {
     expect(await jonas.ds.getChallenge(created.challenge.id)).toBeNull();
     await lena.ds.deleteChallenge(created.challenge.id);
     expect(await lena.ds.listChallenges()).toEqual([]);
+  });
+
+  it('runs a sponsored challenge: the server counts, the code comes at the goal, strangers stay a number', async () => {
+    const admin = adminClient();
+    const today = berlinDate(new Date());
+    const insert = (row: Record<string, unknown>) =>
+      admin
+        .from('sponsored_challenges')
+        .insert({ sponsor_name: 'Testladen (Beispiel)', reward: '10 %', reward_code: 'TEST-10', ...row })
+        .select('id')
+        .single();
+    const running = await insert({
+      name: 'Test-Kilometer',
+      metric: 'distance',
+      sport: 'run',
+      goal: 1000,
+      starts_on: addDays(today, -1),
+      ends_on: addDays(today, 5),
+    });
+    const ended = await insert({ name: 'Vorbei', metric: 'proofs', goal: 1, starts_on: addDays(today, -9), ends_on: addDays(today, -2) });
+    expect(running.error ?? ended.error).toBeNull();
+    const id = running.data!.id as string;
+    try {
+      const listed = (await lena.ds.listSponsoredChallenges()).find((v) => v.challenge.id === id)!;
+      expect(listed).toMatchObject({ joined: false, myValue: null, myRank: null, participants: 0 });
+      expect(JSON.stringify(listed)).not.toContain('TEST-10');
+      expect(await code(lena.ds.claimSponsoredReward(id))).toBe('notAllowed');
+      expect(await code(lena.ds.joinSponsoredChallenge(ended.data!.id as string))).toBe('notAllowed');
+
+      await lena.ds.joinSponsoredChallenge(id);
+      await lena.ds.joinSponsoredChallenge(id);
+      await jonas.ds.joinSponsoredChallenge(id);
+      await sophie.ds.joinSponsoredChallenge(id);
+      const view = (await lena.ds.getSponsoredChallenge(id))!;
+      // Lena posted a 6 km run earlier; Jonas (friend) has none; Sophie is a stranger.
+      expect(view).toMatchObject({ joined: true, participants: 3, myRank: 1, claimed: false });
+      expect(view.myValue).toBeGreaterThan(5000);
+      expect(view.friends.map((r) => [r.username, r.isMe])).toEqual([
+        [lena.username, true],
+        [jonas.username, false],
+      ]);
+      expect(await lena.ds.claimSponsoredReward(id)).toBe('TEST-10');
+      expect((await lena.ds.getSponsoredChallenge(id))!.claimed).toBe(true);
+      expect(await code(jonas.ds.claimSponsoredReward(id))).toBe('goalNotReached');
+      expect((await sophie.ds.getSponsoredChallenge(id))!.friends.map((r) => r.username)).toEqual([sophie.username]);
+      await jonas.ds.leaveSponsoredChallenge(id);
+      expect((await jonas.ds.getSponsoredChallenge(id))!).toMatchObject({ joined: false, participants: 2 });
+    } finally {
+      await admin.from('sponsored_challenges').delete().in('id', [id, ended.data!.id]);
+    }
   });
 
   it('blocks: the friendship ends and nothing is visible either way', async () => {

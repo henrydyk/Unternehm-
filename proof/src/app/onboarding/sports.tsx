@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { OnboardingStep } from '@/components/OnboardingStep';
-import { SportTile } from '@/components/SportTile';
+import { SportTile, TileSpacer } from '@/components/SportTile';
 import { dataStore, DataStoreError } from '@/data';
 import { SPORTS, type Sport } from '@/data/types';
 import { useOnboardingDraft } from '@/hooks/onboardingDraft';
@@ -59,24 +59,15 @@ export default function SportsScreen() {
       footer={
         <>
           {error ? <Text style={[type.bodyBold, styles.error]}>{error}</Text> : null}
-          <Button
-            label={t.onboarding.finish}
-            onPress={finish}
-            loading={saving}
-            disabled={selected.length === 0}
-          />
+          <Button label={t.onboarding.finish} onPress={finish} loading={saving} disabled={selected.length === 0} />
         </>
       }
     >
       <View style={styles.grid}>
         {SPORTS.map((sport) => (
-          <SportTile
-            key={sport}
-            sport={sport}
-            selected={selected.includes(sport)}
-            onPress={() => toggle(sport)}
-          />
+          <SportTile key={sport} sport={sport} selected={selected.includes(sport)} onPress={() => toggle(sport)} />
         ))}
+        <TileSpacer count={SPORTS.length} />
       </View>
     </OnboardingStep>
   );
