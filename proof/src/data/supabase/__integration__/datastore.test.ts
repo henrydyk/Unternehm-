@@ -371,6 +371,36 @@ describe('SupabaseDataStore', () => {
     );
   });
 
+  it('moderates: only moderators see the queue, photos load, reports close', async () => {
+    const [mod, bad] = await Promise.all([onboarded('ds.mod'), onboarded('ds.bad')]);
+    const activity = await verifiedRun(bad.ds);
+    const item = await bad.ds.createPost({ activityId: activity.id, photoBackUri: 'file:///b.jpg', photoFrontUri: 'file:///f.jpg', visibility: 'public' });
+    await sophie.ds.report({ targetType: 'post', targetId: item.post.id, reason: 'fake_activity' });
+    await sophie.ds.report({ targetType: 'profile', targetId: bad.id, reason: 'spam' });
+
+    expect(await sophie.ds.isModerator()).toBe(false);
+    expect(await code(sophie.ds.getModerationQueue())).toBe('notAllowed');
+    expect((await adminClient().from('moderators').insert({ user_id: mod.id })).error).toBeNull();
+    expect(await mod.ds.isModerator()).toBe(true);
+
+    const queue = (await mod.ds.getModerationQueue()).filter((i) => i.author?.id === bad.id);
+    expect(queue.map((i) => i.targetType).sort()).toEqual(['post', 'profile']);
+    const post = queue.find((i) => i.targetType === 'post')!;
+    expect(post.reasons).toEqual([{ reason: 'fake_activity', count: 1 }]);
+    expect(post.post).toMatchObject({ sport: 'run', visibility: 'public' });
+    expect((await fetch(post.post!.photos.back)).status).toBe(200);
+
+    await mod.ds.moderate({ action: 'remove', targetType: 'post', targetId: item.post.id });
+    expect(await bad.ds.getPost(item.post.id)).toBeNull();
+    await mod.ds.moderate({ action: 'dismiss', targetType: 'profile', targetId: bad.id });
+    expect((await mod.ds.getModerationQueue()).filter((i) => i.author?.id === bad.id)).toEqual([]);
+    expect(await code(mod.ds.moderate({ action: 'dismiss', targetType: 'profile', targetId: bad.id }))).toBe('notFound');
+    expect(await code(mod.ds.moderate({ action: 'deleteAccount', userId: mod.id }))).toBe('notAllowed');
+
+    await bad.ds.deleteAccount();
+    await mod.ds.deleteAccount();
+  });
+
   it('deletes the account with everything in it', async () => {
     await lena.ds.deleteAccount();
     expect(lena.ds.getSessionUserId()).toBeNull();

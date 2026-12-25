@@ -33,6 +33,8 @@ import {
   type CommentItem,
   type FeedItem,
   type LiveReactionItem,
+  type ModerationAction,
+  type ModerationItem,
   type FriendRelation,
   type FriendRequest,
   type LatLng,
@@ -58,7 +60,9 @@ import {
   toPost,
   toProfile,
   toPublicProfile,
+  toModerationItem,
   toSponsoredChallenge,
+  type ModerationItemJson,
   type ActivityRow,
   type ChallengeRow,
   type CommentRow,
@@ -106,8 +110,8 @@ function failure(error: PostgrestError | Error): Error {
 /**
  * Production backend. Supabase Auth (anonymous until Apple/Google sign-in in
  * step 6), Postgres with the RLS policies from supabase/migrations, Storage
- * bucket "proofs" with signed URLs, and the Edge Functions verify-activity
- * and delete-account. RLS decides what a user sees; this class only maps.
+ * bucket "proofs" with signed URLs, and the Edge Functions verify-activity,
+ * delete-account and moderation. RLS decides what a user sees; this class only maps.
  */
 interface BestRow {
   id: string;
@@ -1200,6 +1204,46 @@ export class SupabaseDataStore implements DataStore {
       .returns<ProfileRow[]>();
     if (error) throw failure(error);
     return new Map((await this.withAvatars(data ?? [])).map((profile) => [profile.id, profile]));
+  }
+
+  // --- Moderation ------------------------------------------------------
+
+  async isModerator(): Promise<boolean> {
+    this.requireUser();
+    const { data, error } = await this.client.rpc('is_moderator');
+    if (error) throw failure(error);
+    return data === true;
+  }
+
+  async getModerationQueue(): Promise<ModerationItem[]> {
+    const { items } = await this.invokeModeration<{ items: ModerationItemJson[] }>({ action: 'queue' });
+    const projectUrl = this.projectUrl();
+    return items.map((item) => toModerationItem(item, projectUrl));
+  }
+
+  async moderate(action: ModerationAction): Promise<void> {
+    await this.invokeModeration(action);
+  }
+
+  private async invokeModeration<T>(body: object): Promise<T> {
+    this.requireUser();
+    const { data, error } = await this.client.functions.invoke<T>('moderation', { body });
+    if (error) {
+      if (error instanceof FunctionsHttpError) {
+        const status = (error.context as Response).status;
+        if (status === 401) throw new DataStoreError('notSignedIn');
+        if (status === 403) throw new DataStoreError('notAllowed');
+        if (status === 404) throw new DataStoreError('notFound');
+      }
+      throw failure(error);
+    }
+    return data as T;
+  }
+
+  /** The project URL the client talks to (Storage URLs start with it). */
+  private projectUrl(): string {
+    const probe = this.client.storage.from('proofs').getPublicUrl('x').data.publicUrl;
+    return probe.slice(0, probe.indexOf('/storage/v1/'));
   }
 
   // --- Account ---------------------------------------------------------

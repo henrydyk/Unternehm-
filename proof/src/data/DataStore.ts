@@ -11,6 +11,8 @@ import type {
   FriendRequest,
   LatLng,
   LiveReactionItem,
+  ModerationAction,
+  ModerationItem,
   PersonalBestEntry,
   PostVisibility,
   Profile,
@@ -210,8 +212,8 @@ export interface DataStore {
 
   // --- Safety ------------------------------------------------------------
   /**
-   * Reports a post, comment or profile for moderation. Nobody else sees the
-   * report. The prototype only stores it; review comes with Supabase (step 5).
+   * Reports a post, comment or profile for moderation. Only moderators see
+   * it, and not even they see who reported.
    */
   report(input: NewReport): Promise<void>;
   /**
@@ -221,6 +223,18 @@ export interface DataStore {
   blockUser(userId: string): Promise<void>;
   unblockUser(userId: string): Promise<void>;
   listBlockedUsers(): Promise<PublicProfile[]>;
+
+  // --- Moderation --------------------------------------------------------
+  /** Whether I may moderate (Supabase: public.moderators; prototype: lena.laeuft). */
+  isModerator(): Promise<boolean>;
+  /** Open reports grouped per target, most reported first. Moderators only (else notAllowed). */
+  getModerationQueue(): Promise<ModerationItem[]>;
+  /**
+   * Dismisses the reports, removes the post or comment, or deletes the
+   * account. Only for targets with open reports (else notFound), never one's
+   * own account (notAllowed).
+   */
+  moderate(action: ModerationAction): Promise<void>;
 
   // --- Account -----------------------------------------------------------
   /** Deletes the signed-in user and all their data, then signs out. */

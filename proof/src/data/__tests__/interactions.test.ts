@@ -168,7 +168,9 @@ describe('report', () => {
     // Sophie is no friend (only a pending request), her profile can still be reported.
     await store.report({ targetType: 'profile', targetId: sophie, reason: 'spam' });
 
-    expect(saved().reports.map((r) => [r.reporterId, r.targetType, r.reason])).toEqual([
+    // The seed has a few reports by others already (moderation sample).
+    const mine = saved().reports.filter((r) => r.reporterId === lena);
+    expect(mine.map((r) => [r.reporterId, r.targetType, r.reason])).toEqual([
       [lena, 'post', 'fake_activity'],
       [lena, 'comment', 'harassment'],
       [lena, 'profile', 'spam'],

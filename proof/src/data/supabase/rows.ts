@@ -1,18 +1,22 @@
 import { isRecordKind } from '@/verification/records';
 
-import type {
-  Activity,
-  Challenge,
-  Comment,
-  LatLng,
-  Post,
-  PostVisibility,
-  Profile,
-  PublicProfile,
-  ReactionCount,
-  RejectReason,
-  Sport,
-  SponsoredChallenge,
+import { knownReasons } from '../moderation';
+import {
+  isPostVisibility,
+  SPORTS,
+  type Activity,
+  type Challenge,
+  type Comment,
+  type LatLng,
+  type ModerationItem,
+  type Post,
+  type PostVisibility,
+  type Profile,
+  type PublicProfile,
+  type ReactionCount,
+  type RejectReason,
+  type Sport,
+  type SponsoredChallenge,
 } from '../types';
 
 /**
@@ -240,4 +244,31 @@ export function countReactions(rows: { emoji: string; user_id: string }[], viewe
     counts.set(r.emoji, entry);
   }
   return [...counts.entries()].map(([emoji, v]) => ({ emoji, ...v })).sort((a, b) => b.count - a.count);
+}
+
+/** A queue entry as the Edge Function moderation sends it (photo URLs without origin). */
+export interface ModerationItemJson extends Omit<ModerationItem, 'reasons' | 'post'> {
+  reasons: { reason: string; count: number }[];
+  post:
+    | (Omit<NonNullable<ModerationItem['post']>, 'sport' | 'visibility'> & { sport: string | null; visibility: string })
+    | null;
+}
+
+/** `projectUrl` goes in front of the signed paths ("/storage/v1/object/sign/…"). */
+export function toModerationItem(json: ModerationItemJson, projectUrl: string): ModerationItem {
+  const url = (path: string) => (path ? `${projectUrl}${path}` : '');
+  const { post, profile } = json;
+  return {
+    ...json,
+    reasons: knownReasons(json.reasons),
+    post: post
+      ? {
+          ...post,
+          sport: (SPORTS as readonly string[]).includes(post.sport ?? '') ? (post.sport as Sport) : null,
+          visibility: isPostVisibility(post.visibility) ? post.visibility : 'friends',
+          photos: { back: url(post.photos.back), front: url(post.photos.front) },
+        }
+      : null,
+    profile: profile ? { ...profile, avatarUrl: profile.avatarUrl ? url(profile.avatarUrl) : null } : null,
+  };
 }

@@ -14,6 +14,7 @@ import type {
   StoredProfile,
   LiveReaction,
   Reaction,
+  Report,
   SponsoredMember,
   Sport,
   StoredSponsoredChallenge,
@@ -367,7 +368,7 @@ export function createSeed(now: Date): Database {
     }
   });
 
-  return {
+  const db: Database = {
     ...seedSponsored(now),
     profiles,
     friendships,
@@ -381,9 +382,58 @@ export function createSeed(now: Date): Database {
     liveReactions,
     comments,
     reports: [],
+    moderators: [],
     challenges,
     challengeMembers,
   };
+  return { ...db, ...seedModeration(db, now) };
+}
+
+const SPAM_COMMENT_ID = seedId(3, 50);
+
+/** [reporter, target, reason, minutes ago]; targets that no longer exist are skipped. */
+const REPORTS: [SeedUserKey, Report['targetType'], string, Report['reason'], number][] = [
+  ['jonas', 'comment', SPAM_COMMENT_ID, 'spam', 30],
+  ['mia', 'comment', SPAM_COMMENT_ID, 'spam', 12],
+  ['sophie', 'profile', SEED_USER_IDS.can, 'spam', 20],
+  // Jonas' public ride.
+  ['can', 'post', seedId(2, 5), 'fake_activity', 180],
+];
+
+/**
+ * In the prototype lena.laeuft moderates, and a few open reports wait so the
+ * queue is not empty: can.kickt spams under Lena's newest run, and someone
+ * doubts Jonas' public ride. Also used for stored data from before moderation.
+ */
+export function seedModeration(
+  db: Pick<Database, 'posts' | 'comments' | 'profiles' | 'reports'>,
+  now: Date,
+): Pick<Database, 'moderators' | 'comments' | 'reports'> {
+  const ago = (minutes: number) => iso(now.getTime() - minutes * 60_000);
+  const exists = (id: string) => db.profiles.some((p) => p.id === id);
+  const comments = [...db.comments];
+  const lenaPost = db.posts.find((p) => p.id === seedId(2, 1));
+  if (lenaPost && exists(SEED_USER_IDS.can) && !comments.some((c) => c.id === SPAM_COMMENT_ID)) {
+    comments.push({
+      id: SPAM_COMMENT_ID,
+      postId: lenaPost.id,
+      userId: SEED_USER_IDS.can,
+      text: 'Gratis Proteinshakes für alle! Folgt mir für den Code 🔥🔥🔥',
+      createdAt: iso(Math.max(new Date(lenaPost.createdAt).getTime() + 60_000, now.getTime() - 40 * 60_000)),
+    });
+  }
+  const targetExists: Record<Report['targetType'], (id: string) => boolean> = {
+    comment: (id) => comments.some((c) => c.id === id),
+    post: (id) => db.posts.some((p) => p.id === id),
+    profile: exists,
+  };
+  const reports = [...db.reports];
+  REPORTS.forEach(([reporter, targetType, targetId, reason, minutes], i) => {
+    const id = seedId(9, i + 1);
+    if (reports.some((r) => r.id === id) || !exists(SEED_USER_IDS[reporter]) || !targetExists[targetType](targetId)) return;
+    reports.push({ id, reporterId: SEED_USER_IDS[reporter], targetType, targetId, reason, createdAt: ago(minutes) });
+  });
+  return { moderators: exists(SEED_USER_IDS.lena) ? [SEED_USER_IDS.lena] : [], comments, reports };
 }
 
 type SponsoredSpec = Omit<StoredSponsoredChallenge, 'id' | 'startsOn' | 'endsOn' | 'createdAt'> & {
@@ -476,6 +526,7 @@ export function emptyDatabase(): Database {
     liveReactions: [],
     comments: [],
     reports: [],
+    moderators: [],
     challenges: [],
     challengeMembers: [],
     sponsoredChallenges: [],

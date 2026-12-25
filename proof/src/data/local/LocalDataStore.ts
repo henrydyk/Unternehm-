@@ -28,8 +28,9 @@ import {
   type NewReport,
   type NewVenue,
 } from '../DataStore';
+import { isOpenReport, knownReasons, moderationGroups } from '../moderation';
 import { isPlaceholderPhoto, type PhotoStore } from '../photos';
-import { createSeed, emptyDatabase, SEED_USER_IDS, seedSponsored } from '../seed';
+import { createSeed, emptyDatabase, SEED_USER_IDS, seedModeration, seedSponsored } from '../seed';
 import {
   CHALLENGE_METRICS,
   CHALLENGE_NAME_MAX,
@@ -45,6 +46,11 @@ import {
   type Database,
   type FeedItem,
   type LiveReactionItem,
+  type ModerationAction,
+  type ModerationItem,
+  type Report,
+  type ReportResolution,
+  type ReportTargetType,
   type FriendRelation,
   type FriendRequest,
   type LatLng,
@@ -137,6 +143,8 @@ export class LocalDataStore implements DataStore {
         loaded = { ...emptyDatabase(), ...parsed };
         // Data from before sponsored challenges: they come from Proof, not from users.
         if (!parsed.sponsoredChallenges) Object.assign(loaded, seedSponsored(this.clock()));
+        // Data from before moderation: Lena moderates, a few reports wait.
+        if (!parsed.moderators) Object.assign(loaded, seedModeration(loaded, this.clock()));
       } catch {
         loaded = null;
       }
@@ -1113,10 +1121,119 @@ export class LocalDataStore implements DataStore {
       .map((p) => ({ ...this.publicOf(p), avatarUrl: null }));
   }
 
+  // --- Moderation ------------------------------------------------------
+
+  async isModerator(): Promise<boolean> {
+    const me = this.requireUser();
+    return this.db.moderators.includes(me);
+  }
+
+  async getModerationQueue(): Promise<ModerationItem[]> {
+    this.requireModerator();
+    return moderationGroups(this.db.reports).map((group): ModerationItem => {
+      const post = group.targetType === 'post' ? this.db.posts.find((p) => p.id === group.targetId) : undefined;
+      const comment = group.targetType === 'comment' ? this.db.comments.find((c) => c.id === group.targetId) : undefined;
+      const profile = group.targetType === 'profile' ? this.findProfile(group.targetId) : undefined;
+      const author = this.findProfile(post?.userId ?? comment?.userId ?? profile?.id ?? '');
+      const activity = post ? this.db.activities.find((a) => a.id === post.activityId) : undefined;
+      return {
+        targetType: group.targetType,
+        targetId: group.targetId,
+        reportCount: group.count,
+        reasons: knownReasons(group.reasons),
+        firstReportedAt: group.firstReportedAt,
+        lastReportedAt: group.lastReportedAt,
+        author: author ? { id: author.id, username: author.username } : null,
+        post: post
+          ? {
+              sport: activity?.sport ?? null,
+              createdAt: post.createdAt,
+              visibility: post.visibility,
+              distanceM: activity?.distanceM ?? null,
+              durationS: activity?.durationS ?? null,
+              photos: { back: this.photoUri(post.photoBackPath), front: this.photoUri(post.photoFrontPath) },
+            }
+          : null,
+        comment: comment ? { text: comment.text, createdAt: comment.createdAt, postId: comment.postId } : null,
+        profile: profile ? { avatarUrl: this.present(profile).avatarUrl, createdAt: profile.createdAt } : null,
+      };
+    });
+  }
+
+  async moderate(input: ModerationAction): Promise<void> {
+    const me = this.requireModerator();
+    if (input.action === 'deleteAccount') {
+      if (input.userId === me) throw new DataStoreError('notAllowed');
+      if (!this.db.reports.some((r) => isOpenReport(r) && this.reportIsAbout(r, input.userId))) {
+        throw new DataStoreError('notFound');
+      }
+      await this.deleteUserData(input.userId);
+      await this.persist();
+      return;
+    }
+    const { targetType, targetId } = input;
+    if (!this.db.reports.some((r) => isOpenReport(r) && r.targetType === targetType && r.targetId === targetId)) {
+      throw new DataStoreError('notFound');
+    }
+    if (input.action === 'dismiss') {
+      this.closeReports(me, 'dismissed', targetType, [targetId]);
+    } else if (input.targetType === 'post') {
+      const post = this.db.posts.find((p) => p.id === targetId);
+      const commentIds = this.db.comments.filter((c) => c.postId === targetId).map((c) => c.id);
+      if (post) {
+        await this.deletePhotos([post]);
+        await this.deleteFiles(this.db.liveReactions.filter((r) => r.postId === targetId).map((r) => r.photoPath));
+      }
+      this.closeReports(me, 'removed', 'post', [targetId]);
+      this.closeReports(me, 'removed', 'comment', commentIds);
+      this.db.posts = this.db.posts.filter((p) => p.id !== targetId);
+      this.db.comments = this.db.comments.filter((c) => c.postId !== targetId);
+      this.db.reactions = this.db.reactions.filter((r) => r.postId !== targetId);
+      this.db.liveReactions = this.db.liveReactions.filter((r) => r.postId !== targetId);
+    } else if (input.targetType === 'comment') {
+      this.closeReports(me, 'removed', 'comment', [targetId]);
+      this.db.comments = this.db.comments.filter((c) => c.id !== targetId);
+    } else {
+      // A profile is not removed on its own: that is deleteAccount.
+      throw new DataStoreError('notAllowed');
+    }
+    await this.persist();
+  }
+
+  private requireModerator(): string {
+    const me = this.requireUser();
+    if (!this.db.moderators.includes(me)) throw new DataStoreError('notAllowed');
+    return me;
+  }
+
+  /** About the user, one of their posts or one of their comments (like open_reports_about_user). */
+  private reportIsAbout(report: Report, userId: string): boolean {
+    if (report.targetType === 'profile') return report.targetId === userId;
+    if (report.targetType === 'post') return this.db.posts.some((p) => p.id === report.targetId && p.userId === userId);
+    return this.db.comments.some((c) => c.id === report.targetId && c.userId === userId);
+  }
+
+  private closeReports(moderatorId: string, resolution: ReportResolution, targetType: ReportTargetType, ids: string[]): void {
+    const now = this.clock().toISOString();
+    const targets = new Set(ids);
+    this.db.reports = this.db.reports.map((r) =>
+      isOpenReport(r) && r.targetType === targetType && targets.has(r.targetId)
+        ? { ...r, resolvedAt: now, resolution, resolvedBy: moderatorId }
+        : r,
+    );
+  }
+
   // --- Account ---------------------------------------------------------
 
   async deleteAccount(): Promise<void> {
     const me = this.requireUser();
+    await this.deleteUserData(me);
+    await this.persist();
+    await this.setSession(null);
+  }
+
+  /** Removes a user with everything they made (own account, or a reported one by a moderator). */
+  private async deleteUserData(me: string): Promise<void> {
     const db = this.db;
 
     const myPosts = db.posts.filter((p) => p.userId === me);
@@ -1151,11 +1268,10 @@ export class LocalDataStore implements DataStore {
           !(r.targetType === 'post' && myPostIds.has(r.targetId)) &&
           !(r.targetType === 'comment' && myCommentIds.has(r.targetId)),
       ),
+      moderators: db.moderators.filter((id) => id !== me),
       challenges: db.challenges.map((c) => (c.createdBy === me ? { ...c, createdBy: null } : c)),
       challengeMembers: db.challengeMembers.filter((m) => m.userId !== me),
     };
-    await this.persist();
-    await this.setSession(null);
   }
 
   // --- Internals -------------------------------------------------------

@@ -191,7 +191,14 @@ export interface Report {
   targetId: string;
   reason: string;
   createdAt: string;
+  /** Set by a moderator; missing or null while the report is open. */
+  resolvedAt?: string | null;
+  resolution?: ReportResolution | null;
+  resolvedBy?: string | null;
 }
+
+/** 'removed': the content is gone. 'dismissed': no violation. */
+export type ReportResolution = 'removed' | 'dismissed';
 
 export interface Challenge {
   id: string;
@@ -262,6 +269,8 @@ export interface Database {
   liveReactions: LiveReaction[];
   comments: Comment[];
   reports: Report[];
+  /** User ids that may moderate (Supabase: public.moderators). */
+  moderators: string[];
   challenges: Challenge[];
   challengeMembers: ChallengeMember[];
   sponsoredChallenges: StoredSponsoredChallenge[];
@@ -325,6 +334,39 @@ export interface ChallengeView {
   /** Invited friends who have not joined (yet). */
   invitedCount: number;
 }
+
+/**
+ * One reported thing in the moderation queue, with all its open reports.
+ * Who reported stays hidden, also from moderators.
+ */
+export interface ModerationItem {
+  targetType: ReportTargetType;
+  targetId: string;
+  reportCount: number;
+  /** Most frequent first. Unknown codes count as 'other'. */
+  reasons: { reason: ReportReason; count: number }[];
+  firstReportedAt: string;
+  lastReportedAt: string;
+  /** Whose it is (for a profile: the profile). Null when it is gone already. */
+  author: { id: string; username: string } | null;
+  post: {
+    sport: Sport | null;
+    createdAt: string;
+    visibility: PostVisibility;
+    distanceM: number | null;
+    durationS: number | null;
+    /** Display URIs. */
+    photos: { back: string; front: string };
+  } | null;
+  comment: { text: string; createdAt: string; postId: string } | null;
+  profile: { avatarUrl: string | null; createdAt: string } | null;
+}
+
+/** What a moderator can do with a reported thing (same body as the Edge Function). */
+export type ModerationAction =
+  | { action: 'dismiss'; targetType: ReportTargetType; targetId: string }
+  | { action: 'remove'; targetType: 'post' | 'comment'; targetId: string }
+  | { action: 'deleteAccount'; userId: string };
 
 /** A sponsored challenge as the list and the detail screen show it. */
 export interface SponsoredView {

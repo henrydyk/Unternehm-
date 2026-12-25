@@ -21,6 +21,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export default function SettingsScreen() {
   const { data: me, refresh } = useFocusData(() => dataStore.getMyProfile());
+  const { data: moderator } = useFocusData(() => dataStore.isModerator().catch(() => false));
   // Shown at once; the stored value follows.
   const [pending, setPending] = useState<PostVisibility | null>(null);
   const [failed, setFailed] = useState(false);
@@ -83,6 +84,12 @@ export default function SettingsScreen() {
           testID="settings-language"
         />
       </View>
+
+      {moderator ? (
+        <View style={styles.group}>
+          <Row icon="flag-outline" label={t.review.title} href="/moderation" testID="settings-moderation" />
+        </View>
+      ) : null}
 
       <View style={styles.group}>
         <Row icon="shield-checkmark-outline" label={t.settings.privacy} href="/settings/privacy" />
