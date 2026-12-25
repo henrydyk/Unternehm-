@@ -3,6 +3,9 @@
 -- Principles (see CLAUDE.md):
 --   * Profiles are private. Users see only themselves and confirmed friends.
 --   * Content is visible if it is mine, or a confirmed friend's and nobody blocked anybody.
+--   * Each post has a visibility: public (everyone without a block either way),
+--     friends (the rule above) or private (owner only). Its activity, route and
+--     photos follow the post. Reactions and comments stay between friends.
 --   * Raw GPS (tracks_raw) is owner-only and deleted after 7 days.
 --   * Activities, tracks and streak counters are written by the server only
 --     (Edge Function verify-activity with the service role, or triggers below).
@@ -18,6 +21,8 @@ create type public.activity_status as enum ('pending', 'verified', 'rejected');
 create type public.friendship_status as enum ('pending', 'accepted');
 create type public.report_target as enum ('post', 'comment', 'profile');
 create type public.challenge_metric as enum ('distance', 'minutes', 'proofs');
+-- Same values as POST_VISIBILITIES in src/data/types.ts.
+create type public.post_visibility as enum ('public', 'friends', 'private');
 
 -- ---------------------------------------------------------------------------
 -- Tables
@@ -33,6 +38,8 @@ create table public.profiles (
   streak_current integer not null default 0 check (streak_current >= 0),
   streak_best integer not null default 0 check (streak_best >= 0),
   last_proof_date date,
+  -- Preselected for new posts. Only the owner reads it (my_profile()).
+  default_post_visibility public.post_visibility not null default 'friends',
   created_at timestamptz not null default now()
 );
 
@@ -107,6 +114,7 @@ create table public.posts (
   user_id uuid not null references public.profiles (id) on delete cascade,
   photo_back_path text not null,
   photo_front_path text not null,
+  visibility public.post_visibility not null default 'friends',
   created_at timestamptz not null default now()
 );
 create index posts_user_idx on public.posts (user_id, created_at desc);
@@ -206,13 +214,65 @@ as $$
           and not private.is_blocked_either_way(auth.uid(), owner));
 $$;
 
+-- Same rule as canSeePost() in src/data/visibility.ts: the owner always;
+-- nobody else if private or blocked either way; public for everyone else,
+-- friends for friends.
+create function private.post_visible(p_owner uuid, p_visibility public.post_visibility)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select p_owner = auth.uid()
+      or (p_visibility <> 'private'
+          and not private.is_blocked_either_way(auth.uid(), p_owner)
+          and (p_visibility = 'public' or private.are_friends(auth.uid(), p_owner)));
+$$;
+
 create function private.can_see_post(p_post_id uuid)
 returns boolean
 language sql stable security definer set search_path = ''
 as $$
   select exists (
-    select 1 from public.posts p where p.id = p_post_id and private.can_see(p.user_id)
+    select 1 from public.posts p where p.id = p_post_id and private.post_visible(p.user_id, p.visibility)
   );
+$$;
+
+-- Like canInteractWithPost(): reactions and comments come from the owner and friends.
+create function private.can_interact_with_post(p_post_id uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.posts p
+    where p.id = p_post_id and private.post_visible(p.user_id, p.visibility) and private.can_see(p.user_id)
+  );
+$$;
+
+-- Like canSeeActivity(): my own, others' only through a post I may see.
+create function private.can_see_activity(p_activity_id uuid)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.activities a
+    where a.id = p_activity_id
+      and (a.user_id = auth.uid()
+           or exists (select 1 from public.posts p
+                      where p.activity_id = a.id and private.post_visible(p.user_id, p.visibility)))
+  );
+$$;
+
+-- Photos (<owner>/<post id>/<side>.jpg): the owner's folder, or a post I may see.
+create function private.can_see_photo(p_name text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select split_part(p_name, '/', 1) = auth.uid()::text
+      or exists (
+        select 1 from public.posts p
+        where p.id::text = split_part(p_name, '/', 2)
+          and p.user_id::text = split_part(p_name, '/', 1)
+          and private.post_visible(p.user_id, p.visibility)
+      );
 $$;
 
 create function private.is_challenge_member(p_challenge_id uuid)
@@ -317,6 +377,30 @@ as $$
     and not private.is_blocked_either_way(auth.uid(), p.id);
 $$;
 
+-- The same by id, e.g. for the author of a stranger's public post or a profile
+-- opened from a friend request. Reveals no more than the search.
+create function public.find_user_by_id(p_user_id uuid)
+returns table (id uuid, username text)
+language sql stable security definer set search_path = ''
+as $$
+  select p.id, p.username
+  from public.profiles p
+  where p.id = p_user_id
+    and p.id <> auth.uid()
+    and not private.is_blocked_either_way(auth.uid(), p.id);
+$$;
+
+-- Feed: posts of me and my friends. Security invoker, so the posts policy
+-- still decides (no private posts of others, no blocks). Strangers' public
+-- posts are only on their profile: there is no discover feed.
+create function public.feed_posts()
+returns setof public.posts
+language sql stable security invoker set search_path = ''
+as $$
+  select p.* from public.posts p
+  where p.user_id = auth.uid() or private.are_friends(auth.uid(), p.user_id);
+$$;
+
 -- Open friend requests (incoming + outgoing) with nothing but the username.
 create function public.friend_requests()
 returns table (user_id uuid, username text, direction text, created_at timestamptz)
@@ -355,6 +439,7 @@ $$;
 -- joined members except anyone blocked in either direction. Counts proofs
 -- (verified activities with a post) by the post's Berlin calendar day, like
 -- src/verification/challenge.ts. Distance in meters, minutes in seconds.
+-- Private posts count too: only the totals are shown, never the posts.
 create function public.challenge_leaderboard(p_challenge_id uuid)
 returns table (user_id uuid, username text, value bigint)
 language sql stable security definer set search_path = ''
@@ -405,16 +490,19 @@ as $$
      and not exists (select 1 from public.profiles p where p.username = lower(btrim(p_username)));
 $$;
 
--- The own profile including the birthdate (which the column grants hide).
+-- The own profile including the birthdate and the default post visibility
+-- (which the column grants hide).
 create function public.my_profile()
 returns table (
   id uuid, username text, birthdate date, favorite_sports public.sport[],
-  streak_current integer, streak_best integer, last_proof_date date, created_at timestamptz
+  streak_current integer, streak_best integer, last_proof_date date,
+  default_post_visibility public.post_visibility, created_at timestamptz
 )
 language sql stable security definer set search_path = ''
 as $$
   select p.id, p.username, p.birthdate, p.favorite_sports,
-         p.streak_current, p.streak_best, p.last_proof_date, p.created_at
+         p.streak_current, p.streak_best, p.last_proof_date,
+         p.default_post_visibility, p.created_at
   from public.profiles p
   where p.id = auth.uid();
 $$;
@@ -478,6 +566,8 @@ $$;
 revoke execute on all functions in schema public, private from public, anon, authenticated;
 grant execute on all functions in schema private to authenticated;
 grant execute on function public.find_user_by_username(text) to authenticated;
+grant execute on function public.find_user_by_id(uuid) to authenticated;
+grant execute on function public.feed_posts() to authenticated;
 grant execute on function public.friend_requests() to authenticated;
 grant execute on function public.challenge_leaderboard(uuid) to authenticated;
 grant execute on function public.username_available(text) to anon, authenticated;
@@ -491,12 +581,13 @@ grant execute on function public.purge_reports_about_user(uuid) to service_role;
 
 revoke all on all tables in schema public from anon, authenticated;
 
--- Profiles: birthdate is never readable via the API, streaks are server-managed.
+-- Profiles: birthdate and default_post_visibility are never readable via the
+-- API (my_profile() returns them to the owner), streaks are server-managed.
 -- Because of the column grants, clients must select explicit columns (no "*").
 grant select (id, username, favorite_sports, streak_current, streak_best, last_proof_date, created_at)
   on public.profiles to authenticated;
 grant insert (id, username, birthdate, favorite_sports) on public.profiles to authenticated;
-grant update (username, favorite_sports) on public.profiles to authenticated;
+grant update (username, favorite_sports, default_post_visibility) on public.profiles to authenticated;
 
 grant select, insert, delete on public.friendships to authenticated;
 grant update (status) on public.friendships to authenticated;
@@ -507,7 +598,9 @@ grant select on public.tracks_raw to authenticated;
 grant select on public.tracks_public to authenticated;
 grant select, delete on public.posts to authenticated;
 -- The app picks the post id, because the photos are uploaded to <user>/<post id>/ first.
-grant insert (id, activity_id, user_id, photo_back_path, photo_front_path) on public.posts to authenticated;
+grant insert (id, activity_id, user_id, photo_back_path, photo_front_path, visibility) on public.posts to authenticated;
+-- The owner can change who sees a post later, nothing else.
+grant update (visibility) on public.posts to authenticated;
 grant select, delete on public.reactions to authenticated;
 grant insert (post_id, user_id, emoji) on public.reactions to authenticated;
 grant select, delete on public.comments to authenticated;
@@ -578,19 +671,18 @@ create policy "blocks: remove own"
 create policy "venues: readable"
   on public.venues for select to authenticated using (true);
 
--- activities / tracks: read per visibility, write only via the server
-create policy "activities: self and friends"
-  on public.activities for select to authenticated using (private.can_see(user_id));
+-- activities / tracks: own, or through a visible post; write only via the server
+create policy "activities: own or through a visible post"
+  on public.activities for select to authenticated using (private.can_see_activity(id));
 create policy "tracks_raw: owner only"
   on public.tracks_raw for select to authenticated
   using (exists (select 1 from public.activities a where a.id = activity_id and a.user_id = auth.uid()));
-create policy "tracks_public: self and friends"
-  on public.tracks_public for select to authenticated
-  using (exists (select 1 from public.activities a where a.id = activity_id and private.can_see(a.user_id)));
+create policy "tracks_public: own or through a visible post"
+  on public.tracks_public for select to authenticated using (private.can_see_activity(activity_id));
 
--- posts: only for an own, verified activity, within 1 h of verification
-create policy "posts: self and friends"
-  on public.posts for select to authenticated using (private.can_see(user_id));
+-- posts: per visibility; only for an own, verified activity, within 1 h of verification
+create policy "posts: per visibility"
+  on public.posts for select to authenticated using (private.post_visible(user_id, visibility));
 create policy "posts: create for own verified activity"
   on public.posts for insert to authenticated
   with check (
@@ -606,6 +698,9 @@ create policy "posts: create for own verified activity"
     and photo_back_path = auth.uid()::text || '/' || id::text || '/back.jpg'
     and photo_front_path = auth.uid()::text || '/' || id::text || '/front.jpg'
   );
+create policy "posts: owner changes visibility"
+  on public.posts for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "posts: delete own"
   on public.posts for delete to authenticated using (user_id = auth.uid());
 
@@ -613,9 +708,9 @@ create policy "posts: delete own"
 create policy "reactions: visible authors on visible posts"
   on public.reactions for select to authenticated
   using (private.can_see(user_id) and private.can_see_post(post_id));
-create policy "reactions: react to visible posts"
+create policy "reactions: owner and friends react"
   on public.reactions for insert to authenticated
-  with check (user_id = auth.uid() and private.can_see_post(post_id));
+  with check (user_id = auth.uid() and private.can_interact_with_post(post_id));
 create policy "reactions: remove own"
   on public.reactions for delete to authenticated using (user_id = auth.uid());
 
@@ -623,9 +718,9 @@ create policy "reactions: remove own"
 create policy "comments: visible authors on visible posts"
   on public.comments for select to authenticated
   using (private.can_see(user_id) and private.can_see_post(post_id));
-create policy "comments: comment on visible posts"
+create policy "comments: owner and friends comment"
   on public.comments for insert to authenticated
-  with check (user_id = auth.uid() and private.can_see_post(post_id));
+  with check (user_id = auth.uid() and private.can_interact_with_post(post_id));
 create policy "comments: author or post owner deletes"
   on public.comments for delete to authenticated
   using (user_id = auth.uid()
@@ -671,7 +766,7 @@ create policy "challenge_members: leave or creator removes"
 
 -- ---------------------------------------------------------------------------
 -- Storage: private bucket "proofs", path = <user_id>/<post_id>/<back|front>.jpg
--- Signed URLs are only issued to users who pass the same friend rule.
+-- Signed URLs are only issued to users who may see the post.
 -- ---------------------------------------------------------------------------
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -686,15 +781,16 @@ create policy "proofs: upload own folder"
     and name ~ ('^' || auth.uid()::text || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/(back|front)\.jpg$')
     and exists (select 1 from public.profiles p where p.id = auth.uid())
   );
-create policy "proofs: read self and friends"
+create policy "proofs: read own and visible posts"
   on storage.objects for select to authenticated
-  using (bucket_id = 'proofs' and private.can_see(((storage.foldername(name))[1])::uuid));
+  using (bucket_id = 'proofs' and private.can_see_photo(name));
 create policy "proofs: delete own"
   on storage.objects for delete to authenticated
   using (bucket_id = 'proofs' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- ---------------------------------------------------------------------------
--- Realtime: friends' new posts reach the feed (RLS decides who gets them).
+-- Realtime: new posts reach whoever may see them (the posts policy decides);
+-- the app keeps only friends' posts for the feed.
 -- ---------------------------------------------------------------------------
 
 alter publication supabase_realtime add table public.posts;

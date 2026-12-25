@@ -21,6 +21,7 @@ import { isPlaceholderPhoto } from '../photos';
 import {
   CHALLENGE_METRICS,
   CHALLENGE_NAME_MAX,
+  isPostVisibility,
   REACTION_EMOJIS,
   REPORT_REASONS,
   SPORTS,
@@ -32,10 +33,12 @@ import {
   type FriendRequest,
   type LatLng,
   type LeaderboardRow,
+  type PostVisibility,
   type Profile,
   type PublicProfile,
   type ReactionCount,
   type ReactionEmoji,
+  type UserRef,
   type UserSearchResult,
 } from '../types';
 import {
@@ -229,6 +232,29 @@ export class SupabaseDataStore implements DataStore {
     // RLS also shows whom I blocked (for the block list); that is not "visible".
     if (!profile.data || blocked.has(userId)) return null;
     return toPublicProfile(profile.data);
+  }
+
+  async getUser(userId: string): Promise<UserSearchResult | null> {
+    const me = this.requireUser();
+    const user = await this.findUserById(userId);
+    return user ? { ...user, relation: await this.relationTo(me, user.id) } : null;
+  }
+
+  /** Name of anyone not blocked either way (not me), like the username search. */
+  private async findUserById(userId: string): Promise<UserRef | null> {
+    if (!/^[0-9a-f-]{36}$/i.test(userId)) return null;
+    const { data, error } = await this.client
+      .rpc('find_user_by_id', { p_user_id: userId })
+      .maybeSingle<{ id: string; username: string }>();
+    if (error) throw failure(error);
+    return data ? { id: data.id, username: data.username } : null;
+  }
+
+  async setDefaultPostVisibility(visibility: PostVisibility): Promise<void> {
+    const me = this.requireUser();
+    if (!isPostVisibility(visibility)) throw new DataStoreError('notAllowed');
+    const { error } = await this.client.from('profiles').update({ default_post_visibility: visibility }).eq('id', me);
+    if (error) throw failure(error);
   }
 
   // --- Friends -----------------------------------------------------------
@@ -477,14 +503,15 @@ export class SupabaseDataStore implements DataStore {
 
   async getFeed(): Promise<FeedItem[]> {
     const me = this.requireUser();
+    // feed_posts(): me and friends only; the posts policy still applies.
     const { data, error } = await this.client
-      .from('posts')
+      .rpc('feed_posts')
       .select(POST_SELECT)
       .order('created_at', { ascending: false })
-      .limit(FEED_LIMIT)
-      .returns<PostRow[]>();
+      .limit(FEED_LIMIT);
     if (error) throw failure(error);
-    return this.toFeedItems(me, data ?? []);
+    // Untyped client: rpc() cannot know that feed_posts returns a set of posts.
+    return this.toFeedItems(me, (data ?? []) as unknown as PostRow[]);
   }
 
   async getPostsOfUser(userId: string): Promise<FeedItem[]> {
@@ -505,6 +532,7 @@ export class SupabaseDataStore implements DataStore {
     const activity = await this.getActivity(input.activityId);
     if (!activity) throw new DataStoreError('notFound');
     if (activity.userId !== me) throw new DataStoreError('notAllowed');
+    if (!isPostVisibility(input.visibility)) throw new DataStoreError('notAllowed');
     await this.assertMayPost(activity);
     // Dev "test photos" are placeholders; a real post needs real camera photos.
     if (isPlaceholderPhoto(input.photoBackUri) || isPlaceholderPhoto(input.photoFrontUri)) {
@@ -529,6 +557,7 @@ export class SupabaseDataStore implements DataStore {
         user_id: me,
         photo_back_path: paths.back,
         photo_front_path: paths.front,
+        visibility: input.visibility,
       });
       if (error) {
         if (error.code === PG.uniqueViolation) throw new DataStoreError('alreadyPosted');
@@ -547,6 +576,16 @@ export class SupabaseDataStore implements DataStore {
     const item = await this.getPost(postId);
     if (!item) throw new DataStoreError('notFound');
     return item;
+  }
+
+  async setPostVisibility(postId: string, visibility: PostVisibility): Promise<void> {
+    const me = this.requireUser();
+    if (!isPostVisibility(visibility)) throw new DataStoreError('notAllowed');
+    const post = await this.requireVisiblePost(postId);
+    if (post.userId !== me) throw new DataStoreError('notAllowed');
+    const { data, error } = await this.client.from('posts').update({ visibility }).eq('id', postId).select('id');
+    if (error) throw failure(error);
+    if (!data || data.length === 0) throw new DataStoreError('notFound');
   }
 
   async getPostOfActivity(activityId: string): Promise<FeedItem | null> {
@@ -579,23 +618,28 @@ export class SupabaseDataStore implements DataStore {
   }
 
   private async toFeedItems(me: string, rows: PostRow[]): Promise<FeedItem[]> {
-    const complete = rows.filter(
-      (r): r is PostRow & { author: ProfileRow; activity: NonNullable<PostRow['activity']> } =>
-        r.author !== null && r.activity !== null,
-    );
-    const urls = await this.signedUrlsFor(complete.flatMap((r) => [r.photo_back_path, r.photo_front_path]));
-    return complete.map((row) => ({
+    // Strangers' public posts come without the author (profiles policy): ask for the name.
+    const strangers = new Map<string, UserRef | null>();
+    for (const row of rows) if (!row.author) strangers.set(row.user_id, null);
+    await Promise.all([...strangers.keys()].map(async (id) => strangers.set(id, await this.findUserById(id))));
+
+    const complete = rows.flatMap((row) => {
+      const author = row.author ?? strangers.get(row.user_id) ?? null;
+      return author && row.activity ? [{ row, author, activity: row.activity }] : [];
+    });
+    const urls = await this.signedUrlsFor(complete.flatMap(({ row }) => [row.photo_back_path, row.photo_front_path]));
+    return complete.map(({ row, author, activity }) => ({
       post: toPost(row),
       photos: { back: urls.get(row.photo_back_path) ?? '', front: urls.get(row.photo_front_path) ?? '' },
-      author: toPublicProfile(row.author),
-      activity: toActivity(row.activity),
-      route: row.activity.tracks_public?.polyline ?? null,
+      author: { id: author.id, username: author.username },
+      activity: toActivity(activity),
+      route: activity.tracks_public?.polyline ?? null,
       reactions: countReactions(row.reactions ?? [], me),
       commentCount: row.comments?.[0]?.count ?? 0,
     }));
   }
 
-  /** Signed URLs (1 h) for photos; Storage checks the same friend rule. Cached. */
+  /** Signed URLs (1 h) for photos; Storage checks the same rule as the post. Cached. */
   private async signedUrlsFor(paths: string[]): Promise<Map<string, string>> {
     const now = Date.now();
     const result = new Map<string, string>();
@@ -635,7 +679,8 @@ export class SupabaseDataStore implements DataStore {
     if (!removed.data || removed.data.length === 0) {
       const { error } = await this.client.from('reactions').insert({ post_id: postId, user_id: me, emoji });
       if (error && error.code !== PG.uniqueViolation) {
-        if (error.code === PG.insufficientPrivilege) throw new DataStoreError('notFound');
+        // The post is visible, so a refusal means: a stranger's public post.
+        if (error.code === PG.insufficientPrivilege) throw new DataStoreError('notAllowed');
         throw failure(error);
       }
     }
@@ -675,7 +720,8 @@ export class SupabaseDataStore implements DataStore {
       .select(`id, post_id, user_id, text, created_at, author:profiles!comments_user_id_fkey(${PROFILE_COLUMNS})`)
       .single<CommentRow & { author: ProfileRow }>();
     if (error) {
-      if (error.code === PG.insufficientPrivilege) throw new DataStoreError('notFound');
+      // The post is visible, so a refusal means: a stranger's public post.
+      if (error.code === PG.insufficientPrivilege) throw new DataStoreError('notAllowed');
       if (error.code === PG.checkViolation) throw new DataStoreError('commentInvalid');
       throw failure(error);
     }
@@ -842,11 +888,18 @@ export class SupabaseDataStore implements DataStore {
   subscribeToFeed(onNewPost: () => void): () => void {
     const me = this.userId;
     if (!me) return () => {};
-    // Realtime applies the posts select policy: only friends' posts arrive.
+    // Realtime applies the posts select policy: friends' posts and strangers'
+    // public ones arrive. Only friends' belong in the feed.
     const channel = this.client
       .channel(`feed:${me}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, (payload) => {
-        if ((payload.new as { user_id?: string }).user_id !== me) onNewPost();
+        const author = (payload.new as { user_id?: string }).user_id;
+        if (!author || author === me) return;
+        void this.relationTo(me, author)
+          .then((relation) => {
+            if (relation === 'friends') onNewPost();
+          })
+          .catch(() => {});
       })
       .subscribe();
     return () => {

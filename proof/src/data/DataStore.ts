@@ -10,6 +10,7 @@ import type {
   FriendRelation,
   FriendRequest,
   LatLng,
+  PostVisibility,
   Profile,
   PublicProfile,
   ReactionCount,
@@ -53,6 +54,13 @@ export interface DataStore {
   getMyProfile(): Promise<Profile | null>;
   /** Own profile or a friend's; null for strangers and blocked users. */
   getProfile(userId: string): Promise<PublicProfile | null>;
+  /**
+   * Name and relation of any user, like the username search (strangers see
+   * no more). Null for unknown ids, myself and blocks in either direction.
+   */
+  getUser(userId: string): Promise<UserSearchResult | null>;
+  /** Preselects the visibility of my next posts. */
+  setDefaultPostVisibility(visibility: PostVisibility): Promise<void>;
 
   // --- Friends ---------------------------------------------------------
   /**
@@ -94,8 +102,9 @@ export interface DataStore {
   deleteChallenge(challengeId: string): Promise<void>;
 
   // --- Posts / feed ----------------------------------------------------
-  /** Posts of me and my friends, newest first, without blocked users. */
+  /** Posts of me and my friends that I may see, newest first, without blocked users. */
   getFeed(): Promise<FeedItem[]>;
+  /** A user's posts that I may see: all of mine, friends' public and friends posts, strangers' public ones. */
   getPostsOfUser(userId: string): Promise<FeedItem[]>;
   /**
    * The proof post of an own, verified activity: back + front photo straight
@@ -104,9 +113,11 @@ export interface DataStore {
    * trigger on posts does that).
    */
   createPost(input: NewPostInput): Promise<FeedItem>;
+  /** Changes who sees one of my posts (`notAllowed` for others' posts). */
+  setPostVisibility(postId: string, visibility: PostVisibility): Promise<void>;
   /** The post of a visible activity, or null if there is none (yet). */
   getPostOfActivity(activityId: string): Promise<FeedItem | null>;
-  /** A post of me or a friend; null otherwise (e.g. after a block). */
+  /** A post I may see; null otherwise (e.g. after a block). */
   getPost(postId: string): Promise<FeedItem | null>;
   /**
    * Calls `onNewPost` when a friend posts (Supabase Realtime). The prototype
@@ -118,6 +129,8 @@ export interface DataStore {
   /**
    * Gives my reaction with this emoji, or takes it back if I already gave it
    * (one per user and emoji). Returns the post's reactions afterwards.
+   * Reactions and comments are for the owner and friends (`notAllowed` on a
+   * stranger's public post).
    */
   toggleReaction(postId: string, emoji: ReactionEmoji): Promise<ReactionCount[]>;
   /** Comments of a visible post, oldest first, only by people I may see. */
@@ -136,10 +149,10 @@ export interface DataStore {
    * 7 days, owner only.
    */
   submitActivity(input: ActivitySubmission): Promise<Activity>;
-  /** Own or a friend's activity; null otherwise. */
+  /** Own activity, or one whose post I may see; null otherwise. */
   getActivity(activityId: string): Promise<Activity | null>;
   /**
-   * The route friends may see (300 m cut at both ends). Null for activities
+   * The route others may see (300 m cut at both ends). Null for activities
    * without GPS, for routes under 1 km, and for activities one may not see.
    */
   getPublicRoute(activityId: string): Promise<LatLng[] | null>;
@@ -175,6 +188,7 @@ export interface NewPostInput {
   /** Photos as the camera returned them (temporary file URIs, data URIs on web). */
   photoBackUri: string;
   photoFrontUri: string;
+  visibility: PostVisibility;
 }
 
 export interface NewChallengeInput {

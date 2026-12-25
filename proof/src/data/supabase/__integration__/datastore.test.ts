@@ -108,14 +108,14 @@ describe('SupabaseDataStore', () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 1500)); // channel joins
 
-    const item = await lena.ds.createPost({ activityId: activity.id, photoBackUri: 'file:///b.jpg', photoFrontUri: 'file:///f.jpg' });
+    const item = await lena.ds.createPost({ activityId: activity.id, photoBackUri: 'file:///b.jpg', photoFrontUri: 'file:///f.jpg', visibility: 'friends' });
     expect(item.post.photoBackPath).toBe(`${lena.id}/${item.post.id}/back.jpg`);
     const photo = await fetch(item.photos.back);
     expect(photo.status).toBe(200);
     expect(new Uint8Array(await photo.arrayBuffer())).toEqual(new Uint8Array(JPEG));
     expect((await lena.ds.getMyProfile())!.streakCurrent).toBe(1);
 
-    expect(await code(lena.ds.createPost({ activityId: activity.id, photoBackUri: 'a', photoFrontUri: 'b' }))).toBe(
+    expect(await code(lena.ds.createPost({ activityId: activity.id, photoBackUri: 'a', photoFrontUri: 'b', visibility: 'friends' }))).toBe(
       'alreadyPosted',
     );
 
@@ -156,6 +156,47 @@ describe('SupabaseDataStore', () => {
 
     await jonas.ds.report({ targetType: 'post', targetId: postId, reason: 'spam' });
     expect(await code(lena.ds.report({ targetType: 'post', targetId: postId, reason: 'spam' }))).toBe('notAllowed');
+  });
+
+  it('posts public, friends or private, and changes it later', async () => {
+    expect((await lena.ds.getMyProfile())!.defaultPostVisibility).toBe('friends');
+    await lena.ds.setDefaultPostVisibility('public');
+    expect((await lena.ds.getMyProfile())!.defaultPostVisibility).toBe('public');
+    expect(await jonas.ds.getProfile(lena.id)).not.toHaveProperty('defaultPostVisibility');
+
+    const activity = await verifiedRun(lena.ds);
+    const { post } = await lena.ds.createPost({
+      activityId: activity.id,
+      photoBackUri: 'file:///b.jpg',
+      photoFrontUri: 'file:///f.jpg',
+      visibility: 'public',
+    });
+    expect(post.visibility).toBe('public');
+
+    // Sophie is a stranger: the public post is on Lena's profile, not in her feed.
+    expect((await sophie.ds.getFeed()).map((f) => f.post.id)).not.toContain(post.id);
+    expect(await sophie.ds.getProfile(lena.id)).toBeNull();
+    expect(await sophie.ds.getUser(lena.id)).toEqual({ id: lena.id, username: lena.username, relation: 'none' });
+    const onProfile = await sophie.ds.getPostsOfUser(lena.id);
+    expect(onProfile.map((f) => f.post.id)).toEqual([post.id]);
+    expect(onProfile[0]!.author).toEqual({ id: lena.id, username: lena.username });
+    expect(onProfile[0]!.route!.length).toBeGreaterThan(10);
+    expect((await fetch(onProfile[0]!.photos.back)).status).toBe(200);
+    expect(await code(sophie.ds.toggleReaction(post.id, '🔥'))).toBe('notAllowed');
+    expect(await code(sophie.ds.addComment(post.id, 'hi'))).toBe('notAllowed');
+
+    // Private: only Lena. Back to friends: Jonas again, still not Sophie.
+    await lena.ds.setPostVisibility(post.id, 'private');
+    expect(await jonas.ds.getPost(post.id)).toBeNull();
+    expect(await jonas.ds.getActivity(activity.id)).toBeNull();
+    expect(await sophie.ds.getPostsOfUser(lena.id)).toEqual([]);
+    expect(await code(jonas.ds.setPostVisibility(post.id, 'public'))).toBe('notFound');
+    expect((await lena.ds.getPost(post.id))!.post.visibility).toBe('private');
+
+    await lena.ds.setPostVisibility(post.id, 'friends');
+    expect((await jonas.ds.getFeed()).map((f) => f.post.id)).toContain(post.id);
+    expect(await code(jonas.ds.setPostVisibility(post.id, 'public'))).toBe('notAllowed');
+    expect(await sophie.ds.getPost(post.id)).toBeNull();
   });
 
   it('runs a weekly challenge with invitations', async () => {
@@ -206,10 +247,10 @@ describe('SupabaseDataStore', () => {
     const { sport, startedAt, endedAt, points } = GPS_SCENARIOS.runValid(Date.now() + 60 * 60_000);
     const rejected = await sophie.ds.submitActivity({ source: 'gps', sport, startedAt, endedAt, points });
     expect(rejected.rejectReasons).toEqual([{ code: 'time_mismatch' }]);
-    expect(await code(sophie.ds.createPost({ activityId: rejected.id, photoBackUri: 'a', photoFrontUri: 'b' }))).toBe(
+    expect(await code(sophie.ds.createPost({ activityId: rejected.id, photoBackUri: 'a', photoFrontUri: 'b', visibility: 'friends' }))).toBe(
       'notVerified',
     );
-    expect(await code(jonas.ds.createPost({ activityId: rejected.id, photoBackUri: 'a', photoFrontUri: 'b' }))).toBe(
+    expect(await code(jonas.ds.createPost({ activityId: rejected.id, photoBackUri: 'a', photoFrontUri: 'b', visibility: 'friends' }))).toBe(
       'notFound',
     );
   });

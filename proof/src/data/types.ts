@@ -33,11 +33,27 @@ export const SOURCE_BY_SPORT: Record<Sport, ActivitySource> = {
   team: 'checkin',
 };
 
+/**
+ * Who sees a proof post (and its activity, route and photos):
+ * - public: everyone who opens the profile (no blocks either way)
+ * - friends: confirmed friends
+ * - private: only the owner
+ * The owner always sees it. Reacting and commenting stays with friends.
+ */
+export const POST_VISIBILITIES = ['public', 'friends', 'private'] as const;
+export type PostVisibility = (typeof POST_VISIBILITIES)[number];
+
+export function isPostVisibility(value: unknown): value is PostVisibility {
+  return (POST_VISIBILITIES as readonly unknown[]).includes(value);
+}
+
 export interface Profile {
   id: string;
   username: string;
   /** YYYY-MM-DD. Private: only ever returned to the owner. */
   birthdate: string;
+  /** Preselected for new posts. Private: only ever returned to the owner. */
+  defaultPostVisibility: PostVisibility;
   favoriteSports: Sport[];
   streakCurrent: number;
   streakBest: number;
@@ -46,8 +62,11 @@ export interface Profile {
   createdAt: string;
 }
 
-/** What other users may see of a profile (never the birthdate). */
-export type PublicProfile = Omit<Profile, 'birthdate'>;
+/** What friends may see of a profile (never the birthdate or settings). */
+export type PublicProfile = Omit<Profile, 'birthdate' | 'defaultPostVisibility'>;
+
+/** Enough to show who posted: strangers see a public post's author by name only. */
+export type UserRef = Pick<PublicProfile, 'id' | 'username'>;
 
 export interface Friendship {
   requesterId: string;
@@ -111,6 +130,7 @@ export interface Post {
   userId: string;
   photoBackPath: string;
   photoFrontPath: string;
+  visibility: PostVisibility;
   createdAt: string;
 }
 
@@ -236,7 +256,7 @@ export interface FeedItem {
   post: Post;
   /** Displayable URIs of the photos (local file, data URI or signed URL). */
   photos: { back: string; front: string };
-  author: PublicProfile;
+  author: UserRef;
   activity: Activity;
   route: LatLng[] | null;
   reactions: ReactionCount[];

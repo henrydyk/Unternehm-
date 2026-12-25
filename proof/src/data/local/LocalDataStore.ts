@@ -24,6 +24,7 @@ import { createSeed, emptyDatabase, SEED_USER_IDS } from '../seed';
 import {
   CHALLENGE_METRICS,
   CHALLENGE_NAME_MAX,
+  isPostVisibility,
   REACTION_EMOJIS,
   REPORT_REASONS,
   SPORTS,
@@ -39,13 +40,22 @@ import {
   type LatLng,
   type LeaderboardRow,
   type Post,
+  type PostVisibility,
   type Profile,
   type PublicProfile,
   type ReactionCount,
   type ReactionEmoji,
   type UserSearchResult,
 } from '../types';
-import { areFriends, canSeeContentOf, friendIdsOf, isBlockedEitherWay } from '../visibility';
+import {
+  areFriends,
+  canInteractWithPost,
+  canSeeActivity,
+  canSeeContentOf,
+  canSeePost,
+  friendIdsOf,
+  isBlockedEitherWay,
+} from '../visibility';
 
 /** Subset of AsyncStorage, so tests can pass an in-memory map. */
 export interface KeyValueStorage {
@@ -73,9 +83,10 @@ const SEED_IDS = new Set<string>(Object.values(SEED_USER_IDS));
 const DAY_MS = 86_400_000;
 
 function toPublic(profile: Profile): PublicProfile {
-  const { birthdate: _birthdate, ...rest } = profile;
+  const { birthdate: _birthdate, defaultPostVisibility: _visibility, ...rest } = profile;
   return rest;
 }
+
 
 /**
  * Prototype backend: everything lives in AsyncStorage on the phone.
@@ -116,6 +127,9 @@ export class LocalDataStore implements DataStore {
     }
     if (loaded) {
       this.db = loaded;
+      // Data from before post visibility existed: everything was for friends.
+      for (const post of this.db.posts) post.visibility ??= 'friends';
+      for (const profile of this.db.profiles) profile.defaultPostVisibility ??= 'friends';
       // Data from before invitations existed: everybody counted as joined.
       for (const m of this.db.challengeMembers) {
         if (m.joinedAt === undefined) {
@@ -195,6 +209,7 @@ export class LocalDataStore implements DataStore {
       id: newId(),
       username,
       birthdate: input.birthdate,
+      defaultPostVisibility: 'friends',
       favoriteSports,
       streakCurrent: 0,
       streakBest: 0,
@@ -216,6 +231,22 @@ export class LocalDataStore implements DataStore {
     const profile = this.findProfile(userId);
     if (!profile || !canSeeContentOf(this.db, viewer, userId)) return null;
     return toPublic(profile);
+  }
+
+  async getUser(userId: string): Promise<UserSearchResult | null> {
+    const me = this.requireUser();
+    const profile = this.findProfile(userId);
+    if (!profile || profile.id === me || isBlockedEitherWay(this.db, me, profile.id)) return null;
+    return { id: profile.id, username: profile.username, relation: this.relationTo(me, profile.id) };
+  }
+
+  async setDefaultPostVisibility(visibility: PostVisibility): Promise<void> {
+    const me = this.requireUser();
+    if (!isPostVisibility(visibility)) throw new DataStoreError('notAllowed');
+    const profile = this.findProfile(me);
+    if (!profile) throw new DataStoreError('notSignedIn');
+    profile.defaultPostVisibility = visibility;
+    await this.persist();
   }
 
   // --- Friends -----------------------------------------------------------
@@ -445,8 +476,9 @@ export class LocalDataStore implements DataStore {
 
   async getFeed(): Promise<FeedItem[]> {
     const viewer = this.requireUser();
+    // Only me and friends: strangers' public posts are not part of the feed.
     return this.db.posts
-      .filter((post) => canSeeContentOf(this.db, viewer, post.userId))
+      .filter((post) => canSeeContentOf(this.db, viewer, post.userId) && canSeePost(this.db, viewer, post))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map((post) => this.toFeedItem(viewer, post))
       .filter((item): item is FeedItem => item !== null);
@@ -454,9 +486,8 @@ export class LocalDataStore implements DataStore {
 
   async getPostsOfUser(userId: string): Promise<FeedItem[]> {
     const viewer = this.requireUser();
-    if (!canSeeContentOf(this.db, viewer, userId)) return [];
     return this.db.posts
-      .filter((post) => post.userId === userId)
+      .filter((post) => post.userId === userId && canSeePost(this.db, viewer, post))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map((post) => this.toFeedItem(viewer, post))
       .filter((item): item is FeedItem => item !== null);
@@ -467,6 +498,7 @@ export class LocalDataStore implements DataStore {
     const activity = this.db.activities.find((a) => a.id === input.activityId);
     if (!activity || !canSeeContentOf(this.db, me, activity.userId)) throw new DataStoreError('notFound');
     if (activity.userId !== me) throw new DataStoreError('notAllowed');
+    if (!isPostVisibility(input.visibility)) throw new DataStoreError('notAllowed');
     this.assertMayPost(activity);
 
     const postId = newId();
@@ -483,6 +515,7 @@ export class LocalDataStore implements DataStore {
         userId: me,
         photoBackPath,
         photoFrontPath,
+        visibility: input.visibility,
         createdAt: this.clock().toISOString(),
       };
     } catch (error) {
@@ -499,10 +532,19 @@ export class LocalDataStore implements DataStore {
     return item;
   }
 
+  async setPostVisibility(postId: string, visibility: PostVisibility): Promise<void> {
+    const me = this.requireUser();
+    const post = this.visiblePost(me, postId);
+    if (!post) throw new DataStoreError('notFound');
+    if (post.userId !== me || !isPostVisibility(visibility)) throw new DataStoreError('notAllowed');
+    post.visibility = visibility;
+    await this.persist();
+  }
+
   async getPostOfActivity(activityId: string): Promise<FeedItem | null> {
     const viewer = this.requireUser();
     const post = this.db.posts.find((p) => p.activityId === activityId);
-    if (!post || !canSeeContentOf(this.db, viewer, post.userId)) return null;
+    if (!post || !canSeePost(this.db, viewer, post)) return null;
     return this.toFeedItem(viewer, post);
   }
 
@@ -543,7 +585,7 @@ export class LocalDataStore implements DataStore {
     return {
       post,
       photos: { back: this.photoUri(post.photoBackPath), front: this.photoUri(post.photoFrontPath) },
-      author: toPublic(author),
+      author: { id: author.id, username: author.username },
       activity,
       route: track?.polyline ?? null,
       reactions: this.reactionsOf(viewer, post.id),
@@ -567,7 +609,9 @@ export class LocalDataStore implements DataStore {
   async toggleReaction(postId: string, emoji: ReactionEmoji): Promise<ReactionCount[]> {
     const me = this.requireUser();
     if (!(REACTION_EMOJIS as readonly string[]).includes(emoji)) throw new DataStoreError('notAllowed');
-    if (!this.visiblePost(me, postId)) throw new DataStoreError('notFound');
+    const post = this.visiblePost(me, postId);
+    if (!post) throw new DataStoreError('notFound');
+    if (!canInteractWithPost(this.db, me, post)) throw new DataStoreError('notAllowed');
 
     const index = this.db.reactions.findIndex((r) => r.postId === postId && r.userId === me && r.emoji === emoji);
     if (index >= 0) this.db.reactions.splice(index, 1);
@@ -590,6 +634,7 @@ export class LocalDataStore implements DataStore {
     const me = this.requireUser();
     const post = this.visiblePost(me, postId);
     if (!post) throw new DataStoreError('notFound');
+    if (!canInteractWithPost(this.db, me, post)) throw new DataStoreError('notAllowed');
     const normalized = normalizeComment(text);
     if (normalized === null) throw new DataStoreError('commentInvalid');
 
@@ -617,10 +662,10 @@ export class LocalDataStore implements DataStore {
     await this.persist();
   }
 
-  /** A post the viewer may see (own or a friend's, no block either way). */
+  /** A post the viewer may see (see canSeePost). */
   private visiblePost(viewer: string, postId: string): Post | undefined {
     const post = this.db.posts.find((p) => p.id === postId);
-    return post && canSeeContentOf(this.db, viewer, post.userId) ? post : undefined;
+    return post && canSeePost(this.db, viewer, post) ? post : undefined;
   }
 
   /** Like the RLS policy: reactions only of people the viewer may see. */
@@ -691,7 +736,7 @@ export class LocalDataStore implements DataStore {
   async getActivity(activityId: string): Promise<Activity | null> {
     const viewer = this.requireUser();
     const activity = this.db.activities.find((a) => a.id === activityId);
-    if (!activity || !canSeeContentOf(this.db, viewer, activity.userId)) return null;
+    if (!activity || !canSeeActivity(this.db, viewer, activity)) return null;
     return activity;
   }
 

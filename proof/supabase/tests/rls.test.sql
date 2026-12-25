@@ -29,7 +29,9 @@ insert into public.activities (id, user_id, sport, source, started_at, ended_at,
   -- fresh, verified, not yet posted (Lena)
   ('00000000-0000-4000-8001-000000000011', '00000000-0000-4000-8000-000000000001', 'run', 'gps', now() - interval '40 minutes', now() - interval '10 minutes', 1800, 5000, 'verified', now() - interval '9 minutes'),
   -- rejected (Lena)
-  ('00000000-0000-4000-8001-000000000012', '00000000-0000-4000-8000-000000000001', 'run', 'gps', now() - interval '40 minutes', now() - interval '10 minutes', 1800, 5000, 'rejected', null);
+  ('00000000-0000-4000-8001-000000000012', '00000000-0000-4000-8000-000000000001', 'run', 'gps', now() - interval '40 minutes', now() - interval '10 minutes', 1800, 5000, 'rejected', null),
+  -- fresh, verified, not yet posted (Can)
+  ('00000000-0000-4000-8001-000000000013', '00000000-0000-4000-8000-000000000004', 'team', 'checkin', now() - interval '60 minutes', now() - interval '5 minutes', 3300, null, 'verified', now() - interval '4 minutes');
 
 insert into public.tracks_raw (activity_id, points) values
   ('00000000-0000-4000-8001-000000000001', '[{"lat":52.47,"lng":13.40,"ts":1,"accuracy":5,"speed":3,"mocked":false}]');
@@ -37,10 +39,10 @@ insert into public.tracks_public (activity_id, polyline) values
   ('00000000-0000-4000-8001-000000000001', '[{"lat":52.47,"lng":13.40}]');
 
 insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path) values
-  ('00000000-0000-4000-8002-000000000001', '00000000-0000-4000-8001-000000000001', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001/p1/back.jpg', '00000000-0000-4000-8000-000000000001/p1/front.jpg'),
-  ('00000000-0000-4000-8002-000000000002', '00000000-0000-4000-8001-000000000002', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002/p2/back.jpg', '00000000-0000-4000-8000-000000000002/p2/front.jpg'),
-  ('00000000-0000-4000-8002-000000000004', '00000000-0000-4000-8001-000000000004', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000004/p4/back.jpg', '00000000-0000-4000-8000-000000000004/p4/front.jpg'),
-  ('00000000-0000-4000-8002-000000000005', '00000000-0000-4000-8001-000000000005', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000005/p5/back.jpg', '00000000-0000-4000-8000-000000000005/p5/front.jpg');
+  ('00000000-0000-4000-8002-000000000001', '00000000-0000-4000-8001-000000000001', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001/00000000-0000-4000-8002-000000000001/back.jpg', '00000000-0000-4000-8000-000000000001/00000000-0000-4000-8002-000000000001/front.jpg'),
+  ('00000000-0000-4000-8002-000000000002', '00000000-0000-4000-8001-000000000002', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000002/back.jpg', '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000002/front.jpg'),
+  ('00000000-0000-4000-8002-000000000004', '00000000-0000-4000-8001-000000000004', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000004/00000000-0000-4000-8002-000000000004/back.jpg', '00000000-0000-4000-8000-000000000004/00000000-0000-4000-8002-000000000004/front.jpg'),
+  ('00000000-0000-4000-8002-000000000005', '00000000-0000-4000-8001-000000000005', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000005/00000000-0000-4000-8002-000000000005/back.jpg', '00000000-0000-4000-8000-000000000005/00000000-0000-4000-8002-000000000005/front.jpg');
 
 -- Sophie (friend of Can, not of Lena) comments and reacts on Can's post.
 insert into public.comments (post_id, user_id, text) values
@@ -51,8 +53,8 @@ insert into public.reactions (post_id, user_id, emoji) values
   ('00000000-0000-4000-8002-000000000004', '00000000-0000-4000-8000-000000000001', '🔥');
 
 insert into storage.objects (bucket_id, name) values
-  ('proofs', '00000000-0000-4000-8000-000000000002/p2/back.jpg'),
-  ('proofs', '00000000-0000-4000-8000-000000000005/p5/back.jpg');
+  ('proofs', '00000000-0000-4000-8000-000000000002/00000000-0000-4000-8002-000000000002/back.jpg'),
+  ('proofs', '00000000-0000-4000-8000-000000000005/00000000-0000-4000-8002-000000000005/back.jpg');
 
 -- Small assertion helper.
 create function pg_temp.check(ok boolean, msg text) returns void language plpgsql as $$
@@ -419,6 +421,84 @@ do $$ begin
   raise exception 'FAILED: app users can delete sign-ups';
 exception when insufficient_privilege then raise notice 'ok - only the server deletes abandoned sign-ups';
 end $$;
+reset role;
+
+-- ---------------------------------------------------------------- post visibility
+-- Now: Lena–Jonas and Lena–Can are friends, Sophie–Can too; Sophie and Lena are strangers.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
+select pg_temp.check((select visibility from public.posts where id = '00000000-0000-4000-8002-000000000011') = 'friends',
+  'a post without a visibility is for friends');
+select pg_temp.check((select default_post_visibility from public.my_profile()) = 'friends', 'new accounts preselect friends');
+update public.profiles set default_post_visibility = 'public' where id = auth.uid();
+select pg_temp.check((select default_post_visibility from public.my_profile()) = 'public', 'the owner changes the default');
+do $$ begin
+  perform default_post_visibility from public.profiles limit 1;
+  raise exception 'FAILED: default visibility readable via the API';
+exception when insufficient_privilege then raise notice 'ok - the default visibility is private to the owner';
+end $$;
+
+-- Sophie makes her run public; she may not touch anything else, nor others' posts.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', false);
+with u as (update public.posts set visibility = 'public' where id = '00000000-0000-4000-8002-000000000005' returning 1)
+select pg_temp.check((select count(*) from u) = 1, 'the owner makes a post public');
+do $$ begin
+  update public.posts set photo_back_path = 'x' where id = '00000000-0000-4000-8002-000000000005';
+  raise exception 'FAILED: post photos changed after posting';
+exception when insufficient_privilege then raise notice 'ok - only the visibility of a post can change';
+end $$;
+with u as (update public.posts set visibility = 'private' where id = '00000000-0000-4000-8002-000000000004' returning 1)
+select pg_temp.check((select count(*) from u) = 0, 'nobody changes the visibility of someone else''s post');
+
+-- Lena, a stranger, sees the public post, its activity and photo, but not the profile.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
+select pg_temp.check(exists (select 1 from public.posts where id = '00000000-0000-4000-8002-000000000005'), 'strangers see a public post');
+select pg_temp.check(exists (select 1 from public.activities where id = '00000000-0000-4000-8001-000000000005'), 'strangers see the activity of a public post');
+select pg_temp.check(exists (select 1 from storage.objects where name like '00000000-0000-4000-8000-000000000005/%'), 'strangers open the photo of a public post');
+select pg_temp.check(not exists (select 1 from public.profiles where id = '00000000-0000-4000-8000-000000000005'), 'the profile of a stranger stays hidden');
+select pg_temp.check((select username from public.find_user_by_id('00000000-0000-4000-8000-000000000005')) = 'sophie.moves', 'find_user_by_id returns the name only');
+select pg_temp.check(not exists (select 1 from public.feed_posts() where user_id = '00000000-0000-4000-8000-000000000005'), 'public posts of strangers are not in the feed');
+select pg_temp.check(exists (select 1 from public.feed_posts() where user_id = '00000000-0000-4000-8000-000000000002'), 'friends'' posts are in the feed');
+do $$ begin
+  insert into public.reactions (post_id, user_id, emoji) values ('00000000-0000-4000-8002-000000000005', auth.uid(), '🔥');
+  raise exception 'FAILED: stranger reacted on a public post';
+exception when insufficient_privilege then raise notice 'ok - strangers do not react on public posts';
+end $$;
+do $$ begin
+  insert into public.comments (post_id, user_id, text) values ('00000000-0000-4000-8002-000000000005', auth.uid(), 'hi');
+  raise exception 'FAILED: stranger commented on a public post';
+exception when insufficient_privilege then raise notice 'ok - strangers do not comment on public posts';
+end $$;
+
+-- A block hides public posts both ways.
+insert into public.blocks (blocker_id, blocked_id) values (auth.uid(), '00000000-0000-4000-8000-000000000005');
+select pg_temp.check(not exists (select 1 from public.posts where id = '00000000-0000-4000-8002-000000000005'), 'blocking hides a public post');
+select pg_temp.check(not exists (select 1 from storage.objects where name like '00000000-0000-4000-8000-000000000005/%'), 'blocking hides its photo');
+delete from public.blocks where blocker_id = auth.uid() and blocked_id = '00000000-0000-4000-8000-000000000005';
+
+-- Lena makes her new post private: Jonas, a friend, loses post, activity and photos.
+with u as (update public.posts set visibility = 'private' where id = '00000000-0000-4000-8002-000000000011' returning 1)
+select pg_temp.check((select count(*) from u) = 1, 'the owner makes a post private');
+select pg_temp.check((select count(*) from storage.objects where name like auth.uid() || '/00000000-0000-4000-8002-000000000011/%') = 2, 'the owner still opens her private photos');
+update public.posts set visibility = 'private' where id = '00000000-0000-4000-8002-000000000001';
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+select pg_temp.check(not exists (select 1 from public.posts where user_id = '00000000-0000-4000-8000-000000000001'), 'friends do not see private posts');
+select pg_temp.check(not exists (select 1 from public.activities where user_id = '00000000-0000-4000-8000-000000000001'), 'nor their activities, nor unposted ones');
+select pg_temp.check(not exists (select 1 from public.tracks_public where activity_id = '00000000-0000-4000-8001-000000000001'), 'nor their routes');
+select pg_temp.check(not exists (select 1 from storage.objects where name like '00000000-0000-4000-8000-000000000001/%'), 'nor their photos');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
+update public.posts set visibility = 'friends' where id = '00000000-0000-4000-8002-000000000001';
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+select pg_temp.check(exists (select 1 from public.tracks_public where activity_id = '00000000-0000-4000-8001-000000000001'), 'back to friends: the route is visible again');
+
+-- Can posts privately right away.
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
+insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path, visibility)
+values ('00000000-0000-4000-8002-000000000013', '00000000-0000-4000-8001-000000000013', auth.uid(),
+        auth.uid() || '/00000000-0000-4000-8002-000000000013/back.jpg', auth.uid() || '/00000000-0000-4000-8002-000000000013/front.jpg', 'private');
+select pg_temp.check((select visibility from public.posts where id = '00000000-0000-4000-8002-000000000013') = 'private', 'a post is created with its visibility');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', false);
+select pg_temp.check(not exists (select 1 from public.posts where id = '00000000-0000-4000-8002-000000000013'), 'a private post is hidden from the start');
 reset role;
 
 -- ---------------------------------------------------------------- step 5: housekeeping jobs (as superuser, like pg_cron)

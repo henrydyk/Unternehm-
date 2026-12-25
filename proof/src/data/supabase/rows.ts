@@ -4,6 +4,7 @@ import type {
   Comment,
   LatLng,
   Post,
+  PostVisibility,
   Profile,
   PublicProfile,
   ReactionCount,
@@ -19,8 +20,12 @@ import type {
 
 export const PROFILE_COLUMNS = 'id, username, favorite_sports, streak_current, streak_best, last_proof_date, created_at';
 
-export const POST_SELECT = `id, activity_id, user_id, photo_back_path, photo_front_path, created_at,
-  author:profiles!posts_user_id_fkey(${PROFILE_COLUMNS}),
+/**
+ * The author embed follows the profiles policy: strangers' public posts come
+ * without it (SupabaseDataStore then asks find_user_by_id for the name).
+ */
+export const POST_SELECT = `id, activity_id, user_id, photo_back_path, photo_front_path, visibility, created_at,
+  author:profiles!posts_user_id_fkey(id, username),
   activity:activities!posts_activity_id_fkey(*, tracks_public(polyline)),
   reactions(emoji, user_id),
   comments(count)`;
@@ -37,6 +42,7 @@ export interface ProfileRow {
 
 export interface MyProfileRow extends ProfileRow {
   birthdate: string;
+  default_post_visibility: PostVisibility;
 }
 
 export interface ActivityRow {
@@ -63,8 +69,9 @@ export interface PostRow {
   user_id: string;
   photo_back_path: string;
   photo_front_path: string;
+  visibility: PostVisibility;
   created_at: string;
-  author: ProfileRow | null;
+  author: { id: string; username: string } | null;
   activity: (ActivityRow & { tracks_public: { polyline: LatLng[] } | null }) | null;
   reactions: { emoji: string; user_id: string }[];
   comments: { count: number }[];
@@ -101,7 +108,7 @@ export function toPublicProfile(row: ProfileRow): PublicProfile {
 }
 
 export function toProfile(row: MyProfileRow): Profile {
-  return { ...toPublicProfile(row), birthdate: row.birthdate };
+  return { ...toPublicProfile(row), birthdate: row.birthdate, defaultPostVisibility: row.default_post_visibility };
 }
 
 export function toActivity(row: ActivityRow): Activity {
@@ -131,6 +138,7 @@ export function toPost(row: Omit<PostRow, 'author' | 'activity' | 'reactions' | 
     userId: row.user_id,
     photoBackPath: row.photo_back_path,
     photoFrontPath: row.photo_front_path,
+    visibility: row.visibility,
     createdAt: row.created_at,
   };
 }

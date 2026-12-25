@@ -1,4 +1,4 @@
-import type { Database } from './types';
+import type { Activity, Database, Post } from './types';
 
 /**
  * Visibility rules of the prototype. They mirror the Row Level Security
@@ -38,4 +38,38 @@ export function friendIdsOf(db: Pick<Database, 'friendships'>, userId: string): 
     else if (f.addresseeId === userId) ids.push(f.requesterId);
   }
   return ids;
+}
+
+/**
+ * Like private.can_see_post(): the owner always; others not if a block exists
+ * either way; public posts for everyone else, friends' posts for friends.
+ */
+export function canSeePost(
+  db: Pick<Database, 'friendships' | 'blocks'>,
+  viewerId: string,
+  post: Pick<Post, 'userId' | 'visibility'>,
+): boolean {
+  if (viewerId === post.userId) return true;
+  if (post.visibility === 'private' || isBlockedEitherWay(db, viewerId, post.userId)) return false;
+  return post.visibility === 'public' || areFriends(db, viewerId, post.userId);
+}
+
+/** Like private.can_interact_with_post(): reactions and comments come from the owner and friends only. */
+export function canInteractWithPost(
+  db: Pick<Database, 'friendships' | 'blocks'>,
+  viewerId: string,
+  post: Pick<Post, 'userId' | 'visibility'>,
+): boolean {
+  return canSeePost(db, viewerId, post) && canSeeContentOf(db, viewerId, post.userId);
+}
+
+/** Like private.can_see_activity(): own activities, others' only through a post the viewer may see. */
+export function canSeeActivity(
+  db: Pick<Database, 'friendships' | 'blocks' | 'posts'>,
+  viewerId: string,
+  activity: Pick<Activity, 'id' | 'userId'>,
+): boolean {
+  if (activity.userId === viewerId) return true;
+  const post = db.posts.find((p) => p.activityId === activity.id);
+  return post !== undefined && canSeePost(db, viewerId, post);
 }

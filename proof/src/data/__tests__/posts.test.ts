@@ -10,7 +10,7 @@ import { memoryStorage } from './memoryStorage';
 
 const START = new Date('2026-12-10T12:00:00Z');
 const { lena, mia, sophie } = SEED_USER_IDS;
-const PHOTOS = { photoBackUri: 'file:///cache/back.jpg', photoFrontUri: 'file:///cache/front.jpg' };
+const PHOTOS = { photoBackUri: 'file:///cache/back.jpg', photoFrontUri: 'file:///cache/front.jpg', visibility: 'friends' } as const;
 
 async function setup(userId: string | null = lena) {
   let nowMs = START.getTime();
@@ -119,6 +119,7 @@ describe('createPost', () => {
       activityId: activity.id,
       photoBackUri: 'seed://dev/run/0/back',
       photoFrontUri: 'seed://dev/run/0/front',
+      visibility: 'friends',
     });
     expect(item.photos.back).toBe('seed://dev/run/0/back');
     expect(photos.files.size).toBe(0);
@@ -126,11 +127,16 @@ describe('createPost', () => {
 });
 
 describe('getPublicRoute and getPostOfActivity', () => {
-  it('returns the trimmed route to the owner and friends only', async () => {
+  it('returns the trimmed route to the owner, and to friends once posted for them', async () => {
     const { store, run } = await setup(lena);
     const activity = await run();
     const route = await store.getPublicRoute(activity.id);
     expect(route?.length).toBeGreaterThan(10);
+
+    await store.signInAsTestUser(mia);
+    expect(await store.getPublicRoute(activity.id)).toBeNull();
+    await store.signInAsTestUser(lena);
+    await store.createPost({ activityId: activity.id, ...PHOTOS });
 
     await store.signInAsTestUser(mia);
     expect(await store.getPublicRoute(activity.id)).toEqual(route);

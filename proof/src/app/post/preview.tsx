@@ -8,8 +8,9 @@ import { ProofPhoto } from '@/components/ProofPhoto';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StatCard } from '@/components/StatCard';
+import { VisibilityPicker } from '@/components/VisibilityPicker';
 import { dataStore, DataStoreError } from '@/data';
-import type { Activity, LatLng } from '@/data/types';
+import type { Activity, LatLng, PostVisibility } from '@/data/types';
 import { usePostDraft } from '@/hooks/postDraft';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
@@ -22,9 +23,10 @@ interface Loaded {
   activityId: string;
   activity: Activity | null;
   route: LatLng[] | null;
+  defaultVisibility: PostVisibility;
 }
 
-/** Double photo + stats + trimmed route + badge, then "Posten". */
+/** Double photo + stats + trimmed route + badge, who sees it, then "Posten". */
 export default function PreviewScreen() {
   const router = useRouter();
   const P = t.postFlow;
@@ -33,15 +35,21 @@ export default function PreviewScreen() {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<{ text: string; final: boolean } | null>(null);
+  // Null until the user picks: then the default from the settings applies.
+  const [chosen, setChosen] = useState<PostVisibility | null>(null);
 
   useEffect(() => {
     if (!activityId) return;
     let cancelled = false;
-    void Promise.all([dataStore.getActivity(activityId), dataStore.getPublicRoute(activityId)]).then(
-      ([activity, route]) => {
-        if (!cancelled) setLoaded({ activityId, activity, route });
-      },
-    );
+    void Promise.all([
+      dataStore.getActivity(activityId),
+      dataStore.getPublicRoute(activityId),
+      dataStore.getMyProfile(),
+    ]).then(([activity, route, me]) => {
+      if (!cancelled) {
+        setLoaded({ activityId, activity, route, defaultVisibility: me?.defaultPostVisibility ?? 'friends' });
+      }
+    });
     return () => {
       cancelled = true;
     };
@@ -52,6 +60,7 @@ export default function PreviewScreen() {
   const deadline = activity?.verifiedAt ? postDeadline(Date.parse(activity.verifiedAt)) : null;
   const now = useNow(deadline !== null, 15_000);
   const expired = deadline !== null && now > deadline;
+  const visibility = chosen ?? data?.defaultVisibility ?? 'friends';
 
   const retake = () => {
     if (!activityId) return;
@@ -67,6 +76,7 @@ export default function PreviewScreen() {
         activityId: draft.activityId,
         photoBackUri: draft.back,
         photoFrontUri: draft.front,
+        visibility,
       });
       setDraft(null);
       // Back to the feed, where the new proof is on top.
@@ -116,6 +126,10 @@ export default function PreviewScreen() {
             ) : activity.source === 'gps' ? (
               <Text style={[type.caption, styles.dim]}>{P.noMap}</Text>
             ) : null}
+            <View style={styles.visibility}>
+              <Text style={[type.label, styles.muted]}>{t.visibility.title}</Text>
+              <VisibilityPicker value={visibility} onChange={setChosen} disabled={posting} />
+            </View>
             {deadline !== null ? (
               <Text style={[type.body, expired ? styles.error : styles.muted]}>
                 {expired ? P.errors.postWindowClosed : P.deadline(formatClock(new Date(deadline)))}
@@ -133,6 +147,7 @@ export default function PreviewScreen() {
 
 const styles = StyleSheet.create({
   block: { gap: spacing.lg, paddingBottom: spacing.lg },
+  visibility: { gap: spacing.sm, marginTop: spacing.xs },
   badge: { position: 'absolute', top: spacing.md, right: spacing.md },
   muted: { color: colors.textMuted },
   dim: { color: colors.textDim },

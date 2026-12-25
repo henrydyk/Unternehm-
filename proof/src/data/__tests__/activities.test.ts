@@ -83,17 +83,26 @@ describe('submitActivity (GPS)', () => {
     expect(saved.tracksPublic.some((t) => t.activityId === activity.id)).toBe(true);
   });
 
-  it('lets friends see the activity, not strangers', async () => {
+  it('shows the activity to friends only through a friends post, never to strangers', async () => {
     const { store, storage, now } = await setup(lena);
     const activity = await store.submitActivity(gpsSubmission(GPS_SCENARIOS.runValid(now())));
+    const as = async (userId: string) => {
+      const other = new LocalDataStore(storage, { clock: () => new Date(now()) });
+      await other.init();
+      await other.signInAsTestUser(userId);
+      return other;
+    };
+    expect(await (await as(mia)).getActivity(activity.id)).toBeNull();
 
-    const asFriend = new LocalDataStore(storage, { clock: () => new Date(now()) });
-    await asFriend.init();
-    await asFriend.signInAsTestUser(mia);
-    expect(await asFriend.getActivity(activity.id)).not.toBeNull();
-
-    await asFriend.signInAsTestUser(sophie);
-    expect(await asFriend.getActivity(activity.id)).toBeNull();
+    await store.signInAsTestUser(lena);
+    await store.createPost({
+      activityId: activity.id,
+      photoBackUri: 'seed://lena/run/0/back',
+      photoFrontUri: 'seed://lena/run/0/front',
+      visibility: 'friends',
+    });
+    expect(await (await as(mia)).getActivity(activity.id)).not.toBeNull();
+    expect(await (await as(sophie)).getActivity(activity.id)).toBeNull();
   });
 
   it('removes activities and raw fixes when the account is deleted', async () => {

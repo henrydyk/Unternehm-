@@ -185,6 +185,24 @@ export const de = {
   user: {
     privateTitle: 'Profil ist privat.',
     privateText: 'Nur Freunde sehen Proofs und Streak.',
+    publicTitle: 'Öffentliche Proofs',
+    noPublicPosts: 'Keine öffentlichen Proofs.',
+    strangerText: 'Werdet Freunde, um alle Proofs und die Streak zu sehen.',
+    actionFailed: 'Hat nicht geklappt. Versuch es nochmal.',
+  },
+  visibility: {
+    title: 'Wer sieht den Proof?',
+    defaultTitle: 'Wer sieht deine neuen Proofs?',
+    defaultHint: 'Vorauswahl beim Posten. Du kannst es für jeden Proof ändern.',
+    change: 'Sichtbarkeit ändern',
+    options: { public: 'Öffentlich', friends: 'Freunde', private: 'Nur ich' },
+    hints: {
+      public: 'Alle auf Proof sehen ihn auf deinem Profil. Reagieren können nur Freunde.',
+      friends: 'Nur deine Freunde sehen ihn.',
+      private: 'Nur du siehst ihn. Für deine Streak zählt er trotzdem.',
+    },
+    a11y: (label: string) => `Sichtbarkeit: ${label}`,
+    failed: 'Ändern hat nicht geklappt. Versuch es nochmal.',
   },
   start: {
     title: 'Was steht an?',
@@ -461,7 +479,7 @@ export const de = {
       'Dies ist ein Platzhaltertext und keine gültige Datenschutzerklärung. Vor dem Start im App Store muss hier eine echte, juristisch geprüfte Datenschutzerklärung stehen.',
     privacyPrinciplesTitle: 'Was Proof schon heute so umsetzt',
     privacyPrinciples: [
-      'Profile sind privat. Nur bestätigte Freunde sehen deine Posts.',
+      'Profile sind privat. Deine Proofs sehen nur bestätigte Freunde, außer du stellst einen auf öffentlich oder auf „Nur ich“.',
       'Start und Ende jeder Route werden um je 300 m gekürzt.',
       'Niemand sieht deinen Live-Standort.',
       'GPS-Rohdaten dienen nur der Prüfung und werden nach 7 Tagen gelöscht.',

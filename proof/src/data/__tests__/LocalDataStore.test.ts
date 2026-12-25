@@ -54,9 +54,9 @@ describe('LocalDataStore', () => {
     expect(canPost.reactions[0]).toMatchObject({ emoji: '🔥', mine: true });
   });
 
-  it('returns no profile and no posts for strangers', async () => {
+  it('returns no profile and only public posts for strangers', async () => {
     expect(await store.getProfile(sophie)).toBeNull();
-    expect(await store.getPostsOfUser(sophie)).toEqual([]);
+    expect((await store.getPostsOfUser(sophie)).map((i) => i.post.visibility)).toEqual(['public']);
     expect(await store.getProfile(jonas)).toMatchObject({ username: 'jonas_rad' });
   });
 
@@ -138,7 +138,7 @@ describe('LocalDataStore persistence and deletion', () => {
     await store.signInAsTestUser(lena);
     const rec = GPS_SCENARIOS.runValid(now.getTime());
     const activity = await store.submitActivity({ source: 'gps', ...rec });
-    await store.createPost({ activityId: activity.id, photoBackUri: 'file:///b.jpg', photoFrontUri: 'file:///f.jpg' });
+    await store.createPost({ activityId: activity.id, photoBackUri: 'file:///b.jpg', photoFrontUri: 'file:///f.jpg', visibility: 'friends' });
     expect(photos.files.size).toBe(2);
 
     await store.deleteAccount();

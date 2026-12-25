@@ -9,6 +9,7 @@ import type {
   Friendship,
   LatLng,
   Post,
+  PostVisibility,
   Profile,
   Reaction,
   Sport,
@@ -87,6 +88,8 @@ interface SeedPostSpec {
   activeEnergyKcal?: number;
   route?: { center: LatLng; radiusM: number; stretch: number };
   venue?: boolean;
+  /** Default: friends. */
+  visibility?: PostVisibility;
 }
 
 const PLACES = {
@@ -112,14 +115,16 @@ const POSTS: SeedPostSpec[] = [
   // Mia: gym, streak 27
   { user: 'mia', sport: 'gym', hoursAgo: 2, durationS: 62 * 60, avgHeartRateBpm: 128, activeEnergyKcal: 410 },
   { user: 'mia', sport: 'gym', hoursAgo: 25, durationS: 48 * 60, avgHeartRateBpm: 121, activeEnergyKcal: 320 },
-  { user: 'mia', sport: 'gym', hoursAgo: 52, durationS: 55 * 60, avgHeartRateBpm: 133, activeEnergyKcal: 385 },
+  { user: 'mia', sport: 'gym', hoursAgo: 52, durationS: 55 * 60, avgHeartRateBpm: 133, activeEnergyKcal: 385,
+    visibility: 'private' },
   // Can: football, streak 2
   { user: 'can', sport: 'team', hoursAgo: 5, durationS: 88 * 60, venue: true },
-  { user: 'can', sport: 'team', hoursAgo: 30, durationS: 75 * 60, venue: true },
+  { user: 'can', sport: 'team', hoursAgo: 30, durationS: 75 * 60, venue: true, visibility: 'public' },
   // Sophie: runs + gym, last proof 3 days ago -> streak broken (effective 0)
   { user: 'sophie', sport: 'run', hoursAgo: 74, durationS: 34 * 60 + 50, distanceM: 6200,
     route: { center: PLACES.friedrichshain, radiusM: 700, stretch: 1.2 } },
-  { user: 'sophie', sport: 'gym', hoursAgo: 97, durationS: 40 * 60, avgHeartRateBpm: 118, activeEnergyKcal: 260 },
+  { user: 'sophie', sport: 'gym', hoursAgo: 97, durationS: 40 * 60, avgHeartRateBpm: 118, activeEnergyKcal: 260,
+    visibility: 'public' },
 ];
 
 const PROFILES: Record<
@@ -247,6 +252,7 @@ export function createSeed(now: Date): Database {
       userId,
       photoBackPath: `${photoBase}/back`,
       photoFrontPath: `${photoBase}/front`,
+      visibility: spec.visibility ?? 'friends',
       createdAt: iso(postedMs),
     });
 
@@ -260,6 +266,7 @@ export function createSeed(now: Date): Database {
       id: SEED_USER_IDS[key],
       username: p.username,
       birthdate: p.birthdate,
+      defaultPostVisibility: 'friends',
       favoriteSports: p.favoriteSports,
       streakCurrent: p.streakCurrent,
       streakBest: p.streakBest,
