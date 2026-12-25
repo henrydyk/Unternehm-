@@ -10,6 +10,7 @@ import { reactionButtons } from '@/lib/reactions';
 import { colors, radius, spacing, type } from '@/theme';
 
 import { Avatar } from './Avatar';
+import { LiveReactionStrip } from './LiveReactions';
 import { PhotoStats } from './PhotoStats';
 import { Pill } from './Pill';
 import { ProofBadge } from './ProofBadge';
@@ -23,6 +24,10 @@ interface PostCardProps {
   isOwn: boolean;
   onReact: (item: FeedItem, emoji: ReactionEmoji) => void;
   onOpenComments: (item: FeedItem) => void;
+  /** Opens the front camera for a live selfie reaction. */
+  onLiveReact?: (item: FeedItem) => void;
+  /** Shows all live reactions of the post. */
+  onOpenLiveReactions?: (item: FeedItem) => void;
   onOpenAuthor: (item: FeedItem) => void;
   onMore: (item: FeedItem) => void;
   /** Strangers' public posts (no reactions): how we are related, for the request button. */
@@ -42,6 +47,8 @@ export const PostCard = memo(function PostCard({
   isOwn,
   onReact,
   onOpenComments,
+  onLiveReact,
+  onOpenLiveReactions,
   onOpenAuthor,
   onMore,
   relation = 'none',
@@ -131,7 +138,22 @@ export const PostCard = memo(function PostCard({
                 {r.count > 0 ? <Text style={[type.caption, styles.count]}>{r.count}</Text> : null}
               </Pressable>
             ))}
+            {onLiveReact ? (
+              <Pressable
+                onPress={() => onLiveReact(item)}
+                hitSlop={4}
+                accessibilityRole="button"
+                accessibilityLabel={t.live.button}
+                testID="post-live-react"
+                style={({ pressed }) => [styles.reaction, styles.liveButton, pressed && styles.pressed]}
+              >
+                <Ionicons name="camera-outline" size={21} color={colors.text} />
+              </Pressable>
+            ) : null}
           </View>
+          {onOpenLiveReactions ? (
+            <LiveReactionStrip items={item.liveReactions} onPress={() => onOpenLiveReactions(item)} />
+          ) : null}
           <Pressable
             onPress={() => onOpenComments(item)}
             hitSlop={6}
@@ -232,6 +254,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   reactionMine: { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+  liveButton: { marginLeft: 'auto' },
   pressed: { opacity: 0.6, transform: [{ scale: 0.96 }] },
   emoji: { fontSize: 20 },
   emojiIdle: { opacity: 0.45 },

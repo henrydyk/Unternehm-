@@ -42,6 +42,8 @@ function RootStack() {
         <Stack.Screen name="activity" options={{ gestureEnabled: false }} />
         <Stack.Screen name="post" />
         <Stack.Screen name="comments/[postId]" />
+        <Stack.Screen name="react/[postId]" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="reactions/[postId]" />
         <Stack.Screen name="user/[id]" />
         <Stack.Screen name="day/[userId]/[date]" />
         <Stack.Screen name="start" />

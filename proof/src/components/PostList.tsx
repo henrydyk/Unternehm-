@@ -118,6 +118,14 @@ export function PostList({ load, header, empty, hint, realtime = false }: PostLi
   );
 
   const onUnlock = useCallback(() => router.push('/start'), [router]);
+  const onLiveReact = useCallback(
+    (item: FeedItem) => router.push({ pathname: '/react/[postId]', params: { postId: item.post.id } }),
+    [router],
+  );
+  const onOpenLiveReactions = useCallback(
+    (item: FeedItem) => router.push({ pathname: '/reactions/[postId]', params: { postId: item.post.id } }),
+    [router],
+  );
 
   const relationOf = useCallback(
     (userId: string): FriendRelation => data?.requests.find((r) => r.userId === userId)?.direction ?? 'none',
@@ -160,6 +168,8 @@ export function PostList({ load, header, empty, hint, realtime = false }: PostLi
             onFriendAction={onFriendAction}
             locked={isLocked(item)}
             onUnlock={onUnlock}
+            onLiveReact={onLiveReact}
+            onOpenLiveReactions={onOpenLiveReactions}
           />
         )}
         ItemSeparatorComponent={Separator}
