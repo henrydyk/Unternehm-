@@ -62,6 +62,13 @@ export interface DataStore {
   getUser(userId: string): Promise<UserSearchResult | null>;
   /** Preselects the visibility of my next posts. */
   setDefaultPostVisibility(visibility: PostVisibility): Promise<void>;
+  /**
+   * Replaces my profile picture with a local square JPEG (see
+   * services/avatarPicker). The old picture is deleted. Returns my profile.
+   */
+  setAvatar(imageUri: string): Promise<Profile>;
+  /** Back to the initial; deletes the picture. */
+  removeAvatar(): Promise<Profile>;
 
   // --- Friends ---------------------------------------------------------
   /**

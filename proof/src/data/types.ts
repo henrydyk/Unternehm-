@@ -61,14 +61,22 @@ export interface Profile {
   streakBest: number;
   /** YYYY-MM-DD in Europe/Berlin, or null if the user never posted. */
   lastProofDate: string | null;
+  /**
+   * Profile picture to show (file or signed URL); null shows the initial.
+   * Follows the profile: me and friends, never strangers.
+   */
+  avatarUrl: string | null;
   createdAt: string;
 }
+
+/** A profile as the local prototype stores it: the picture as a relative path. */
+export type StoredProfile = Omit<Profile, 'avatarUrl'> & { avatarPath?: string | null };
 
 /** What friends may see of a profile (never the birthdate or settings). */
 export type PublicProfile = Omit<Profile, 'birthdate' | 'defaultPostVisibility'>;
 
-/** Enough to show who posted: strangers see a public post's author by name only. */
-export type UserRef = Pick<PublicProfile, 'id' | 'username'>;
+/** Enough to show who posted: strangers see a public post's author by name only (avatarUrl null). */
+export type UserRef = Pick<PublicProfile, 'id' | 'username' | 'avatarUrl'>;
 
 export interface Friendship {
   requesterId: string;
@@ -182,7 +190,7 @@ export interface ChallengeMember {
 
 /** Everything the local prototype persists. Same shape as the SQL schema. */
 export interface Database {
-  profiles: Profile[];
+  profiles: StoredProfile[];
   friendships: Friendship[];
   blocks: Block[];
   activities: Activity[];

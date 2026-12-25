@@ -49,7 +49,7 @@ export default function UserProfileScreen() {
   if (loading || !data) return <Screen>{null}</Screen>;
 
   const { profile, posts, stranger, bests, proofDays } = data;
-  const user: UserRef | null = profile ?? stranger;
+  const user: UserRef | null = profile ?? (stranger && { ...stranger, avatarUrl: null });
   if (!user) {
     return (
       <Screen>

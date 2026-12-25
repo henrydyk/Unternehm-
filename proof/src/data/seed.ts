@@ -11,7 +11,7 @@ import type {
   LatLng,
   Post,
   PostVisibility,
-  Profile,
+  StoredProfile,
   Reaction,
   Sport,
   TrackPublic,
@@ -275,7 +275,7 @@ export function createSeed(now: Date): Database {
     post.records = newRecords(earlier, activity);
   });
 
-  const profiles: Profile[] = (Object.keys(PROFILES) as SeedUserKey[]).map((key, i) => {
+  const profiles: StoredProfile[] = (Object.keys(PROFILES) as SeedUserKey[]).map((key, i) => {
     const p = PROFILES[key];
     const last = lastPostMs[key];
     return {

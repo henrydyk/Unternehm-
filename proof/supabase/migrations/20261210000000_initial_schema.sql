@@ -40,6 +40,8 @@ create table public.profiles (
   last_proof_date date,
   -- Preselected for new posts. Only the owner reads it (my_profile()).
   default_post_visibility public.post_visibility not null default 'friends',
+  -- Profile picture in the bucket "avatars": <own id>/<uuid>.jpg (a new file per change).
+  avatar_path text check (avatar_path ~ ('^' || id::text || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$')),
   created_at timestamptz not null default now()
 );
 
@@ -276,6 +278,20 @@ as $$
         where p.id::text = split_part(p_name, '/', 2)
           and p.user_id::text = split_part(p_name, '/', 1)
           and private.post_visible(p.user_id, p.visibility)
+      );
+$$;
+
+-- Profile pictures (<owner>/<uuid>.jpg): my own folder, or the current picture
+-- of someone whose profile I may see (me and friends, no blocks).
+create function private.can_see_avatar(p_name text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select split_part(p_name, '/', 1) = auth.uid()::text
+      or exists (
+        select 1 from public.profiles p
+        where p.avatar_path = p_name
+          and private.can_see(p.id)
       );
 $$;
 
@@ -572,13 +588,13 @@ create function public.my_profile()
 returns table (
   id uuid, username text, birthdate date, favorite_sports public.sport[],
   streak_current integer, streak_best integer, last_proof_date date,
-  default_post_visibility public.post_visibility, created_at timestamptz
+  default_post_visibility public.post_visibility, avatar_path text, created_at timestamptz
 )
 language sql stable security definer set search_path = ''
 as $$
   select p.id, p.username, p.birthdate, p.favorite_sports,
          p.streak_current, p.streak_best, p.last_proof_date,
-         p.default_post_visibility, p.created_at
+         p.default_post_visibility, p.avatar_path, p.created_at
   from public.profiles p
   where p.id = auth.uid();
 $$;
@@ -662,10 +678,10 @@ revoke all on all tables in schema public from anon, authenticated;
 -- Profiles: birthdate and default_post_visibility are never readable via the
 -- API (my_profile() returns them to the owner), streaks are server-managed.
 -- Because of the column grants, clients must select explicit columns (no "*").
-grant select (id, username, favorite_sports, streak_current, streak_best, last_proof_date, created_at)
+grant select (id, username, favorite_sports, streak_current, streak_best, last_proof_date, avatar_path, created_at)
   on public.profiles to authenticated;
 grant insert (id, username, birthdate, favorite_sports) on public.profiles to authenticated;
-grant update (username, favorite_sports, default_post_visibility) on public.profiles to authenticated;
+grant update (username, favorite_sports, default_post_visibility, avatar_path) on public.profiles to authenticated;
 
 grant select, insert, delete on public.friendships to authenticated;
 grant update (status) on public.friendships to authenticated;
@@ -865,6 +881,26 @@ create policy "proofs: read own and visible posts"
 create policy "proofs: delete own"
   on storage.objects for delete to authenticated
   using (bucket_id = 'proofs' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Private bucket "avatars", path = <user_id>/<uuid>.jpg. Profile pictures
+-- follow the profile: me and friends, never strangers (private profiles).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', false, 1048576, array['image/jpeg'])
+on conflict (id) do nothing;
+
+create policy "avatars: upload own folder"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'avatars'
+    and name ~ ('^' || auth.uid()::text || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$')
+    and exists (select 1 from public.profiles p where p.id = auth.uid())
+  );
+create policy "avatars: read own and friends"
+  on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and private.can_see_avatar(name));
+create policy "avatars: delete own"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- ---------------------------------------------------------------------------
 -- Realtime: new posts reach whoever may see them (the posts policy decides);

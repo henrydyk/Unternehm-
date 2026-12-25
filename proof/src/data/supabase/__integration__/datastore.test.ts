@@ -5,7 +5,7 @@ import { berlinDate, weekStartOf } from '@/verification/time';
 
 import { DataStoreError } from '../../DataStore';
 import { SupabaseDataStore } from '../SupabaseDataStore';
-import { localClient, uniqueUsername } from './local';
+import { adminClient, localClient, uniqueUsername } from './local';
 
 /** Smallest thing that looks like a JPEG (start and end markers). */
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]).buffer;
@@ -97,6 +97,29 @@ describe('SupabaseDataStore', () => {
     expect(await lena.ds.listFriendRequests()).toEqual([]);
   });
 
+  it('sets a profile picture that friends see and strangers do not', async () => {
+    const admin = adminClient();
+    const files = async () => (await admin.storage.from('avatars').list(lena.id)).data?.map((f) => f.name) ?? [];
+    const first = await lena.ds.setAvatar('file:///avatar-1.jpg');
+    expect(first.avatarUrl).toContain('/object/sign/avatars/');
+    expect((await jonas.ds.getProfile(lena.id))?.avatarUrl).toContain('/object/sign/avatars/');
+    expect((await jonas.ds.listFriends()).find((f) => f.id === lena.id)?.avatarUrl).toContain('/object/sign/avatars/');
+    // Strangers: no profile, and Storage refuses the file itself.
+    expect(await sophie.ds.getProfile(lena.id)).toBeNull();
+    const path = (await files())[0];
+    expect(path).toBeDefined();
+    const stranger = await localClient().storage.from('avatars').createSignedUrl(`${lena.id}/${path}`, 60);
+    expect(stranger.data?.signedUrl).toBeUndefined();
+
+    // A new picture replaces the file; removing deletes it.
+    const second = await lena.ds.setAvatar('file:///avatar-2.jpg');
+    expect(second.avatarUrl).not.toBe(first.avatarUrl);
+    expect(await files()).toHaveLength(1);
+    expect((await lena.ds.removeAvatar()).avatarUrl).toBeNull();
+    expect(await files()).toEqual([]);
+    await lena.ds.setAvatar('file:///avatar-3.jpg');
+  });
+
   it('verifies on the server, posts with photos, and shows friends the post', async () => {
     const activity = await verifiedRun(lena.ds);
     expect(activity).toMatchObject({ userId: lena.id, status: 'verified', rejectReasons: [] });
@@ -180,7 +203,8 @@ describe('SupabaseDataStore', () => {
     expect(await sophie.ds.getUser(lena.id)).toEqual({ id: lena.id, username: lena.username, relation: 'none' });
     const onProfile = await sophie.ds.getPostsOfUser(lena.id);
     expect(onProfile.map((f) => f.post.id)).toEqual([post.id]);
-    expect(onProfile[0]!.author).toEqual({ id: lena.id, username: lena.username });
+    // Lena has a picture, but strangers see the name only.
+    expect(onProfile[0]!.author).toEqual({ id: lena.id, username: lena.username, avatarUrl: null });
     expect(onProfile[0]!.canInteract).toBe(false);
     expect(onProfile[0]!.route!.length).toBeGreaterThan(10);
     // Discover: Sophie finds it there; Jonas, a friend, too, and he may react.
@@ -281,5 +305,6 @@ describe('SupabaseDataStore', () => {
     expect(await code(lena.ds.getFeed())).toBe('notSignedIn');
     expect(await jonas.ds.findUserByUsername(lena.username)).toBeNull();
     expect(await lena.ds.isUsernameAvailable(lena.username)).toBe(true);
+    expect((await adminClient().storage.from('avatars').list(lena.id)).data).toEqual([]);
   });
 });

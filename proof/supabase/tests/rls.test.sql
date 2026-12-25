@@ -576,4 +576,40 @@ select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002
 select pg_temp.check(not exists (select 1 from public.proof_days('00000000-0000-4000-8000-000000000004', current_date - 10)), 'strangers get no calendar');
 reset role;
 
+-- ---------------------------------------------------------------- profile pictures
+-- Can sets one; Lena (friend) sees it, Jonas (stranger to Can) does not.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
+insert into storage.objects (bucket_id, name) values ('avatars', auth.uid() || '/00000000-0000-4000-8005-000000000001.jpg');
+update public.profiles set avatar_path = auth.uid() || '/00000000-0000-4000-8005-000000000001.jpg' where id = auth.uid();
+select pg_temp.check((select avatar_path from public.my_profile()) like '%8005-000000000001.jpg', 'my_profile returns the picture');
+do $$ begin
+  begin
+    insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-4000-8000-000000000001/00000000-0000-4000-8005-000000000002.jpg');
+    raise exception 'uploading into someone else''s avatar folder should fail';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into storage.objects (bucket_id, name) values ('avatars', auth.uid() || '/avatar.png');
+    raise exception 'an avatar outside <uuid>.jpg should fail';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.profiles set avatar_path = '00000000-0000-4000-8000-000000000001/00000000-0000-4000-8005-000000000002.jpg' where id = auth.uid();
+    raise exception 'pointing at someone else''s picture should fail';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.profiles set streak_best = 999 where id = auth.uid();
+    raise exception 'streaks must stay server-managed';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false);
+select pg_temp.check((select avatar_path from public.profiles where id = '00000000-0000-4000-8000-000000000004') is not null, 'friends read the avatar path');
+select pg_temp.check(exists (select 1 from storage.objects where bucket_id = 'avatars' and name like '00000000-0000-4000-8000-000000000004/%'), 'friends open the picture');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+select pg_temp.check(not exists (select 1 from storage.objects where bucket_id = 'avatars'), 'strangers do not open the picture');
+reset role;
+
 do $$ begin raise notice 'ALL RLS TESTS PASSED'; end $$;

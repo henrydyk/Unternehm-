@@ -45,6 +45,7 @@ import {
   type Post,
   type PostVisibility,
   type Profile,
+  type StoredProfile,
   type PublicProfile,
   type ReactionCount,
   type ReactionEmoji,
@@ -171,7 +172,7 @@ export class LocalDataStore implements DataStore {
   // --- Prototype -------------------------------------------------------
 
   async listTestUsers(): Promise<PublicProfile[]> {
-    return this.db.profiles.filter((p) => SEED_IDS.has(p.id)).map(toPublic);
+    return this.db.profiles.filter((p) => SEED_IDS.has(p.id)).map((p) => this.publicOf(p));
   }
 
   async signInAsTestUser(userId: string): Promise<void> {
@@ -183,6 +184,7 @@ export class LocalDataStore implements DataStore {
 
   async resetPrototypeData(): Promise<void> {
     await this.deletePhotos(this.db.posts);
+    await this.options.photos?.remove(this.db.profiles.flatMap((p) => (p.avatarPath ? [p.avatarPath] : [])));
     this.db = createSeed(this.clock());
     this.resetBrokenStreaks();
     await this.persist();
@@ -209,7 +211,7 @@ export class LocalDataStore implements DataStore {
     }
 
     const favoriteSports = SPORTS.filter((s) => input.favoriteSports.includes(s));
-    const profile: Profile = {
+    const profile: StoredProfile = {
       id: newId(),
       username,
       birthdate: input.birthdate,
@@ -218,23 +220,25 @@ export class LocalDataStore implements DataStore {
       streakCurrent: 0,
       streakBest: 0,
       lastProofDate: null,
+      avatarPath: null,
       createdAt: now.toISOString(),
     };
     this.db.profiles.push(profile);
     await this.persist();
     await this.setSession(profile.id);
-    return profile;
+    return this.present(profile);
   }
 
   async getMyProfile(): Promise<Profile | null> {
-    return this.sessionUserId ? (this.findProfile(this.sessionUserId) ?? null) : null;
+    const profile = this.sessionUserId ? this.findProfile(this.sessionUserId) : undefined;
+    return profile ? this.present(profile) : null;
   }
 
   async getProfile(userId: string): Promise<PublicProfile | null> {
     const viewer = this.requireUser();
     const profile = this.findProfile(userId);
     if (!profile || !canSeeContentOf(this.db, viewer, userId)) return null;
-    return toPublic(profile);
+    return this.publicOf(profile);
   }
 
   async getUser(userId: string): Promise<UserSearchResult | null> {
@@ -253,6 +257,32 @@ export class LocalDataStore implements DataStore {
     await this.persist();
   }
 
+  async setAvatar(imageUri: string): Promise<Profile> {
+    const me = this.requireUser();
+    const profile = this.findProfile(me);
+    if (!profile) throw new DataStoreError('notSignedIn');
+    if (!this.options.photos) throw new Error('LocalDataStore: no photo store configured');
+    // A new file per change, like the bucket "avatars" (<user>/<uuid>.jpg).
+    const path = `avatars/${me}/${newId()}.jpg`;
+    await this.options.photos.save(path, imageUri);
+    const old = profile.avatarPath;
+    profile.avatarPath = path;
+    await this.persist();
+    if (old) await this.options.photos.remove([old]);
+    return this.present(profile);
+  }
+
+  async removeAvatar(): Promise<Profile> {
+    const me = this.requireUser();
+    const profile = this.findProfile(me);
+    if (!profile) throw new DataStoreError('notSignedIn');
+    const old = profile.avatarPath;
+    profile.avatarPath = null;
+    await this.persist();
+    if (old) await this.options.photos?.remove([old]);
+    return this.present(profile);
+  }
+
   // --- Friends -----------------------------------------------------------
 
   async findUserByUsername(username: string): Promise<UserSearchResult | null> {
@@ -269,8 +299,8 @@ export class LocalDataStore implements DataStore {
     return friendIdsOf(this.db, me)
       .filter((id) => canSeeContentOf(this.db, me, id))
       .map((id) => this.findProfile(id))
-      .filter((p): p is Profile => p !== undefined)
-      .map(toPublic)
+      .filter((p): p is StoredProfile => p !== undefined)
+      .map((p) => this.publicOf(p))
       .sort((a, b) => a.username.localeCompare(b.username));
   }
 
@@ -638,7 +668,12 @@ export class LocalDataStore implements DataStore {
     return {
       post,
       photos: { back: this.photoUri(post.photoBackPath), front: this.photoUri(post.photoFrontPath) },
-      author: { id: author.id, username: author.username },
+      author: {
+        id: author.id,
+        username: author.username,
+        // Strangers see a public post's author by name only (private profiles).
+        avatarUrl: canSeeContentOf(this.db, viewer, author.id) ? this.present(author).avatarUrl : null,
+      },
       activity,
       route: track?.polyline ?? null,
       reactions: this.reactionsOf(viewer, post.id),
@@ -743,7 +778,7 @@ export class LocalDataStore implements DataStore {
   private toCommentItem(viewer: string, post: Post, comment: Comment): CommentItem | null {
     const author = this.findProfile(comment.userId);
     if (!author) return null;
-    return { comment, author: toPublic(author), canDelete: comment.userId === viewer || post.userId === viewer };
+    return { comment, author: this.publicOf(author), canDelete: comment.userId === viewer || post.userId === viewer };
   }
 
   // --- Activities ------------------------------------------------------
@@ -898,8 +933,9 @@ export class LocalDataStore implements DataStore {
     return this.db.blocks
       .filter((b) => b.blockerId === me)
       .map((b) => this.findProfile(b.blockedId))
-      .filter((p): p is Profile => p !== undefined)
-      .map(toPublic);
+      .filter((p): p is StoredProfile => p !== undefined)
+      // Blocked users are no friends any more: no picture (like Storage).
+      .map((p) => ({ ...this.publicOf(p), avatarUrl: null }));
   }
 
   // --- Account ---------------------------------------------------------
@@ -914,6 +950,8 @@ export class LocalDataStore implements DataStore {
     const myCommentIds = new Set(db.comments.filter((c) => c.userId === me).map((c) => c.id));
 
     await this.deletePhotos(myPosts);
+    const avatar = this.findProfile(me)?.avatarPath;
+    if (avatar) await this.options.photos?.remove([avatar]);
 
     this.db = {
       ...db,
@@ -947,8 +985,18 @@ export class LocalDataStore implements DataStore {
     return this.sessionUserId;
   }
 
-  private findProfile(userId: string): Profile | undefined {
+  private findProfile(userId: string): StoredProfile | undefined {
     return this.db.profiles.find((p) => p.id === userId);
+  }
+
+  /** The stored profile with a picture URI instead of the path. */
+  private present(profile: StoredProfile): Profile {
+    const { avatarPath, ...rest } = profile;
+    return { ...rest, avatarUrl: avatarPath ? this.photoUri(avatarPath) || null : null };
+  }
+
+  private publicOf(profile: StoredProfile): PublicProfile {
+    return toPublic(this.present(profile));
   }
 
   private async deletePhotos(posts: Post[]): Promise<void> {

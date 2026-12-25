@@ -57,7 +57,7 @@ describe('post visibility', () => {
     const onProfile = await store.getPostsOfUser(lena);
     expect(onProfile.map((i) => i.post.id)).toContain(post.id);
     expect(onProfile.every((i) => i.post.visibility === 'public')).toBe(true);
-    expect(onProfile[0]?.author).toEqual({ id: lena, username: 'lena.laeuft' });
+    expect(onProfile[0]?.author).toEqual({ id: lena, username: 'lena.laeuft', avatarUrl: null });
     expect(await store.getPost(post.id)).not.toBeNull();
     expect(await store.getActivity(post.activityId)).not.toBeNull();
     expect(await store.getPublicRoute(post.activityId)).not.toBeNull();

@@ -111,6 +111,9 @@ describe('delete-account', () => {
         .upload(`${me.userId}/${postId}/${side}.jpg`, photo, { contentType: 'image/jpeg' });
       expect(up.error).toBeNull();
     }
+    const avatar = `${me.userId}/${crypto.randomUUID()}.jpg`;
+    expect((await me.client.storage.from('avatars').upload(avatar, photo, { contentType: 'image/jpeg' })).error).toBeNull();
+    expect((await me.client.from('profiles').update({ avatar_path: avatar }).eq('id', me.userId)).error).toBeNull();
     const post = await me.client.from('posts').insert({
       id: postId,
       activity_id: activity.id,
@@ -126,10 +129,11 @@ describe('delete-account', () => {
 
     const { data, error } = await me.client.functions.invoke('delete-account', { body: {} });
     expect(error).toBeNull();
-    expect(data).toEqual({ deleted: true, photos: 2 });
+    expect(data).toEqual({ deleted: true, photos: 3 });
 
     const admin = adminClient();
     expect((await admin.storage.from('proofs').list(`${me.userId}/${postId}`)).data).toEqual([]);
+    expect((await admin.storage.from('avatars').list(me.userId)).data).toEqual([]);
     expect((await admin.from('profiles').select('id').eq('id', me.userId)).data).toEqual([]);
     expect((await admin.from('activities').select('id').eq('user_id', me.userId)).data).toEqual([]);
     expect((await admin.from('posts').select('id').eq('id', postId)).data).toEqual([]);

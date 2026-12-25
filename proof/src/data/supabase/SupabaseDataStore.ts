@@ -68,6 +68,8 @@ export interface SupabaseDataStoreOptions {
 }
 
 const BUCKET = 'proofs';
+/** Profile pictures: <user>/<uuid>.jpg, readable by me and friends (like the profile). */
+const AVATAR_BUCKET = 'avatars';
 const SIGNED_URL_TTL_S = 60 * 60;
 /** Reuse a signed URL while it is valid for at least this long. */
 const SIGNED_URL_MIN_LEFT_MS = 10 * 60 * 1000;
@@ -234,7 +236,9 @@ export class SupabaseDataStore implements DataStore {
   private async fetchMyProfile(): Promise<Profile | null> {
     const { data, error } = await this.client.rpc('my_profile').maybeSingle<MyProfileRow>();
     if (error) throw failure(error);
-    return data ? toProfile(data) : null;
+    if (!data) return null;
+    const urls = await this.avatarUrls([data.avatar_path]);
+    return toProfile(data, data.avatar_path ? (urls.get(data.avatar_path) ?? null) : null);
   }
 
   async getProfile(userId: string): Promise<PublicProfile | null> {
@@ -246,13 +250,14 @@ export class SupabaseDataStore implements DataStore {
     if (profile.error) throw failure(profile.error);
     // RLS also shows whom I blocked (for the block list); that is not "visible".
     if (!profile.data || blocked.has(userId)) return null;
-    return toPublicProfile(profile.data);
+    const [result] = await this.withAvatars([profile.data]);
+    return result ?? null;
   }
 
   async getUser(userId: string): Promise<UserSearchResult | null> {
     const me = this.requireUser();
     const user = await this.findUserById(userId);
-    return user ? { ...user, relation: await this.relationTo(me, user.id) } : null;
+    return user ? { id: user.id, username: user.username, relation: await this.relationTo(me, user.id) } : null;
   }
 
   /** Name of anyone not blocked either way (not me), like the username search. */
@@ -262,7 +267,8 @@ export class SupabaseDataStore implements DataStore {
       .rpc('find_user_by_id', { p_user_id: userId })
       .maybeSingle<{ id: string; username: string }>();
     if (error) throw failure(error);
-    return data ? { id: data.id, username: data.username } : null;
+    // Strangers see a name only (private profiles): no picture.
+    return data ? { id: data.id, username: data.username, avatarUrl: null } : null;
   }
 
   async setDefaultPostVisibility(visibility: PostVisibility): Promise<void> {
@@ -270,6 +276,59 @@ export class SupabaseDataStore implements DataStore {
     if (!isPostVisibility(visibility)) throw new DataStoreError('notAllowed');
     const { error } = await this.client.from('profiles').update({ default_post_visibility: visibility }).eq('id', me);
     if (error) throw failure(error);
+  }
+
+  async setAvatar(imageUri: string): Promise<Profile> {
+    const me = this.requireUser();
+    const before = await this.fetchMyProfileRow();
+    if (!before) throw new DataStoreError('notSignedIn');
+    // A new file per change: cached signed URLs of the old one simply expire.
+    const path = `${me}/${newId()}.jpg`;
+    const bytes = await this.options.readPhoto(imageUri);
+    const upload = await this.client.storage
+      .from(AVATAR_BUCKET)
+      .upload(path, bytes, { contentType: 'image/jpeg', upsert: false });
+    if (upload.error) throw failure(upload.error);
+    const { error } = await this.client.from('profiles').update({ avatar_path: path }).eq('id', me);
+    if (error) {
+      await this.client.storage.from(AVATAR_BUCKET).remove([path]);
+      throw failure(error);
+    }
+    if (before.avatar_path) await this.client.storage.from(AVATAR_BUCKET).remove([before.avatar_path]);
+    const profile = await this.fetchMyProfile();
+    if (!profile) throw new DataStoreError('notFound');
+    return profile;
+  }
+
+  async removeAvatar(): Promise<Profile> {
+    const me = this.requireUser();
+    const before = await this.fetchMyProfileRow();
+    if (!before) throw new DataStoreError('notSignedIn');
+    const { error } = await this.client.from('profiles').update({ avatar_path: null }).eq('id', me);
+    if (error) throw failure(error);
+    if (before.avatar_path) await this.client.storage.from(AVATAR_BUCKET).remove([before.avatar_path]);
+    const profile = await this.fetchMyProfile();
+    if (!profile) throw new DataStoreError('notFound');
+    return profile;
+  }
+
+  private async fetchMyProfileRow(): Promise<MyProfileRow | null> {
+    const { data, error } = await this.client.rpc('my_profile').maybeSingle<MyProfileRow>();
+    if (error) throw failure(error);
+    return data;
+  }
+
+  /** Profiles with their pictures (signed URLs; Storage allows me and friends). */
+  private async withAvatars(rows: ProfileRow[]): Promise<PublicProfile[]> {
+    const urls = await this.avatarUrls(rows.map((r) => r.avatar_path));
+    return rows.map((row) => toPublicProfile(row, row.avatar_path ? (urls.get(row.avatar_path) ?? null) : null));
+  }
+
+  private avatarUrls(paths: (string | null | undefined)[]): Promise<Map<string, string>> {
+    return this.signedUrlsFor(
+      paths.filter((p): p is string => !!p),
+      AVATAR_BUCKET,
+    );
   }
 
   // --- Friends -----------------------------------------------------------
@@ -294,10 +353,8 @@ export class SupabaseDataStore implements DataStore {
       this.blockedIds(me),
     ]);
     if (profiles.error) throw failure(profiles.error);
-    return (profiles.data ?? [])
-      .filter((p) => !blocked.has(p.id))
-      .map(toPublicProfile)
-      .sort((a, b) => a.username.localeCompare(b.username));
+    const visible = (profiles.data ?? []).filter((p) => !blocked.has(p.id));
+    return (await this.withAvatars(visible)).sort((a, b) => a.username.localeCompare(b.username));
   }
 
   async listFriendRequests(): Promise<FriendRequest[]> {
@@ -698,11 +755,19 @@ export class SupabaseDataStore implements DataStore {
       const author = row.author ?? strangers.get(row.user_id) ?? null;
       return author && row.activity ? [{ row, author, activity: row.activity }] : [];
     });
-    const urls = await this.signedUrlsFor(complete.flatMap(({ row }) => [row.photo_back_path, row.photo_front_path]));
+    const [urls, avatars] = await Promise.all([
+      this.signedUrlsFor(complete.flatMap(({ row }) => [row.photo_back_path, row.photo_front_path])),
+      // Only the author embed (me and friends) carries a picture.
+      this.avatarUrls(complete.map(({ row }) => row.author?.avatar_path)),
+    ]);
     return complete.map(({ row, author, activity }) => ({
       post: toPost(row),
       photos: { back: urls.get(row.photo_back_path) ?? '', front: urls.get(row.photo_front_path) ?? '' },
-      author: { id: author.id, username: author.username },
+      author: {
+        id: author.id,
+        username: author.username,
+        avatarUrl: row.author?.avatar_path ? (avatars.get(row.author.avatar_path) ?? null) : null,
+      },
       activity: toActivity(activity),
       route: activity.tracks_public?.polyline ?? null,
       reactions: countReactions(row.reactions ?? [], me),
@@ -713,22 +778,28 @@ export class SupabaseDataStore implements DataStore {
     }));
   }
 
-  /** Signed URLs (1 h) for photos; Storage checks the same rule as the post. Cached. */
-  private async signedUrlsFor(paths: string[]): Promise<Map<string, string>> {
+  /**
+   * Signed URLs (1 h) for photos; Storage checks the same rule as the post
+   * (profile pictures: as the profile). Cached per bucket and path.
+   */
+  private async signedUrlsFor(paths: string[], bucket: string = BUCKET): Promise<Map<string, string>> {
     const now = Date.now();
     const result = new Map<string, string>();
     const missing: string[] = [];
     for (const path of new Set(paths)) {
-      const cached = this.signedUrls.get(path);
+      const cached = this.signedUrls.get(`${bucket}:${path}`);
       if (cached && cached.expiresAt - now > SIGNED_URL_MIN_LEFT_MS) result.set(path, cached.url);
       else missing.push(path);
     }
     if (missing.length > 0) {
-      const { data, error } = await this.client.storage.from(BUCKET).createSignedUrls(missing, SIGNED_URL_TTL_S);
+      const { data, error } = await this.client.storage.from(bucket).createSignedUrls(missing, SIGNED_URL_TTL_S);
       if (error) throw failure(error);
       for (const entry of data ?? []) {
         if (!entry.path || entry.error || !entry.signedUrl) continue;
-        this.signedUrls.set(entry.path, { url: entry.signedUrl, expiresAt: now + SIGNED_URL_TTL_S * 1000 });
+        this.signedUrls.set(`${bucket}:${entry.path}`, {
+          url: entry.signedUrl,
+          expiresAt: now + SIGNED_URL_TTL_S * 1000,
+        });
         result.set(entry.path, entry.signedUrl);
       }
     }
@@ -774,13 +845,13 @@ export class SupabaseDataStore implements DataStore {
       .order('created_at', { ascending: true })
       .returns<(CommentRow & { author: ProfileRow | null })[]>();
     if (error) throw failure(error);
-    return (data ?? [])
-      .filter((row): row is CommentRow & { author: ProfileRow } => row.author !== null)
-      .map((row) => ({
-        comment: toComment(row),
-        author: toPublicProfile(row.author),
-        canDelete: row.user_id === me || post.userId === me,
-      }));
+    const rows = (data ?? []).filter((row): row is CommentRow & { author: ProfileRow } => row.author !== null);
+    const authors = await this.withAvatars(rows.map((row) => row.author));
+    return rows.map((row, i) => ({
+      comment: toComment(row),
+      author: authors[i] ?? toPublicProfile(row.author),
+      canDelete: row.user_id === me || post.userId === me,
+    }));
   }
 
   async addComment(postId: string, text: string): Promise<CommentItem> {
@@ -800,7 +871,8 @@ export class SupabaseDataStore implements DataStore {
       throw failure(error);
     }
     // My own comment: I can always delete it.
-    return { comment: toComment(data), author: toPublicProfile(data.author), canDelete: true };
+    const [author] = await this.withAvatars([data.author]);
+    return { comment: toComment(data), author: author ?? toPublicProfile(data.author), canDelete: true };
   }
 
   async deleteComment(commentId: string): Promise<void> {
@@ -942,7 +1014,7 @@ export class SupabaseDataStore implements DataStore {
       .in('id', ids)
       .returns<ProfileRow[]>();
     if (error) throw failure(error);
-    return new Map((data ?? []).map((row) => [row.id, toPublicProfile(row)]));
+    return new Map((await this.withAvatars(data ?? [])).map((profile) => [profile.id, profile]));
   }
 
   // --- Account ---------------------------------------------------------
