@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { StyleSheet, View, type ColorValue } from 'react-native';
 
 import { t } from '@/i18n';
 import { colors } from '@/theme';
@@ -15,6 +15,15 @@ function icon(active: IconName, inactive: IconName) {
     return <Ionicons name={focused ? active : inactive} size={26} color={tint} />;
   }
   return TabIcon;
+}
+
+/** The main action: always a volt button, so "start an activity" is easy to find. */
+function StartIcon() {
+  return (
+    <View style={styles.start}>
+      <Ionicons name="add" size={24} color={colors.accentText} />
+    </View>
+  );
 }
 
 export default function TabLayout() {
@@ -32,7 +41,7 @@ export default function TabLayout() {
       <Tabs.Screen name="index" options={{ title: t.tabs.feed, tabBarIcon: icon('flash', 'flash-outline') }} />
       <Tabs.Screen
         name="start"
-        options={{ title: t.tabs.start, tabBarIcon: icon('add-circle', 'add-circle-outline') }}
+        options={{ title: t.tabs.start, tabBarIcon: StartIcon }}
       />
       <Tabs.Screen
         name="challenges"
@@ -45,3 +54,14 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  start: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

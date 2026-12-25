@@ -34,9 +34,13 @@ export function SportTile({ sport, selected = false, onPress, note }: SportTileP
         pressed && styles.pressed,
       ]}
     >
-      <SportIcon sport={sport} size={44} />
+      <View style={[styles.icon, { backgroundColor: `${tint}1F` }]}>
+        <SportIcon sport={sport} size={30} />
+      </View>
       <View>
-        <Text style={[type.heading, styles.name]}>{t.sportsLong[sport]}</Text>
+        <Text style={[type.heading, styles.name]} numberOfLines={1}>
+          {t.sportsTile[sport]}
+        </Text>
         {note ? <Text style={[type.caption, styles.note]}>{note}</Text> : null}
       </View>
       {selected ? (
@@ -61,6 +65,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   pressed: { transform: [{ scale: 0.97 }] },
+  icon: { width: 52, height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   name: { color: colors.text },
   note: { color: colors.textMuted, marginTop: 2 },
   check: {

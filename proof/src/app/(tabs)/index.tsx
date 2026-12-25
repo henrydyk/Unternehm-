@@ -9,6 +9,7 @@ import { Pill } from '@/components/Pill';
 import { PostCard } from '@/components/PostCard';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { StreakChip } from '@/components/StreakChip';
 import { dataStore } from '@/data';
 import { useSession } from '@/data/session';
 import type { FeedItem, ReactionEmoji } from '@/data/types';
@@ -96,7 +97,17 @@ export default function FeedScreen() {
           />
         )}
         ItemSeparatorComponent={Separator}
-        ListHeaderComponent={<ScreenHeader title={t.feed.title} right={<FriendsButton />} />}
+        ListHeaderComponent={
+          <ScreenHeader
+            title={t.feed.title}
+            right={
+              <View style={styles.headerRight}>
+                <StreakChip />
+                <FriendsButton />
+              </View>
+            }
+          />
+        }
         ListEmptyComponent={
           loading ? undefined : (
             <EmptyState
@@ -133,6 +144,7 @@ function Separator() {
 
 const styles = StyleSheet.create({
   noPad: { paddingHorizontal: 0 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   list: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxl, flexGrow: 1 },
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.xl },
   newPosts: { position: 'absolute', top: spacing.md, left: 0, right: 0, alignItems: 'center' },

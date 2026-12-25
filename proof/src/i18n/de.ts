@@ -23,6 +23,13 @@ export const de = {
     gym: 'Gym',
     team: 'Teamsport',
   },
+  /** Big sport tiles: short enough for one line. */
+  sportsTile: {
+    run: 'Laufen',
+    ride: 'Radfahren',
+    gym: 'Gym',
+    team: 'Teamsport',
+  },
   sportsLong: {
     run: 'Laufen',
     ride: 'Radfahren',
@@ -58,6 +65,11 @@ export const de = {
   onboarding: {
     start: "Los geht's",
     testUser: 'Als Testnutzer starten',
+    how: [
+      { title: 'Sport machen', text: 'Laufen, Rad, Gym oder Teamsport' },
+      { title: 'Verifizieren', text: 'Per GPS, Health-Daten oder Check-in am Platz' },
+      { title: 'Proof posten', text: 'Doppelfoto, live. Nur deine Freunde sehen es.' },
+    ],
     prototypeHint: 'Prototyp: Alle Daten bleiben auf diesem Handy.',
     accountHint: 'Dein Account gehört zu diesem Handy. Login mit Apple oder Google kommt später.',
     stepOf: (step: number, total: number) => `${step} / ${total}`,
@@ -98,6 +110,8 @@ export const de = {
   },
   feed: {
     title: 'Feed',
+    streakDone: (n: number) => `Streak ${n}. Heute erledigt.`,
+    streakOpen: (n: number) => `Streak ${n}. Heute fehlt noch ein Proof.`,
     emptyTitle: 'Noch nichts hier.',
     emptyText: 'Hier siehst du die Proofs deiner Freunde.',
     react: (emoji: string) => `Mit ${emoji} reagieren`,
