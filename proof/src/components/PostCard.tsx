@@ -60,7 +60,7 @@ export const PostCard = memo(function PostCard({
           accessibilityRole="button"
           accessibilityLabel={t.feed.openProfile(author.username)}
         >
-          <Avatar username={author.username} size={34} />
+          <Avatar username={author.username} uri={author.avatarUrl} size={34} />
           <View style={styles.headerText}>
             <Text style={[type.bodyBold, styles.username]} numberOfLines={1}>
               {author.username}

@@ -297,7 +297,7 @@ function FriendRow({ friend, now, onPress }: { friend: PublicProfile; now: Date;
       accessibilityLabel={`${friend.username}, ${t.friends.streakA11y(streak)}`}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <Avatar username={friend.username} size={40} />
+      <Avatar username={friend.username} uri={friend.avatarUrl} size={40} />
       <Text style={[type.bodyBold, styles.text, styles.grow]} numberOfLines={1}>
         {friend.username}
       </Text>

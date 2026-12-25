@@ -202,7 +202,7 @@ function CommentRow({ item, now, onOpenAuthor, onMore }: CommentRowProps) {
         accessibilityRole="button"
         accessibilityLabel={t.feed.openProfile(author.username)}
       >
-        <Avatar username={author.username} size={34} />
+        <Avatar username={author.username} uri={author.avatarUrl} size={34} />
       </Pressable>
       <View style={styles.body}>
         <Text style={[type.caption, styles.meta]}>

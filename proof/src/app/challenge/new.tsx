@@ -155,7 +155,7 @@ export default function NewChallengeScreen() {
               style={({ pressed }) => [styles.friend, pressed && styles.pressed]}
               testID={`invite-${friend.username}`}
             >
-              <Avatar username={friend.username} size={36} />
+              <Avatar username={friend.username} uri={friend.avatarUrl} size={36} />
               <Text style={[type.bodyBold, styles.text, styles.grow]} numberOfLines={1}>
                 {friend.username}
               </Text>

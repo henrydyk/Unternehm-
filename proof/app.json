@@ -41,10 +41,18 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Proof braucht die Kamera für dein Doppelfoto: erst Rück-, dann Frontkamera. Fotos aus der Galerie gehen nicht.",
+          "cameraPermission": "Proof braucht die Kamera für dein Doppelfoto (erst Rück-, dann Frontkamera, nie aus der Galerie) und, wenn du willst, für dein Profilbild.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Proof öffnet deine Fotos nur, wenn du ein Profilbild auswählst. Proof-Posts gehen nur live mit der Kamera.",
+          "cameraPermission": "Proof braucht die Kamera für dein Doppelfoto (erst Rück-, dann Frontkamera, nie aus der Galerie) und, wenn du willst, für dein Profilbild.",
+          "microphonePermission": false
         }
       ],
       "expo-sharing",

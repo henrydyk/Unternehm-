@@ -42,7 +42,7 @@ export default function SettingsScreen() {
 
       {me ? (
         <View style={styles.account}>
-          <Avatar username={me.username} size={48} />
+          <Avatar username={me.username} uri={me.avatarUrl} size={48} />
           <View>
             <Text style={[type.caption, styles.muted]}>{t.settings.loggedInAs}</Text>
             <Text style={[type.heading, styles.text]}>{me.username}</Text>

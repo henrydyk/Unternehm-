@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { FeedItem, PersonalBestEntry, PublicProfile } from '@/data/types';
 import { useProofLock } from '@/hooks/useProofLock';
@@ -32,6 +32,11 @@ interface ProfileViewProps {
   own?: boolean;
   /** Own profile: tapping a post changes who sees it. */
   onPressPost?: (item: FeedItem) => void;
+  /** Own profile: tapping the picture changes it. */
+  onPressAvatar?: () => void;
+  avatarBusy?: boolean;
+  /** A problem with the picture (permission, upload), under the name. */
+  avatarMessage?: string | null;
 }
 
 /** Streak as a huge number, best streak, proofs, sports and the posts. Own and friends' profiles. */
@@ -42,6 +47,9 @@ export function ProfileView({
   proofDays = [],
   own = false,
   onPressPost,
+  onPressAvatar,
+  avatarBusy = false,
+  avatarMessage = null,
 }: ProfileViewProps) {
   const today = berlinDate(new Date());
   const streak = effectiveStreak(profile.streakCurrent, profile.lastProofDate, today);
@@ -52,10 +60,32 @@ export function ProfileView({
   return (
     <>
       <View style={styles.hero}>
-        <Avatar username={profile.username} size={96} />
+        {onPressAvatar ? (
+          <Pressable
+            onPress={onPressAvatar}
+            disabled={avatarBusy}
+            accessibilityRole="button"
+            accessibilityLabel={avatarBusy ? t.avatar.saving : t.avatar.a11y}
+            style={({ pressed }) => pressed && styles.pressed}
+            testID="profile-avatar"
+          >
+            <Avatar username={profile.username} uri={profile.avatarUrl} size={96} />
+            {avatarBusy ? (
+              <View style={styles.avatarBusy}>
+                <ActivityIndicator color={colors.text} />
+              </View>
+            ) : null}
+            <View style={styles.avatarEdit}>
+              <Ionicons name="camera" size={16} color={colors.onPrimary} />
+            </View>
+          </Pressable>
+        ) : (
+          <Avatar username={profile.username} uri={profile.avatarUrl} size={96} />
+        )}
         <Text style={[type.title, styles.text]} numberOfLines={1}>
           {profile.username}
         </Text>
+        {avatarMessage ? <Text style={[type.caption, styles.avatarMessage]}>{avatarMessage}</Text> : null}
         <View style={styles.sports}>
           {profile.favoriteSports.map((s) => (
             <View key={s} style={styles.chip}>
@@ -186,6 +216,31 @@ function PostThumb({
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  avatarBusy: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 48,
+    backgroundColor: colors.scrim,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarEdit: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderColor: colors.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarMessage: { color: colors.danger, textAlign: 'center', paddingHorizontal: spacing.xl },
   text: { color: colors.text },
   muted: { color: colors.textMuted },
   sports: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
