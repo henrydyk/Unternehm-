@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { FeedItem, PublicProfile } from '@/data/types';
 import { t } from '@/i18n';
@@ -13,16 +13,19 @@ import { ProofPhoto } from './ProofPhoto';
 import { SportIcon } from './SportIcon';
 import { statsFor } from './StatCard';
 import { StreakStatus } from './StreakStatus';
+import { VISIBILITY_ICONS } from './VisibilityPicker';
 
 interface ProfileViewProps {
   profile: PublicProfile;
   posts: FeedItem[];
-  /** Own profile: also shows whether today's proof is still missing. */
+  /** Own profile: also shows whether today's proof is still missing, and who sees each post. */
   own?: boolean;
+  /** Own profile: tapping a post changes who sees it. */
+  onPressPost?: (item: FeedItem) => void;
 }
 
 /** Streak as a huge number, best streak, proofs, sports and the posts. Own and friends' profiles. */
-export function ProfileView({ profile, posts, own = false }: ProfileViewProps) {
+export function ProfileView({ profile, posts, own = false, onPressPost }: ProfileViewProps) {
   const streak = effectiveStreak(profile.streakCurrent, profile.lastProofDate, berlinDate(new Date()));
 
   return (
@@ -60,24 +63,58 @@ export function ProfileView({ profile, posts, own = false }: ProfileViewProps) {
         ))}
       </View>
 
-      {posts.length === 0 ? (
-        <Text style={[type.body, styles.empty]}>{t.profile.noPosts}</Text>
-      ) : (
-        <View style={styles.grid}>
-          {posts.map((item) => (
-            <PostThumb key={item.post.id} item={item} />
-          ))}
-        </View>
-      )}
+      <PostGrid posts={posts} showVisibility={own} onPressPost={onPressPost} emptyText={t.profile.noPosts} />
     </>
   );
 }
 
-function PostThumb({ item }: { item: FeedItem }) {
-  const main = statsFor(item.activity)[0];
+interface PostGridProps {
+  posts: FeedItem[];
+  emptyText: string;
+  /** Icon for who sees each post (own posts only). */
+  showVisibility?: boolean;
+  onPressPost?: (item: FeedItem) => void;
+}
+
+/** Two columns of double-photo thumbnails with the main number. */
+export function PostGrid({ posts, emptyText, showVisibility = false, onPressPost }: PostGridProps) {
+  if (posts.length === 0) return <Text style={[type.body, styles.empty]}>{emptyText}</Text>;
   return (
-    <View style={styles.thumb}>
-      <ProofPhoto back={item.photos.back} front={item.photos.front} thumb />
+    <View style={styles.grid}>
+      {posts.map((item) => (
+        <PostThumb key={item.post.id} item={item} showVisibility={showVisibility} onPress={onPressPost} />
+      ))}
+    </View>
+  );
+}
+
+function PostThumb({
+  item,
+  showVisibility,
+  onPress,
+}: {
+  item: FeedItem;
+  showVisibility: boolean;
+  onPress?: (item: FeedItem) => void;
+}) {
+  const main = statsFor(item.activity)[0];
+  const { visibility } = item.post;
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.thumb, pressed && styles.pressed]}
+      onPress={onPress ? () => onPress(item) : undefined}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={showVisibility ? t.visibility.a11y(t.visibility.options[visibility]) : undefined}
+      testID="profile-post"
+    >
+      <ProofPhoto back={item.photos.back} front={item.photos.front} thumb>
+        {showVisibility ? (
+          <View style={styles.thumbVisibility}>
+            <Ionicons name={VISIBILITY_ICONS[visibility]} size={14} color={colors.text} />
+          </View>
+        ) : null}
+      </ProofPhoto>
       <View style={styles.thumbStat}>
         <SportIcon sport={item.activity.sport} size={14} />
         {main ? (
@@ -87,7 +124,7 @@ function PostThumb({ item }: { item: FeedItem }) {
           </Text>
         ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -117,6 +154,18 @@ const styles = StyleSheet.create({
   empty: { color: colors.textMuted, textAlign: 'center', marginTop: spacing.xl },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.lg },
   thumb: { width: '48%', gap: spacing.xs },
+  pressed: { opacity: 0.8 },
+  thumbVisibility: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.overlay,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   thumbStat: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   thumbText: { color: colors.text },
 });

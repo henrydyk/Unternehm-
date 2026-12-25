@@ -197,9 +197,9 @@ export const de = {
     change: 'Sichtbarkeit ändern',
     options: { public: 'Öffentlich', friends: 'Freunde', private: 'Nur ich' },
     hints: {
-      public: 'Alle auf Proof sehen ihn auf deinem Profil. Reagieren können nur Freunde.',
-      friends: 'Nur deine Freunde sehen ihn.',
-      private: 'Nur du siehst ihn. Für deine Streak zählt er trotzdem.',
+      public: 'Für alle auf Proof, auf deinem Profil. Reagieren können nur Freunde.',
+      friends: 'Nur für deine Freunde.',
+      private: 'Nur für dich. Zählt trotzdem für deine Streak.',
     },
     a11y: (label: string) => `Sichtbarkeit: ${label}`,
     failed: 'Ändern hat nicht geklappt. Versuch es nochmal.',

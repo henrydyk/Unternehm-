@@ -13,11 +13,12 @@ import { Avatar } from './Avatar';
 import { ProofBadge } from './ProofBadge';
 import { ProofPhoto } from './ProofPhoto';
 import { StatCard } from './StatCard';
+import { VisibilityTag } from './VisibilityPicker';
 
 interface PostCardProps {
   item: FeedItem;
   now: Date;
-  /** Hides the ⋯ button (own posts: nothing to report or block). */
+  /** Own posts show who sees them; their ⋯ changes that instead of reporting. */
   isOwn: boolean;
   onReact: (item: FeedItem, emoji: ReactionEmoji) => void;
   onOpenComments: (item: FeedItem) => void;
@@ -47,20 +48,26 @@ export const PostCard = memo(function PostCard({
           <Avatar username={author.username} size={36} />
           <View style={styles.headerText}>
             <Text style={[type.bodyBold, styles.username]}>{author.username}</Text>
-            <Text style={[type.caption, styles.muted]}>{formatTimeAgo(post.createdAt, now)}</Text>
+            <View style={styles.meta}>
+              <Text style={[type.caption, styles.muted]}>{formatTimeAgo(post.createdAt, now)}</Text>
+              {isOwn ? (
+                <>
+                  <Text style={[type.caption, styles.muted]}>·</Text>
+                  <VisibilityTag visibility={post.visibility} />
+                </>
+              ) : null}
+            </View>
           </View>
         </Pressable>
-        {isOwn ? null : (
-          <Pressable
-            onPress={() => onMore(item)}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={t.feed.more}
-            testID="post-more"
-          >
-            <Ionicons name="ellipsis-horizontal" size={22} color={colors.textMuted} />
-          </Pressable>
-        )}
+        <Pressable
+          onPress={() => onMore(item)}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={isOwn ? t.visibility.change : t.feed.more}
+          testID={isOwn ? 'post-visibility' : 'post-more'}
+        >
+          <Ionicons name="ellipsis-horizontal" size={22} color={colors.textMuted} />
+        </Pressable>
       </View>
 
       <ProofPhoto back={item.photos.back} front={item.photos.front}>
@@ -108,6 +115,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   headerText: { flex: 1 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   badge: { position: 'absolute', top: spacing.md, right: spacing.md },
   username: { color: colors.text },
   muted: { color: colors.textMuted },

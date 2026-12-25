@@ -294,15 +294,24 @@ function SearchResult({ result, busy, onAdd, onAccept, onWithdraw, onOpen }: Sea
   };
   return (
     <View style={styles.row} testID="friend-result">
-      <Avatar username={result.username} size={40} />
-      <View style={styles.grow}>
-        <Text style={[type.bodyBold, styles.text]} numberOfLines={1}>
-          {result.username}
-        </Text>
-        {result.relation === 'outgoing' ? (
-          <Text style={[type.caption, styles.muted]}>{t.friends.requested}</Text>
-        ) : null}
-      </View>
+      {/* Opens the profile: strangers show their public proofs there. */}
+      <Pressable
+        style={styles.resultUser}
+        onPress={() => onOpen(result.id)}
+        accessibilityRole="button"
+        accessibilityLabel={t.feed.openProfile(result.username)}
+        testID="friend-result-open"
+      >
+        <Avatar username={result.username} size={40} />
+        <View style={styles.grow}>
+          <Text style={[type.bodyBold, styles.text]} numberOfLines={1}>
+            {result.username}
+          </Text>
+          {result.relation === 'outgoing' ? (
+            <Text style={[type.caption, styles.muted]}>{t.friends.requested}</Text>
+          ) : null}
+        </View>
+      </Pressable>
       {actions[result.relation]}
     </View>
   );
@@ -318,6 +327,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     marginTop: spacing.sm,
   },
+  resultUser: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   section: { marginTop: spacing.xl, gap: spacing.md },
   searchRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   input: {

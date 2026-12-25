@@ -1,12 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FriendsButton } from '@/components/FriendsButton';
 import { ProfileView } from '@/components/ProfileView';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { VisibilitySheet } from '@/components/VisibilitySheet';
 import { dataStore } from '@/data';
+import type { Post } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
 import { colors, spacing } from '@/theme';
@@ -19,7 +22,8 @@ async function loadProfile() {
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { data } = useFocusData(loadProfile);
+  const { data, refresh } = useFocusData(loadProfile);
+  const [selected, setSelected] = useState<Post | null>(null);
   const me = data?.me;
   if (!me) return <Screen>{null}</Screen>;
 
@@ -41,7 +45,13 @@ export default function ProfileScreen() {
           </View>
         }
       />
-      <ProfileView profile={me} posts={data.posts} own />
+      <ProfileView profile={me} posts={data.posts} own onPressPost={(item) => setSelected(item.post)} />
+      <VisibilitySheet
+        key={selected?.id ?? 'closed'}
+        post={selected}
+        onClose={() => setSelected(null)}
+        onChanged={() => void refresh()}
+      />
     </Screen>
   );
 }

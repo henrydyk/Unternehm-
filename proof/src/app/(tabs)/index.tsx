@@ -10,9 +10,10 @@ import { PostCard } from '@/components/PostCard';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StreakChip } from '@/components/StreakChip';
+import { VisibilitySheet } from '@/components/VisibilitySheet';
 import { dataStore } from '@/data';
 import { useSession } from '@/data/session';
-import type { FeedItem, ReactionEmoji } from '@/data/types';
+import type { FeedItem, Post, ReactionEmoji } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
@@ -27,6 +28,7 @@ export default function FeedScreen() {
   const nowMs = useNow(true, 60_000);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
   const [menu, setMenu] = useState<ModerationTarget | null>(null);
+  const [ownPost, setOwnPost] = useState<Post | null>(null);
   const list = useRef<FlatList<FeedItem>>(null);
   const [hasNewPosts, setHasNewPosts] = useState(false);
 
@@ -75,8 +77,12 @@ export default function FeedScreen() {
   );
 
   const onMore = useCallback(
-    (item: FeedItem) => setMenu({ type: 'post', id: item.post.id, user: item.author }),
-    [],
+    (item: FeedItem) => {
+      // Own post: who sees it. Others': report or block.
+      if (item.author.id === me) setOwnPost(item.post);
+      else setMenu({ type: 'post', id: item.post.id, user: item.author });
+    },
+    [me],
   );
 
   return (
@@ -134,6 +140,10 @@ export default function FeedScreen() {
         onClose={() => setMenu(null)}
         onBlocked={() => void refresh()}
       />
+      <VisibilitySheet
+        key={ownPost?.id ?? 'closed'}
+        post={ownPost}
+        onClose={() => setOwnPost(null)} onChanged={() => void refresh()} />
     </Screen>
   );
 }

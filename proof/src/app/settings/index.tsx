@@ -1,12 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { VisibilityPicker } from '@/components/VisibilityPicker';
 import { dataStore } from '@/data';
+import type { PostVisibility } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
 import { showDevTools } from '@/lib/devTools';
@@ -15,7 +17,23 @@ import { colors, radius, spacing, type } from '@/theme';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export default function SettingsScreen() {
-  const { data: me } = useFocusData(() => dataStore.getMyProfile());
+  const { data: me, refresh } = useFocusData(() => dataStore.getMyProfile());
+  // Shown at once; the stored value follows.
+  const [pending, setPending] = useState<PostVisibility | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const changeDefault = async (visibility: PostVisibility) => {
+    setPending(visibility);
+    setFailed(false);
+    try {
+      await dataStore.setDefaultPostVisibility(visibility);
+      await refresh();
+    } catch {
+      setFailed(true);
+    } finally {
+      setPending(null);
+    }
+  };
 
   return (
     <Screen scroll>
@@ -28,6 +46,20 @@ export default function SettingsScreen() {
             <Text style={[type.caption, styles.muted]}>{t.settings.loggedInAs}</Text>
             <Text style={[type.heading, styles.text]}>{me.username}</Text>
           </View>
+        </View>
+      ) : null}
+
+      {me ? (
+        <View style={styles.visibility}>
+          <Text style={[type.label, styles.muted]}>{t.visibility.defaultTitle}</Text>
+          <VisibilityPicker
+            value={pending ?? me.defaultPostVisibility}
+            onChange={(v) => void changeDefault(v)}
+            disabled={pending !== null}
+          />
+          <Text style={[type.caption, failed ? styles.error : styles.dim]}>
+            {failed ? t.visibility.failed : t.visibility.defaultHint}
+          </Text>
         </View>
       ) : null}
 
@@ -93,7 +125,10 @@ function Row({
 const styles = StyleSheet.create({
   account: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginVertical: spacing.xl },
   muted: { color: colors.textMuted },
+  dim: { color: colors.textDim },
+  error: { color: colors.danger },
   text: { color: colors.text },
+  visibility: { gap: spacing.sm, marginBottom: spacing.xl },
   group: { backgroundColor: colors.surface, borderRadius: radius.lg, marginBottom: spacing.lg, overflow: 'hidden' },
   row: {
     flexDirection: 'row',
