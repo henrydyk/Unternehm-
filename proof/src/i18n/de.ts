@@ -162,6 +162,7 @@ export const de = {
   },
   tabs: {
     feed: 'Feed',
+    friends: 'Freunde',
     start: 'Start',
     challenges: 'Challenges',
     profile: 'Profil',

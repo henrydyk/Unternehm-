@@ -1,16 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
-import { CAPTURE_AREA_HEIGHT, CaptureButton } from '@/components/CaptureButton';
 import { EmptyState } from '@/components/EmptyState';
-import { FriendsButton } from '@/components/FriendsButton';
 import { ModerationSheet, type ModerationTarget } from '@/components/ModerationSheet';
 import { OwnPostSheet } from '@/components/OwnPostSheet';
 import { Pill } from '@/components/Pill';
 import { PostCard } from '@/components/PostCard';
-import { ProfileButton } from '@/components/ProfileButton';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StreakChip } from '@/components/StreakChip';
@@ -27,56 +23,29 @@ type Mode = 'friends' | 'discover';
 
 /**
  * Home. Feed: me and confirmed friends. Discover: everyone's public proofs.
- * Newest first. The shutter at the bottom starts a proof.
+ * Newest first. The bar at the bottom leads everywhere else.
  */
 export default function FeedScreen() {
-  const router = useRouter();
   const [mode, setMode] = useState<Mode>('friends');
   const { data: me } = useFocusData(() => dataStore.getMyProfile());
   const header = (
     <>
       <ScreenHeader
-        left={
-          <View style={styles.headerSide}>
-            <FriendsButton />
-            <Pressable
-              onPress={() => router.push('/challenges')}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={t.tabs.challenges}
-              testID="open-challenges"
-            >
-              <Ionicons name="trophy-outline" size={24} color={colors.text} />
-            </Pressable>
-          </View>
-        }
         center={
           <Text style={styles.wordmark} accessibilityRole="header">
             {t.app.name}
           </Text>
         }
-        right={
-          me ? (
-            <View style={styles.headerSide}>
-              <StreakChip profile={me} />
-              <ProfileButton username={me.username} />
-            </View>
-          ) : null
-        }
+        right={me ? <StreakChip profile={me} /> : null}
       />
       <ModeSwitch mode={mode} onChange={setMode} />
     </>
   );
   // A separate list per mode, so each keeps its own data and scroll position logic simple.
-  return (
-    <View style={styles.root}>
-      {mode === 'friends' ? (
-        <PostList key="friends" mode="friends" header={header} />
-      ) : (
-        <PostList key="discover" mode="discover" header={header} />
-      )}
-      <CaptureButton profile={me ?? null} />
-    </View>
+  return mode === 'friends' ? (
+    <PostList key="friends" mode="friends" header={header} />
+  ) : (
+    <PostList key="discover" mode="discover" header={header} />
   );
 }
 
@@ -288,14 +257,12 @@ function Separator() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
   noPad: { paddingHorizontal: 0 },
   header: { gap: spacing.xs, marginBottom: spacing.lg, paddingHorizontal: spacing.lg },
-  headerSide: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   wordmark: { color: colors.text, fontSize: 26, lineHeight: 30, fontWeight: '900', letterSpacing: -1 },
   muted: { color: colors.textMuted, textAlign: 'center' },
   list: {
-    paddingBottom: CAPTURE_AREA_HEIGHT + spacing.xl,
+    paddingBottom: spacing.xxl,
     flexGrow: 1,
   },
   separator: { height: spacing.xxl },

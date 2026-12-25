@@ -96,7 +96,7 @@ export default function FriendsScreen() {
 
   return (
     <Screen scroll>
-      <ScreenHeader back title={t.friends.title} />
+      <ScreenHeader title={t.friends.title} />
 
       {data?.me ? (
         <View style={styles.card}>

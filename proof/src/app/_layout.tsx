@@ -43,7 +43,7 @@ function RootStack() {
         <Stack.Screen name="post" />
         <Stack.Screen name="comments/[postId]" />
         <Stack.Screen name="user/[id]" />
-        <Stack.Screen name="friends" />
+        <Stack.Screen name="start" />
         <Stack.Screen name="add/[username]" />
         <Stack.Screen name="scan" />
         <Stack.Screen name="share/[postId]" />

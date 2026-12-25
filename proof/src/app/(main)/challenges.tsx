@@ -42,7 +42,6 @@ export default function ChallengesScreen() {
 
   const header = (
     <ScreenHeader
-      back
       title={t.challenges.title}
       right={
         <Pressable
