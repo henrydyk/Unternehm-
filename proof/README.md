@@ -199,6 +199,15 @@ Im Profil auf deinen Kreis oben tippen: **Foto aufnehmen** (Frontkamera), **Aus 
 du und deine Freunde, Fremde sehen weiter nur den Anfangsbuchstaben. Das Profilbild ist die
 einzige Ausnahme von „nur live aus der Kamera“: Proof-Posts gehen weiter nur mit der Kamera.
 
+## Live-Reaktion
+
+Unter einem Proof von dir oder einem Freund steht rechts neben den Emojis ein **Kamera-Symbol**.
+Es öffnet die Frontkamera: Selfie aufnehmen, **Senden** oder **Nochmal**. Nur live, nie aus der
+Galerie. Pro Proof hast du eine Live-Reaktion, ein neues Selfie ersetzt das alte. Darunter zeigen
+kleine runde Selfies „N Live-Reaktionen“, Antippen öffnet alle groß mit Name und Zeit. Entfernen
+kann die Person, die das Selfie gemacht hat, und der Besitzer des Proofs. Sichtbar wie Emojis:
+nur für dich und Freunde. Im Seed haben Jonas und Mia schon auf Lenas neuesten Lauf reagiert.
+
 ## Entdecken
 
 Oben im Feed schaltest du zwischen **Freunde** und **Entdecken** um. Entdecken zeigt die
