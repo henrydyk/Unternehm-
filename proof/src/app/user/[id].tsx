@@ -15,7 +15,7 @@ import { useSession } from '@/data/session';
 import type { UserRef } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
-import { calendarStart } from '@/lib/calendar';
+import { calendarFrom } from '@/lib/calendar';
 import { colors, spacing, type } from '@/theme';
 import { berlinDate } from '@/verification/time';
 
@@ -26,7 +26,7 @@ async function loadUser(id: string) {
   if (!profile) return { profile, posts, stranger: await dataStore.getUser(id), bests: [], proofDays: [] };
   const [bests, proofDays] = await Promise.all([
     dataStore.getPersonalBests(id),
-    dataStore.getProofDays(id, calendarStart(berlinDate(new Date()))),
+    dataStore.getProofDays(id, calendarFrom(berlinDate(new Date()))),
   ]);
   return { profile, posts, stranger: null, bests, proofDays };
 }

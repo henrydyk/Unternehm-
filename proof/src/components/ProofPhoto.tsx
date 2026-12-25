@@ -19,7 +19,8 @@ function parseSeedPath(path: string): { sport: Sport; variant: number } {
 
 const isSeed = (uri: string) => uri.startsWith(SEED_PHOTO_SCHEME);
 
-function Photo({ uri, front }: { uri: string; front: boolean }) {
+/** One photo of a proof (seed or real), filling its parent. Also the calendar thumbnails. */
+export function Photo({ uri, front }: { uri: string; front: boolean }) {
   if (isSeed(uri)) {
     const { sport, variant } = parseSeedPath(uri);
     const photos = SEED_PHOTOS[sport];

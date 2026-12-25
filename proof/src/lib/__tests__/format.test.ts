@@ -6,6 +6,7 @@ import {
   formatDayMonth,
   formatDuration,
   formatKm,
+  formatLongDate,
   formatPace,
   formatSpeedKmh,
   formatTimeAgo,
@@ -65,5 +66,11 @@ describe('formatWeekRange', () => {
   it('writes day and month the German way', () => {
     expect(formatDayMonth('2026-01-05')).toBe('05.01.');
     expect(formatWeekRange('2026-12-28', '2027-01-03')).toBe('28.12. – 03.01.');
+  });
+
+  it('writes the weekday and month name for the calendar', () => {
+    expect(formatLongDate('2026-12-25')).toBe('Freitag, 25. Dezember');
+    expect(formatLongDate('2026-03-01')).toBe('Sonntag, 1. März');
+    expect(formatLongDate('2026-12-24', true)).toBe('Do., 24. Dezember');
   });
 });

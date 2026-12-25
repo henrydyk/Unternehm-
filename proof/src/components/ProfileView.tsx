@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ReactNode } from 'react';
+import { useRouter } from 'expo-router';
+import { useMemo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { FeedItem, PersonalBestEntry, PublicProfile } from '@/data/types';
 import { t } from '@/i18n';
-import { streakDays } from '@/lib/calendar';
+import { postsByDay, streakDays } from '@/lib/calendar';
 import { colors, radius, spacing, type } from '@/theme';
 import { effectiveStreak } from '@/verification/streak';
 import { berlinDate } from '@/verification/time';
@@ -44,6 +45,8 @@ export function ProfileView({
   const today = berlinDate(new Date());
   const streak = effectiveStreak(profile.streakCurrent, profile.lastProofDate, today);
   const calendarDays = [...proofDays, ...streakDays(profile.streakCurrent, profile.lastProofDate, today)];
+  const byDay = useMemo(() => postsByDay(posts), [posts]);
+  const router = useRouter();
 
   return (
     <>
@@ -81,7 +84,12 @@ export function ProfileView({
       ) : null}
 
       <View style={styles.sections}>
-        <ProofCalendar days={calendarDays} today={today} />
+        <ProofCalendar
+          days={calendarDays}
+          posts={byDay}
+          today={today}
+          onPressDay={(date) => router.push({ pathname: '/day/[userId]/[date]', params: { userId: profile.id, date } })}
+        />
         <StreakBadges streakBest={profile.streakBest} streak={streak} />
         <PersonalBests bests={bests} />
         <PostGrid posts={posts} showVisibility={own} onPressPost={onPressPost} emptyText={t.profile.noPosts} />

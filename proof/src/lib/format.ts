@@ -70,3 +70,11 @@ export function formatDayMonth(isoDate: string): string {
 export function formatWeekRange(weekStart: string, weekEnd: string): string {
   return `${formatDayMonth(weekStart)} – ${formatDayMonth(weekEnd)}`;
 }
+
+/** "2026-12-25" -> "Freitag, 25. Dezember", short: "Fr., 25. Dezember" (screen titles). */
+export function formatLongDate(isoDate: string, short = false): string {
+  const [y, m, d] = isoDate.split('-').map(Number) as [number, number, number];
+  const weekday = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // 0 = Monday
+  const name = short ? `${t.calendar.weekdays[weekday]}.` : t.calendar.weekdaysLong[weekday];
+  return `${name}, ${d}. ${t.calendar.months[m - 1]}`;
+}

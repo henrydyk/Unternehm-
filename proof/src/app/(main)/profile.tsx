@@ -12,7 +12,7 @@ import { dataStore } from '@/data';
 import type { Post } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
-import { calendarStart } from '@/lib/calendar';
+import { calendarFrom } from '@/lib/calendar';
 import { colors } from '@/theme';
 import { berlinDate } from '@/verification/time';
 
@@ -22,7 +22,7 @@ async function loadProfile() {
   const [posts, bests, proofDays] = await Promise.all([
     dataStore.getPostsOfUser(me.id),
     dataStore.getPersonalBests(me.id),
-    dataStore.getProofDays(me.id, calendarStart(berlinDate(new Date()))),
+    dataStore.getProofDays(me.id, calendarFrom(berlinDate(new Date()))),
   ]);
   return { me, posts, bests, proofDays };
 }
