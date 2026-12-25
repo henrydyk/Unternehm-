@@ -21,7 +21,7 @@ export function FriendsButton() {
       accessibilityLabel={incoming > 0 ? t.friends.openWithRequests(incoming) : t.friends.open}
       testID="open-friends"
     >
-      <Ionicons name="people-outline" size={28} color={colors.text} />
+      <Ionicons name="people-outline" size={26} color={colors.text} />
       {incoming > 0 ? (
         <View style={styles.badge}>
           <Text style={[type.caption, styles.badgeText]}>{incoming > 9 ? '9+' : incoming}</Text>

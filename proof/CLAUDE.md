@@ -45,7 +45,7 @@ src/
   app/                  # nur Routen (Expo Router)
     _layout.tsx         # Root: Onboarding-Guard (Stack.Protected)
     onboarding/         # Alter, Benutzername, Sportarten
-    (tabs)/             # feed (index), start, challenges, profile
+    (main)/             # feed (index, Startseite), start, challenges, profile
     activity/           # live, result
     post/               # camera, preview
     settings/           # privacy, blocked, delete-account

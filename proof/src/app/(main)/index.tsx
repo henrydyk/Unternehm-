@@ -3,12 +3,14 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { CAPTURE_AREA_HEIGHT, CaptureButton } from '@/components/CaptureButton';
 import { EmptyState } from '@/components/EmptyState';
 import { FriendsButton } from '@/components/FriendsButton';
 import { ModerationSheet, type ModerationTarget } from '@/components/ModerationSheet';
 import { OwnPostSheet } from '@/components/OwnPostSheet';
 import { Pill } from '@/components/Pill';
 import { PostCard } from '@/components/PostCard';
+import { ProfileButton } from '@/components/ProfileButton';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StreakChip } from '@/components/StreakChip';
@@ -19,32 +21,62 @@ import { useFocusData } from '@/hooks/useFocusData';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
 import { toggledReactions } from '@/lib/reactions';
-import { colors, radius, spacing, type } from '@/theme';
+import { colors, spacing, type } from '@/theme';
 
 type Mode = 'friends' | 'discover';
 
-/** Feed: me and confirmed friends. Discover: everyone's public proofs. Newest first. */
+/**
+ * Home. Feed: me and confirmed friends. Discover: everyone's public proofs.
+ * Newest first. The shutter at the bottom starts a proof.
+ */
 export default function FeedScreen() {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>('friends');
+  const { data: me } = useFocusData(() => dataStore.getMyProfile());
   const header = (
     <>
       <ScreenHeader
-        title={t.feed.title}
-        right={
-          <View style={styles.headerRight}>
-            <StreakChip />
+        left={
+          <View style={styles.headerSide}>
             <FriendsButton />
+            <Pressable
+              onPress={() => router.push('/challenges')}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t.tabs.challenges}
+              testID="open-challenges"
+            >
+              <Ionicons name="trophy-outline" size={24} color={colors.text} />
+            </Pressable>
           </View>
+        }
+        center={
+          <Text style={styles.wordmark} accessibilityRole="header">
+            {t.app.name}
+          </Text>
+        }
+        right={
+          me ? (
+            <View style={styles.headerSide}>
+              <StreakChip profile={me} />
+              <ProfileButton username={me.username} />
+            </View>
+          ) : null
         }
       />
       <ModeSwitch mode={mode} onChange={setMode} />
     </>
   );
   // A separate list per mode, so each keeps its own data and scroll position logic simple.
-  return mode === 'friends' ? (
-    <PostList key="friends" mode="friends" header={header} />
-  ) : (
-    <PostList key="discover" mode="discover" header={header} />
+  return (
+    <View style={styles.root}>
+      {mode === 'friends' ? (
+        <PostList key="friends" mode="friends" header={header} />
+      ) : (
+        <PostList key="discover" mode="discover" header={header} />
+      )}
+      <CaptureButton profile={me ?? null} />
+    </View>
   );
 }
 
@@ -202,7 +234,7 @@ function PostList({ mode, header }: { mode: Mode; header: ReactElement }) {
         }
         ListEmptyComponent={loading ? undefined : empty}
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={showNewPosts} tintColor={colors.accent} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={showNewPosts} tintColor={colors.text} />}
       />
       {hasNewPosts ? (
         <View style={styles.newPosts} pointerEvents="box-none">
@@ -225,32 +257,25 @@ function PostList({ mode, header }: { mode: Mode; header: ReactElement }) {
   );
 }
 
-const MODES: { mode: Mode; icon: 'people' | 'compass' }[] = [
-  { mode: 'friends', icon: 'people' },
-  { mode: 'discover', icon: 'compass' },
-];
+const MODES: Mode[] = ['friends', 'discover'];
 
+/** Two words under the wordmark: the selected one white, the other grey. */
 function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
   return (
     <View style={styles.switch} accessibilityRole="tablist">
       {MODES.map((m) => {
-        const selected = m.mode === mode;
-        const color = selected ? colors.accentText : colors.textMuted;
+        const selected = m === mode;
         return (
           <Pressable
-            key={m.mode}
-            onPress={() => onChange(m.mode)}
+            key={m}
+            onPress={() => onChange(m)}
+            hitSlop={8}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            testID={`feed-mode-${m.mode}`}
-            style={({ pressed }) => [
-              styles.segment,
-              selected && styles.selected,
-              pressed && !selected && styles.pressed,
-            ]}
+            testID={`feed-mode-${m}`}
+            style={({ pressed }) => pressed && !selected && styles.pressed}
           >
-            <Ionicons name={selected ? m.icon : `${m.icon}-outline`} size={17} color={color} />
-            <Text style={[type.bodyBold, { color }]}>{t.feed.modes[m.mode]}</Text>
+            <Text style={[styles.mode, selected && styles.modeSelected]}>{t.feed.modes[m]}</Text>
           </Pressable>
         );
       })}
@@ -263,20 +288,17 @@ function Separator() {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
   noPad: { paddingHorizontal: 0 },
-  header: { gap: spacing.md, marginBottom: spacing.lg },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  muted: { color: colors.textMuted },
+  header: { gap: spacing.xs, marginBottom: spacing.lg, paddingHorizontal: spacing.lg },
+  headerSide: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  wordmark: { color: colors.text, fontSize: 26, lineHeight: 30, fontWeight: '900', letterSpacing: -1 },
+  muted: { color: colors.textMuted, textAlign: 'center' },
   list: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xxl,
+    paddingBottom: CAPTURE_AREA_HEIGHT + spacing.xl,
     flexGrow: 1,
   },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginVertical: spacing.xl,
-  },
+  separator: { height: spacing.xxl },
   newPosts: {
     position: 'absolute',
     top: spacing.md,
@@ -286,20 +308,11 @@ const styles = StyleSheet.create({
   },
   switch: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    padding: 4,
-    gap: 4,
-  },
-  segment: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    minHeight: 40,
-    borderRadius: radius.pill,
+    gap: spacing.xl,
+    paddingVertical: spacing.xs,
   },
-  selected: { backgroundColor: colors.accent },
-  pressed: { backgroundColor: colors.surfaceAlt },
+  mode: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.textDim },
+  modeSelected: { color: colors.text },
+  pressed: { opacity: 0.6 },
 });

@@ -37,7 +37,7 @@ function RootStack() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       {/* Onboarding guard: without a profile, only onboarding is reachable. */}
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(main)" />
         {/* No swipe-back: it would drop a running activity without asking. */}
         <Stack.Screen name="activity" options={{ gestureEnabled: false }} />
         <Stack.Screen name="post" />

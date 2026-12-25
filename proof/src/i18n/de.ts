@@ -181,6 +181,10 @@ export const de = {
     findFriends: 'Freunde finden',
     newPosts: 'Neue Proofs',
     modes: { friends: 'Freunde', discover: 'Entdecken' },
+    capture: 'Proof starten',
+    captureDone: (n: number) => `Heute erledigt · ${n === 1 ? '1 Tag' : `${n} Tage`} in Folge`,
+    captureAtRisk: (left: string) => `Noch ${left} für deinen Proof heute`,
+    captureNone: 'Starte deine Streak',
   },
   discover: {
     hint: 'Öffentliche Proofs von allen auf Proof. Reagieren geht bei Freunden.',
