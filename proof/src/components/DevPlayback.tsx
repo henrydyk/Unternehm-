@@ -46,7 +46,8 @@ function checkinItem(key: CheckinScenario, sport: CheckinSport = 'team'): Item {
   };
 }
 
-const GROUPS: { sport: Sport; items: Item[] }[] = [
+/** Built at render time: labels follow the language. */
+const groups = (): { sport: Sport; items: Item[] }[] => [
   {
     sport: 'run',
     items: (['runValid', 'runWithCar', 'runWithJump', 'runMocked', 'runTooShort'] as const).map(gpsItem),
@@ -97,7 +98,7 @@ export function DevPlayback({ onPlayed }: { onPlayed: (activity: Activity) => vo
     <View style={styles.panel}>
       <Text style={[type.label, styles.title]}>{t.activity.dev.title}</Text>
       <Text style={[type.caption, styles.hint]}>{t.activity.dev.hint}</Text>
-      {GROUPS.map((group) => (
+      {groups().map((group) => (
         <View key={group.sport} style={styles.group}>
           <View style={styles.groupHeader}>
             <SportIcon sport={group.sport} size={16} />

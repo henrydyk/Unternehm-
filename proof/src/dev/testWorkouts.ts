@@ -29,7 +29,7 @@ export function simulateWorkout(scenario: WorkoutScenario, now: number, sport: H
   const endedAt = now - minutesAgo * MIN;
   const startedAt = endedAt - durationMin * MIN;
 
-  const watch = 'Apple Watch (simuliert)';
+  const watch = 'Apple Watch (Test)';
   const base: HealthWorkout = {
     id: `sim-${sport}-${scenario}-${Math.floor(endedAt / MIN)}`,
     startedAt,
@@ -52,6 +52,6 @@ export function simulateWorkout(scenario: WorkoutScenario, now: number, sport: H
     case 'lowHeartRate':
       return { ...base, heartRate: heartRate(startedAt, endedAt, 84, 6), activeEnergyKcal: 160 };
     case 'noHeartRate':
-      return { ...base, heartRate: [], sourceName: 'iPhone (simuliert)', activeEnergyKcal: null };
+      return { ...base, heartRate: [], sourceName: 'iPhone (Test)', activeEnergyKcal: null };
   }
 }

@@ -7,7 +7,10 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -61,12 +64,25 @@
         {
           "color": "#C8FF3D"
         }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "de",
+            "en"
+          ]
+        }
       ]
     ],
     "scheme": "proof",
     "backgroundColor": "#0A0A0B",
     "experiments": {
       "typedRoutes": true
+    },
+    "locales": {
+      "de": "./locales/de.json",
+      "en": "./locales/en.json"
     }
   }
 }

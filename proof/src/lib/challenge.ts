@@ -1,5 +1,6 @@
 import type { ChallengeMetric, ChallengeView } from '@/data/types';
 import { t } from '@/i18n';
+import { formatDecimal } from '@/lib/format';
 import { challengeDaysLeft, challengePhase, type ChallengePhase } from '@/verification/challenge';
 import { daysBetween } from '@/verification/time';
 
@@ -7,7 +8,7 @@ import { daysBetween } from '@/verification/time';
 export function formatChallengeValue(metric: ChallengeMetric, value: number): { value: string; unit: string } {
   switch (metric) {
     case 'distance':
-      return { value: (Math.floor(value / 100) / 10).toFixed(1).replace('.', ','), unit: t.challenges.unit.distance() };
+      return { value: formatDecimal(Math.floor(value / 100) / 10, 1), unit: t.challenges.unit.distance() };
     case 'minutes':
       return { value: String(Math.floor(value / 60)), unit: t.challenges.unit.minutes() };
     case 'proofs':

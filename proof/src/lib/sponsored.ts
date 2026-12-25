@@ -5,7 +5,7 @@ import { challengeTimeLabel, formatChallengeValue } from '@/lib/challenge';
 /** "25 km · Laufen", "5 Proofs", "4 Proofs · Bouldern". Whole kilometers without ",0". */
 export function sponsoredGoalLabel(challenge: Pick<SponsoredChallenge, 'metric' | 'goal' | 'sport'>): string {
   const { value, unit } = formatChallengeValue(challenge.metric, challenge.goal);
-  const shown = challenge.metric === 'distance' ? value.replace(/,0$/, '') : value;
+  const shown = challenge.metric === 'distance' && challenge.goal % 1000 === 0 ? String(challenge.goal / 1000) : value;
   return challenge.sport ? `${shown} ${unit} · ${t.sports[challenge.sport]}` : `${shown} ${unit}`;
 }
 

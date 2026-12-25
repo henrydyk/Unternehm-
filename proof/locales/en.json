@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Proof needs the camera for your double photo (back camera first, then front, never from the gallery) and, if you like, for your profile picture.",
+    "NSLocationWhenInUseUsageDescription": "Proof uses your location to check that your activity is real. Nobody sees your live location.",
+    "NSPhotoLibraryUsageDescription": "Proof only opens your photos when you pick a profile picture. Proof posts only work live with the camera."
+  }
+}

@@ -4,14 +4,16 @@ import { useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
+import { useLanguage } from '@/components/LanguageProvider';
 import { ReminderSettings } from '@/components/ReminderSettings';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { Sheet, SheetAction } from '@/components/Sheet';
 import { VisibilityPicker } from '@/components/VisibilityPicker';
 import { dataStore } from '@/data';
 import type { PostVisibility } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
-import { t } from '@/i18n';
+import { t, type LanguageSetting } from '@/i18n';
 import { showDevTools } from '@/lib/devTools';
 import { colors, radius, spacing, type } from '@/theme';
 
@@ -22,6 +24,12 @@ export default function SettingsScreen() {
   // Shown at once; the stored value follows.
   const [pending, setPending] = useState<PostVisibility | null>(null);
   const [failed, setFailed] = useState(false);
+  const language = useLanguage();
+  const [picking, setPicking] = useState(false);
+  const pickLanguage = (setting: LanguageSetting) => {
+    setPicking(false);
+    if (setting !== language.setting) void language.change(setting, '/settings');
+  };
 
   const changeDefault = async (visibility: PostVisibility) => {
     setPending(visibility);
@@ -67,6 +75,16 @@ export default function SettingsScreen() {
       {me ? <ReminderSettings streak={me} /> : null}
 
       <View style={styles.group}>
+        <Row
+          icon="language-outline"
+          label={t.settings.language}
+          value={t.settings.languageOptions[language.setting]}
+          onPress={() => setPicking(true)}
+          testID="settings-language"
+        />
+      </View>
+
+      <View style={styles.group}>
         <Row icon="shield-checkmark-outline" label={t.settings.privacy} href="/settings/privacy" />
         <Row icon="ban-outline" label={t.settings.blocked} href="/settings/blocked" />
       </View>
@@ -75,12 +93,7 @@ export default function SettingsScreen() {
         {dataStore.backend === 'local' ? (
           <Row icon="swap-horizontal-outline" label={t.settings.switchUser} onPress={() => dataStore.signOut()} />
         ) : null}
-        <Row
-          icon="trash-outline"
-          label={t.settings.deleteAccount}
-          href="/settings/delete-account"
-          danger
-        />
+        <Row icon="trash-outline" label={t.settings.deleteAccount} href="/settings/delete-account" danger />
       </View>
 
       {dataStore.backend === 'local' ? (
@@ -93,6 +106,29 @@ export default function SettingsScreen() {
           ) : null}
         </View>
       ) : null}
+
+      <Sheet
+        visible={picking}
+        onClose={() => setPicking(false)}
+        title={t.settings.language}
+        message={t.settings.languageHint}
+      >
+        {(['auto', 'de', 'en'] as const).map((option) => (
+          <SheetAction
+            key={option}
+            label={t.settings.languageOptions[option]}
+            icon={
+              option === language.setting
+                ? 'checkmark'
+                : option === 'auto'
+                  ? 'phone-portrait-outline'
+                  : 'language-outline'
+            }
+            onPress={() => pickLanguage(option)}
+          />
+        ))}
+        <SheetAction label={t.common.cancel} onPress={() => setPicking(false)} />
+      </Sheet>
     </Screen>
   );
 }
@@ -100,15 +136,20 @@ export default function SettingsScreen() {
 function Row({
   icon,
   label,
+  value,
   href,
   onPress,
   danger = false,
+  testID,
 }: {
   icon: IconName;
   label: string;
+  /** Current choice, right-aligned. */
+  value?: string;
   href?: Href;
   onPress?: () => void;
   danger?: boolean;
+  testID?: string;
 }) {
   const router = useRouter();
   const color = danger ? colors.danger : colors.text;
@@ -117,10 +158,12 @@ function Row({
       accessibilityRole="button"
       onPress={() => (href ? router.push(href) : onPress?.())}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      testID={testID}
     >
       <Ionicons name={icon} size={22} color={color} />
       <Text style={[type.bodyBold, styles.rowLabel, { color }]}>{label}</Text>
-      {href ? <Ionicons name="chevron-forward" size={18} color={colors.textDim} /> : null}
+      {value ? <Text style={[type.body, styles.muted]}>{value}</Text> : null}
+      {href || value ? <Ionicons name="chevron-forward" size={18} color={colors.textDim} /> : null}
     </Pressable>
   );
 }

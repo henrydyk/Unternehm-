@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { LanguageProvider, useLanguage, useReturnAfterLanguageChange } from '@/components/LanguageProvider';
 import { SessionProvider, useSession } from '@/data/session';
 import { useReminderSync } from '@/hooks/useReminderSync';
 import { colors } from '@/theme';
@@ -22,6 +23,7 @@ const navTheme = {
 function RootStack() {
   const { ready, userId } = useSession();
   useReminderSync(ready ? userId : null);
+  useReturnAfterLanguageChange(ready && userId !== null);
 
   if (!ready) {
     return (
@@ -63,14 +65,22 @@ function RootStack() {
   );
 }
 
+/** A new language redraws every screen: the navigator remounts with it. */
+function KeyedRootStack() {
+  const { language } = useLanguage();
+  return <RootStack key={language} />;
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeProvider value={navTheme}>
-        <SessionProvider>
-          <StatusBar style="light" />
-          <RootStack />
-        </SessionProvider>
+        <LanguageProvider>
+          <SessionProvider>
+            <StatusBar style="light" />
+            <KeyedRootStack />
+          </SessionProvider>
+        </LanguageProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

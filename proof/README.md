@@ -280,6 +280,10 @@ Person blockieren.
   Codes sind keine echten Gutscheine. Zum Ausprobieren: als Lena einen Lauf posten, dann ist das
   25-km-Ziel erreicht. Eine echte gesponserte Challenge legst du später mit
   `supabase/snippets/sponsored-challenge.sql` im SQL Editor von Supabase an.
+- **Englisch:** Die App spricht Deutsch auf deutschen Handys und Englisch auf allen anderen.
+  Umstellen unter Profil → ⚙️ → „Sprache“ (Wie das Handy, Deutsch, English), gilt nur auf diesem
+  Handy. Auch Zahlen und Daten passen sich an („5,23 km“ / „5.23 km“). Was Leute schreiben
+  (Kommentare, Challenge-Namen, die Beispiel-Inhalte im Prototyp) bleibt, wie es ist.
 
 ## Umgebungsvariablen
 

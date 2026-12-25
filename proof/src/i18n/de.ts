@@ -1,6 +1,6 @@
 /**
- * All user-facing German strings. Keep screens free of hard-coded text so that
- * an English file (en.ts) with the same shape is all it takes later.
+ * All user-facing German strings. Keep screens free of hard-coded text:
+ * en.ts has the same shape (type `Strings`), so a missing key fails tsc.
  */
 export const de = {
   app: {
@@ -44,6 +44,17 @@ export const de = {
     swim: 'Schwimmen',
     team: 'Fußball / Teamsport',
     climb: 'Bouldern / Klettern',
+  },
+  /** Numbers and dates. Times stay 24 h ("18:42") in every language. */
+  format: {
+    decimal: ',',
+    thousands: '.',
+    /** "07.12." */
+    dayMonth: (day: number, month: number) => `${day < 10 ? '0' : ''}${day}.${month < 10 ? '0' : ''}${month}.`,
+    /** "Freitag, 25. Dezember" */
+    longDate: (weekday: string, day: number, month: string) => `${weekday}, ${day}. ${month}`,
+    /** "Fr." */
+    shortWeekday: (weekday: string) => `${weekday}.`,
   },
   units: {
     km: 'km',
@@ -757,7 +768,20 @@ export const de = {
     deleteConfirm: 'Endgültig löschen',
     prototypeNote: 'Prototyp: Daten liegen nur auf diesem Handy.',
     resetPrototype: 'Dev: Testdaten neu laden',
+    language: 'Sprache',
+    /** Language names stay in their own language in every file. */
+    languageOptions: { auto: 'Wie das Handy', de: 'Deutsch', en: 'English' },
+    languageHint: 'Gilt für die App. Was Leute schreiben, etwa Kommentare, bleibt, wie es ist.',
   },
 } as const;
 
-export type Strings = typeof de;
+/** Same keys, any text: literal types widened to string (also in function results). */
+type Widen<T> = T extends string
+  ? string
+  : T extends (...args: infer A) => infer R
+    ? (...args: A) => Widen<R>
+    : T extends object
+      ? { readonly [K in keyof T]: Widen<T[K]> }
+      : T;
+
+export type Strings = Widen<typeof de>;

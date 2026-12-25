@@ -2,6 +2,7 @@ import { SOURCE_BY_SPORT, SPORTS, type FeedItem, type Sport } from '@/data/types
 import { berlinDate } from '@/verification/time';
 
 import { monthOf } from './calendar';
+import { formatDecimal } from './format';
 
 export interface MonthRecap {
   month: string;
@@ -43,5 +44,5 @@ export function monthRecap(items: readonly FeedItem[], month: string): MonthReca
 
 /** 64321 m -> "64,3" (km), 45000 s -> "12,5" (hours): one decimal, German comma. */
 export function formatOneDecimal(value: number): string {
-  return (Math.round(Math.max(0, value) * 10) / 10).toFixed(1).replace('.', ',');
+  return formatDecimal(Math.round(Math.max(0, value) * 10) / 10, 1);
 }

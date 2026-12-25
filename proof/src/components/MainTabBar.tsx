@@ -13,11 +13,11 @@ import { colors, spacing } from '@/theme';
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /** Tab routes in bar order; the shutter sits between friends and challenges. */
-const TABS: Record<string, { label: string; icon: IconName; iconActive: IconName }> = {
-  index: { label: t.tabs.feed, icon: 'home-outline', iconActive: 'home' },
-  friends: { label: t.tabs.friends, icon: 'people-outline', iconActive: 'people' },
-  challenges: { label: t.tabs.challenges, icon: 'trophy-outline', iconActive: 'trophy' },
-  profile: { label: t.tabs.profile, icon: 'person-circle-outline', iconActive: 'person-circle' },
+const TABS: Record<string, { label: keyof typeof t.tabs; icon: IconName; iconActive: IconName }> = {
+  index: { label: 'feed', icon: 'home-outline', iconActive: 'home' },
+  friends: { label: 'friends', icon: 'people-outline', iconActive: 'people' },
+  challenges: { label: 'challenges', icon: 'trophy-outline', iconActive: 'trophy' },
+  profile: { label: 'profile', icon: 'person-circle-outline', iconActive: 'person-circle' },
 };
 
 /**
@@ -52,7 +52,9 @@ export function MainTabBar({ state, navigateToTab, emitter, insets }: BottomTabB
         }}
         accessibilityRole="tab"
         accessibilityState={{ selected: focused }}
-        accessibilityLabel={badge ? `${config.label}, ${t.friends.openWithRequests(incoming)}` : config.label}
+        accessibilityLabel={
+          badge ? `${t.tabs[config.label]}, ${t.friends.openWithRequests(incoming)}` : t.tabs[config.label]
+        }
         testID={`tab-${route.name}`}
         style={styles.item}
       >
@@ -69,7 +71,7 @@ export function MainTabBar({ state, navigateToTab, emitter, insets }: BottomTabB
           ) : null}
         </View>
         <Text style={[styles.label, focused && styles.labelFocused]} numberOfLines={1}>
-          {config.label}
+          {t.tabs[config.label]}
         </Text>
       </Pressable>
     );
