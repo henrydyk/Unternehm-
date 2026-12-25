@@ -1,18 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { EmptyState } from '@/components/EmptyState';
 import { ModerationSheet, type ExtraAction } from '@/components/ModerationSheet';
-import { Pill } from '@/components/Pill';
 import { PostGrid, ProfileView } from '@/components/ProfileView';
+import { RelationAction } from '@/components/RelationAction';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { dataStore } from '@/data';
 import { useSession } from '@/data/session';
-import type { FriendRelation, UserRef } from '@/data/types';
+import type { UserRef } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
 import { colors, spacing, type } from '@/theme';
@@ -129,33 +129,6 @@ export default function UserProfileScreen() {
   );
 }
 
-function RelationAction({
-  relation,
-  busy,
-  onAdd,
-  onAccept,
-  onWithdraw,
-}: {
-  relation: FriendRelation;
-  busy: boolean;
-  onAdd: () => void;
-  onAccept: () => void;
-  onWithdraw: () => void;
-}) {
-  const actions: Record<FriendRelation, ReactNode> = {
-    none: <Pill label={t.friends.add} icon="person-add-outline" primary disabled={busy} onPress={onAdd} testID="user-add" />,
-    incoming: <Pill label={t.friends.accept} icon="checkmark" primary disabled={busy} onPress={onAccept} />,
-    outgoing: (
-      <View style={styles.requested}>
-        <Text style={[type.caption, styles.muted]}>{t.friends.requested}</Text>
-        <Pill label={t.friends.withdraw} disabled={busy} onPress={onWithdraw} />
-      </View>
-    ),
-    friends: null,
-  };
-  return actions[relation];
-}
-
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
   text: { color: colors.text },
@@ -163,5 +136,4 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   error: { color: colors.danger },
   section: { marginBottom: spacing.md },
-  requested: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

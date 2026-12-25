@@ -172,6 +172,11 @@ Person blockieren.
   Vorschläge). Den Treffer antippen öffnet das Profil mit den öffentlichen Proofs.
   Anfragen kannst du annehmen, ablehnen oder zurückziehen. Ein roter Punkt am
   Symbol zeigt neue Anfragen. Freundschaft beenden: Profil des Freundes → ⋯.
+- **Einladen per QR-Code oder Link:** Freunde → „QR-Code“ zeigt deinen Proof-Code. Dein Freund
+  tippt bei sich auf „Code scannen“ und hält die Kamera drauf, dann geht „Freund hinzufügen“
+  auf. „Teilen“ schickt deinen Namen mit Link (`proof://add/<name>`, in Expo Go ein
+  `exp://…`-Link). Der Link öffnet die App nur, wenn sie installiert ist. In Expo Go klappt
+  er nur, solange dein Rechner mit `npx expo start` läuft und das Handy im selben WLAN ist.
 - **Streak:** Ein Tag (deutsche Zeit) ohne Proof setzt sie auf 0, ohne Ruhetage. Im Profil und
   auf „Start“ siehst du, ob du heute schon dran warst. Wenn nicht, läuft ein Countdown bis
   Mitternacht.

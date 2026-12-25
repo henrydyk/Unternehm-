@@ -6,14 +6,17 @@ import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { Avatar } from '@/components/Avatar';
 import { ModerationSheet, type ModerationTarget } from '@/components/ModerationSheet';
 import { Pill } from '@/components/Pill';
+import { QrCode } from '@/components/QrCode';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { Sheet } from '@/components/Sheet';
 import { dataStore } from '@/data';
 import type { FriendRelation, FriendRequest, PublicProfile, UserSearchResult } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
 import { formatTimeAgo } from '@/lib/format';
+import { inviteUrl } from '@/lib/inviteUrl';
 import { normalizeUsername } from '@/lib/username';
 import { colors, radius, spacing, type } from '@/theme';
 import { effectiveStreak, streakStatus } from '@/verification/streak';
@@ -39,6 +42,7 @@ export default function FriendsScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [menu, setMenu] = useState<ModerationTarget | null>(null);
+  const [showCode, setShowCode] = useState(false);
   const nowMs = useNow(true, 60_000);
   const now = useMemo(() => new Date(nowMs), [nowMs]);
 
@@ -51,7 +55,11 @@ export default function FriendsScreen() {
     setFailed(false);
     try {
       await action();
-      if (search) setSearch({ query: search.query, result: await dataStore.findUserByUsername(search.query) });
+      if (search)
+        setSearch({
+          query: search.query,
+          result: await dataStore.findUserByUsername(search.query),
+        });
       await refresh();
     } catch {
       setFailed(true);
@@ -65,7 +73,10 @@ export default function FriendsScreen() {
     if (!name) return;
     setFailed(false);
     try {
-      setSearch({ query: name, result: await dataStore.findUserByUsername(name) });
+      setSearch({
+        query: name,
+        result: await dataStore.findUserByUsername(name),
+      });
     } catch {
       setFailed(true);
     }
@@ -73,7 +84,9 @@ export default function FriendsScreen() {
 
   const share = async (username: string) => {
     try {
-      await Share.share({ message: t.friends.shareMessage(username) });
+      await Share.share({
+        message: t.friends.shareMessage(username, inviteUrl(username)),
+      });
     } catch {
       // Sharing is not available everywhere (e.g. some browsers); the name is on screen anyway.
     }
@@ -93,7 +106,10 @@ export default function FriendsScreen() {
               {data.me.username}
             </Text>
           </View>
-          <Pill label={t.friends.share} icon="share-outline" onPress={() => share(data.me!.username)} />
+          <View style={styles.cardActions}>
+            <Pill label={t.friends.myCode} icon="qr-code-outline" onPress={() => setShowCode(true)} testID="my-code" />
+            <Pill label={t.friends.share} icon="share-outline" onPress={() => share(data.me!.username)} />
+          </View>
         </View>
       ) : null}
 
@@ -125,6 +141,9 @@ export default function FriendsScreen() {
           >
             <Ionicons name="search" size={22} color={colors.accentText} />
           </Pressable>
+        </View>
+        <View style={styles.scanRow}>
+          <Pill label={t.friends.scan} icon="scan-outline" onPress={() => router.push('/scan')} testID="scan-code" />
         </View>
         {search === null ? (
           <Text style={[type.caption, styles.muted]}>{t.friends.searchHint}</Text>
@@ -167,7 +186,13 @@ export default function FriendsScreen() {
               }
             >
               <Pressable
-                onPress={() => setMenu({ type: 'profile', id: r.userId, user: { id: r.userId, username: r.username } })}
+                onPress={() =>
+                  setMenu({
+                    type: 'profile',
+                    id: r.userId,
+                    user: { id: r.userId, username: r.username },
+                  })
+                }
                 hitSlop={10}
                 accessibilityRole="button"
                 accessibilityLabel={t.feed.more}
@@ -211,6 +236,16 @@ export default function FriendsScreen() {
         onClose={() => setMenu(null)}
         onBlocked={() => void refresh()}
       />
+      {data?.me ? (
+        <Sheet visible={showCode} onClose={() => setShowCode(false)} title={t.friends.myCodeTitle}>
+          <View style={styles.code}>
+            <QrCode value={inviteUrl(data.me.username)} size={240} />
+            <Text style={[type.heading, styles.text]}>{data.me.username}</Text>
+            <Text style={[type.caption, styles.muted, styles.center]}>{t.friends.myCodeText}</Text>
+            <Pill label={t.friends.shareLink} icon="share-outline" onPress={() => share(data.me!.username)} />
+          </View>
+        </Sheet>
+      ) : null}
     </Screen>
   );
 }
@@ -319,15 +354,22 @@ function SearchResult({ result, busy, onAdd, onAccept, onWithdraw, onOpen }: Sea
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.lg,
     marginTop: spacing.sm,
   },
-  resultUser: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  cardActions: { flexDirection: 'row', gap: spacing.sm },
+  scanRow: { flexDirection: 'row' },
+  code: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  center: { textAlign: 'center' },
+  resultUser: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
   section: { marginTop: spacing.xl, gap: spacing.md },
   searchRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   input: {
@@ -346,7 +388,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 48,
+  },
   grow: { flex: 1 },
   requestBody: { gap: spacing.sm },
   below: { flexDirection: 'row', gap: spacing.sm },

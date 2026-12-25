@@ -10,16 +10,19 @@ interface ScreenHeaderProps {
   title?: string;
   /** Shows a back arrow on the left. */
   back?: boolean;
+  /** What the back arrow does; default: go back, or to the feed if there is nothing to go back to (deep link). */
+  onBack?: () => void;
   right?: ReactNode;
 }
 
-export function ScreenHeader({ title, back = false, right }: ScreenHeaderProps) {
+export function ScreenHeader({ title, back = false, onBack, right }: ScreenHeaderProps) {
   const router = useRouter();
+  const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
   return (
     <View style={styles.row}>
       {back ? (
         <Pressable
-          onPress={() => router.back()}
+          onPress={goBack}
           hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel={t.common.back}
