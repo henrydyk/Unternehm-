@@ -84,12 +84,13 @@ werden dann wieder auf „gerade eben“ gesetzt (Streaks reißen sonst nach zwe
 
 ## So ist die App aufgebaut
 
-Es gibt keine Tab-Leiste mehr. Die **Startseite ist der Feed**:
+Unten ist eine Leiste mit einem Wort unter jedem Symbol:
 
-- **Oben links:** Freunde (mit Zahl offener Anfragen) und der Pokal für die Challenges
-- **Mitte:** „Proof“, darunter „Freunde | Entdecken“ zum Umschalten
-- **Oben rechts:** deine Streak (die Flamme leuchtet, sobald du heute gepostet hast) und dein Profil
-- **Unten:** der runde Knopf startet einen Proof. Darunter steht, wie es um deine Streak heute steht.
+- **Feed:** die Startseite. Oben „Proof“, darunter „Freunde | Entdecken“ zum Umschalten, rechts
+  deine Streak (die Flamme leuchtet, sobald du heute gepostet hast).
+- **Freunde:** suchen, QR-Code, Anfragen (die rote Zahl zeigt offene Anfragen).
+- **Start:** der runde Knopf in der Mitte startet einen Proof.
+- **Challenges** und **Profil** (Einstellungen oben rechts im Profil).
 
 Auf jedem Post stehen Zahlen und Route direkt auf dem Foto. Antippen tauscht Rück- und
 Frontkamera. Alles ist schwarz-weiß, Volt-Grün gibt es nur für Proof-Momente (Verifiziert,
@@ -97,7 +98,7 @@ Streak, Kalender, Abzeichen).
 
 ## Aktivität testen (Schritt 1)
 
-**Am Schreibtisch:** runder Knopf unten auf der Startseite → unten „Dev: Testroute abspielen“. Dort spielst du
+**Am Schreibtisch:** runder Knopf „Start“ unten in der Mitte → unten „Dev: Testroute abspielen“. Dort spielst du
 aufgezeichnete Aktivitäten ein, die genauso geprüft werden wie echte:
 
 | Testfall | Erwartet |
@@ -208,10 +209,11 @@ Person blockieren.
   reißt.
 - **Nach dem Posten:** Statt direkt zum Feed kommt „Proof gepostet“ mit deiner Streak, einem neuen
   Abzeichen (falls eins dazukam) und neuen Bestleistungen. Von dort „Als Story teilen“ oder „Zum Feed“.
-- **Proof-Kalender:** Im Profil (deinem und dem von Freunden) zeigt ein Raster die letzten
-  16 Wochen, eine Spalte pro Woche, Montag oben. Jeder Tag mit Proof leuchtet grün, heute hat einen
-  weißen Rand. „Nur ich“-Proofs zählen als Tag mit (wie bei der Streak), Freunde sehen nur das Datum,
-  nicht den Post. Fremde sehen keinen Kalender.
+- **Proof-Kalender:** Im Profil (deinem und dem von Freunden) steht ein Monatskalender, mit den
+  Pfeilen geht es bis zu 12 Monate zurück. An jedem Tag mit Proof siehst du das Foto (bei mehreren
+  eine kleine Zahl). Antippen zeigt die Proofs dieses Tages groß, mit Reaktionen und Kommentaren.
+  „Nur ich“-Proofs von Freunden zählen als Tag mit (wie bei der Streak), sind aber nur ein grünes
+  Feld ohne Foto. Heute hat einen weißen Rand. Fremde sehen keinen Kalender.
 - **Bestleistungen:** Ist ein Proof länger oder schneller als alle deine früheren derselben
   Sportart, steht auf der Stats-Karte „Neue Bestleistung“ mit Pokal (auch auf dem Story-Bild).
   Der erste Proof einer Sportart zählt noch nicht. Im Profil (deinem und dem von Freunden) stehen
@@ -225,7 +227,7 @@ Person blockieren.
   zeigt beim ersten Einschalten eine gelbe Warnung zu Push-Nachrichten, die kannst du
   ignorieren: Diese Erinnerung kommt vom Handy selbst, nicht vom Server. Im Browser gibt es
   sie nicht.
-- **Challenges:** Pokal oben links auf der Startseite → ＋. Name, was zählt (Kilometer, Minuten oder Anzahl
+- **Challenges:** unten in der Leiste „Challenges“ → ＋. Name, was zählt (Kilometer, Minuten oder Anzahl
   Proofs), diese oder nächste Woche, Freunde einladen. Eingeladene sehen die Rangliste erst,
   wenn sie „Mitmachen“ tippen. Es zählen nur Proofs (verifizierte Aktivität **mit** Post),
   Montag bis Sonntag. Wer die Challenge erstellt hat, kann sie löschen, alle anderen können
