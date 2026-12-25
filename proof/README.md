@@ -180,6 +180,25 @@ alle sichtbar ist. „Teilen“ öffnet auf dem Handy das normale Teilen-Menü (
 WhatsApp, Fotos sichern …). In der Browser-Vorschau siehst du nur das Bild, teilen geht dort
 nicht. Teilen geht nur mit deinen eigenen Proofs.
 
+**Monatsrückblick:** In deinem Profil steht unter dem Kalender **Monatsrückblick teilen** (für den
+Monat, den der Kalender gerade zeigt). Das Bild zeigt bis zu 12 Fotos des Monats, deine Proofs,
+Tage, Kilometer, Stunden und Sportarten. „Nur ich“-Proofs zählen in den Zahlen mit, ihre Fotos
+sind nicht im Bild. Routen sind nie drauf.
+
+## Erst Proof, dann Feed
+
+Was deine Freunde **heute** gepostet haben, siehst du erst, wenn du heute selbst einen Proof hast.
+Bis dahin ist ihr Foto unscharf, mit Schloss und dem Knopf **Proof starten**, ohne Zahlen, Route
+und Reaktionen. Das gilt im Feed, unter Entdecken, im Profil und im Kalender. Ältere Proofs und
+deine eigenen siehst du immer. Der Tag zählt wie die Streak nach deutscher Zeit.
+
+## Profilbild
+
+Im Profil auf deinen Kreis oben tippen: **Foto aufnehmen** (Frontkamera), **Aus der Galerie** oder
+**Aus Dateien** (auf dem Handy). Proof schneidet das Bild quadratisch zu. Dein Profilbild sehen nur
+du und deine Freunde, Fremde sehen weiter nur den Anfangsbuchstaben. Das Profilbild ist die
+einzige Ausnahme von „nur live aus der Kamera“: Proof-Posts gehen weiter nur mit der Kamera.
+
 ## Entdecken
 
 Oben im Feed schaltest du zwischen **Freunde** und **Entdecken** um. Entdecken zeigt die
