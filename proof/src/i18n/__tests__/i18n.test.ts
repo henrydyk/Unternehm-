@@ -85,7 +85,9 @@ describe('languages', () => {
     const period = { startsOn: '2026-12-21', endsOn: '2026-12-27' };
     expect(sponsoredGoalLabel({ metric: 'distance', goal: 25_000, sport: 'run', ...period })).toBe('25 km · Running');
     expect(sponsoredGoalLabel({ metric: 'days', goal: 5, sport: null, ...period })).toBe('Active on 5 of 7 days');
-    expect(sponsoredGoalLabel({ metric: 'days', goal: 5, sport: 'hike', ...period }, true)).toBe('5 of 7 days · Hiking');
+    expect(sponsoredGoalLabel({ metric: 'days', goal: 5, sport: 'hike', ...period }, true)).toBe(
+      '5 of 7 days · Hiking',
+    );
     expect(formatChallengeValue('days', 1)).toEqual({ value: '1', unit: 'active day' });
   });
 });
