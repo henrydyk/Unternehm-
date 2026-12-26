@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { PersonalBestEntry, RecordKind, Sport } from '@/data/types';
 import { t } from '@/i18n';
 import { formatDayMonth } from '@/lib/format';
@@ -26,33 +27,35 @@ const SPORT_OF: Record<RecordKind, Sport> = {
 export function PersonalBests({ bests }: { bests: PersonalBestEntry[] }) {
   if (bests.length === 0) return null;
   return (
-    <View style={styles.root} testID="personal-bests">
-      <View style={styles.titleRow}>
-        <Ionicons name="trophy" size={14} color={colors.record} />
-        <Text style={[type.section, styles.text]}>{t.records.title}</Text>
-      </View>
-      <View style={styles.card}>
-        {bests.map((best, i) => {
-          const sport = SPORT_OF[best.kind];
-          const value = formatRecordValue(best.kind, best.value);
-          return (
-            <View key={best.kind} style={[styles.row, i > 0 && styles.divider]}>
-              <View style={styles.icon}>
-                <SportIcon sport={sport} size={16} />
+    <FontCap max={FONT_SCALE.tight}>
+      <View style={styles.root} testID="personal-bests">
+        <View style={styles.titleRow}>
+          <Ionicons name="trophy" size={14} color={colors.record} />
+          <Text style={[type.section, styles.text]}>{t.records.title}</Text>
+        </View>
+        <View style={styles.card}>
+          {bests.map((best, i) => {
+            const sport = SPORT_OF[best.kind];
+            const value = formatRecordValue(best.kind, best.value);
+            return (
+              <View key={best.kind} style={[styles.row, i > 0 && styles.divider]}>
+                <View style={styles.icon}>
+                  <SportIcon sport={sport} size={16} />
+                </View>
+                <View style={styles.grow}>
+                  <Text style={[type.bodyBold, styles.text]}>{t.records.kinds[best.kind]}</Text>
+                  <Text style={[type.caption, styles.dim]}>{formatDayMonth(berlinDate(new Date(best.createdAt)))}</Text>
+                </View>
+                <Text style={[type.heading, styles.text]}>
+                  {value.value}
+                  {value.unit ? <Text style={[type.caption, styles.muted]}>{` ${value.unit}`}</Text> : null}
+                </Text>
               </View>
-              <View style={styles.grow}>
-                <Text style={[type.bodyBold, styles.text]}>{t.records.kinds[best.kind]}</Text>
-                <Text style={[type.caption, styles.dim]}>{formatDayMonth(berlinDate(new Date(best.createdAt)))}</Text>
-              </View>
-              <Text style={[type.heading, styles.text]}>
-                {value.value}
-                {value.unit ? <Text style={[type.caption, styles.muted]}>{` ${value.unit}`}</Text> : null}
-              </Text>
-            </View>
-          );
-        })}
+            );
+          })}
+        </View>
       </View>
-    </View>
+    </FontCap>
   );
 }
 

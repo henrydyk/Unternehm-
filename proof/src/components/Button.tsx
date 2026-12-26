@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import { colors, radius, spacing, type } from '@/theme';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -31,29 +32,31 @@ const foreground: Record<Variant, string> = {
 export function Button({ label, onPress, variant = 'primary', disabled, loading, testID }: ButtonProps) {
   const inactive = disabled || loading;
   return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!inactive, busy: !!loading }}
-      disabled={inactive}
-      onPress={() => {
-        if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        onPress();
-      }}
-      style={({ pressed }) => [
-        styles.base,
-        { backgroundColor: background[variant] },
-        variant === 'ghost' && styles.ghost,
-        inactive && styles.disabled,
-        pressed && styles.pressed,
-      ]}
-    >
-      {loading ? (
-        <ActivityIndicator color={foreground[variant]} />
-      ) : (
-        <Text style={[type.bodyBold, styles.label, { color: foreground[variant] }]}>{label}</Text>
-      )}
-    </Pressable>
+    <FontCap max={FONT_SCALE.tight}>
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !!inactive, busy: !!loading }}
+        disabled={inactive}
+        onPress={() => {
+          if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          onPress();
+        }}
+        style={({ pressed }) => [
+          styles.base,
+          { backgroundColor: background[variant] },
+          variant === 'ghost' && styles.ghost,
+          inactive && styles.disabled,
+          pressed && styles.pressed,
+        ]}
+      >
+        {loading ? (
+          <ActivityIndicator color={foreground[variant]} />
+        ) : (
+          <Text style={[type.bodyBold, styles.label, { color: foreground[variant] }]}>{label}</Text>
+        )}
+      </Pressable>
+    </FontCap>
   );
 }
 

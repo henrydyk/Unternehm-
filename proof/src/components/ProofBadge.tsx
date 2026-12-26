@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import { t } from '@/i18n';
 import { colors, radius, spacing } from '@/theme';
 
@@ -10,15 +11,21 @@ import { colors, radius, spacing } from '@/theme';
  */
 export function ProofBadge({ compact = false, onPhoto = false }: { compact?: boolean; onPhoto?: boolean }) {
   return (
-    <View
-      style={[styles.badge, onPhoto ? styles.photo : styles.solid, compact && styles.compact]}
-      accessibilityLabel={t.post.verified}
-    >
-      <Ionicons name="checkmark-circle" size={compact ? 14 : 15} color={onPhoto ? colors.accent : colors.accentText} />
-      {!compact ? (
-        <Text style={[styles.text, { color: onPhoto ? colors.text : colors.accentText }]}>{t.post.verified}</Text>
-      ) : null}
-    </View>
+    <FontCap max={FONT_SCALE.tight}>
+      <View
+        style={[styles.badge, onPhoto ? styles.photo : styles.solid, compact && styles.compact]}
+        accessibilityLabel={t.post.verified}
+      >
+        <Ionicons
+          name="checkmark-circle"
+          size={compact ? 14 : 15}
+          color={onPhoto ? colors.accent : colors.accentText}
+        />
+        {!compact ? (
+          <Text style={[styles.text, { color: onPhoto ? colors.text : colors.accentText }]}>{t.post.verified}</Text>
+        ) : null}
+      </View>
+    </FontCap>
   );
 }
 

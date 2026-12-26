@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter, type Href } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { useLanguage } from '@/components/LanguageProvider';
@@ -9,6 +9,7 @@ import { ReminderSettings } from '@/components/ReminderSettings';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Sheet, SheetAction } from '@/components/Sheet';
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import { VisibilityPicker } from '@/components/VisibilityPicker';
 import { dataStore } from '@/data';
 import type { PostVisibility } from '@/data/types';
@@ -162,17 +163,19 @@ function Row({
   const router = useRouter();
   const color = danger ? colors.danger : colors.text;
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => (href ? router.push(href) : onPress?.())}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-      testID={testID}
-    >
-      <Ionicons name={icon} size={22} color={color} />
-      <Text style={[type.bodyBold, styles.rowLabel, { color }]}>{label}</Text>
-      {value ? <Text style={[type.body, styles.muted]}>{value}</Text> : null}
-      {href || value ? <Ionicons name="chevron-forward" size={18} color={colors.textDim} /> : null}
-    </Pressable>
+    <FontCap max={FONT_SCALE.tight}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => (href ? router.push(href) : onPress?.())}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        testID={testID}
+      >
+        <Ionicons name={icon} size={22} color={color} />
+        <Text style={[type.bodyBold, styles.rowLabel, { color }]}>{label}</Text>
+        {value ? <Text style={[type.body, styles.muted]}>{value}</Text> : null}
+        {href || value ? <Ionicons name="chevron-forward" size={18} color={colors.textDim} /> : null}
+      </Pressable>
+    </FontCap>
   );
 }
 

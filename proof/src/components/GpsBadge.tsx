@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { TrackPoint } from '@/data/types';
 import { t } from '@/i18n';
 import { colors, radius, spacing, type } from '@/theme';
@@ -13,10 +14,12 @@ export function GpsBadge({ fix }: { fix: TrackPoint | null }) {
   const label =
     accuracy === null ? t.activity.gps.searching : good ? t.activity.gps.good(accuracy) : t.activity.gps.weak(accuracy);
   return (
-    <View style={[styles.pill, { borderColor: tint }]} accessibilityLiveRegion="polite">
-      <View style={[styles.dot, { backgroundColor: tint }]} />
-      <Text style={[type.caption, { color: tint }]}>{label}</Text>
-    </View>
+    <FontCap max={FONT_SCALE.tight}>
+      <View style={[styles.pill, { borderColor: tint }]} accessibilityLiveRegion="polite">
+        <View style={[styles.dot, { backgroundColor: tint }]} />
+        <Text style={[type.caption, { color: tint }]}>{label}</Text>
+      </View>
+    </FontCap>
   );
 }
 

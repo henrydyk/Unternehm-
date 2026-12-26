@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { Activity, LatLng, RecordKind } from '@/data/types';
 import { t } from '@/i18n';
 import { formatDuration, formatKm, formatMeters, formatPace, formatPacePer100m, formatSpeedKmh } from '@/lib/format';
@@ -58,29 +59,31 @@ interface StatCardProps {
 export function StatCard({ activity, showBadge = true, route, records = [] }: StatCardProps) {
   const stats = statsFor(activity);
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <View style={styles.sport}>
-          <SportIcon sport={activity.sport} size={18} />
-          <Text style={[type.bodyBold, styles.sportName]}>{t.sports[activity.sport]}</Text>
-        </View>
-        {showBadge ? <ProofBadge /> : null}
-      </View>
-      {records.length > 0 ? (
-        <View style={styles.record} testID="post-record">
-          <Ionicons name="trophy" size={14} color={colors.record} />
-          <Text style={[type.caption, styles.recordText]}>{t.records.newRecord(recordLabels(records))}</Text>
-        </View>
-      ) : null}
-      <View style={styles.stats}>
-        {stats.map((s) => (
-          <View key={s.label} style={styles.stat}>
-            <BigNumber value={s.value} unit={s.unit} label={s.label} size="numberSm" />
+    <FontCap max={FONT_SCALE.tight}>
+      <View style={styles.card}>
+        <View style={styles.header}>
+          <View style={styles.sport}>
+            <SportIcon sport={activity.sport} size={18} />
+            <Text style={[type.bodyBold, styles.sportName]}>{t.sports[activity.sport]}</Text>
           </View>
-        ))}
+          {showBadge ? <ProofBadge /> : null}
+        </View>
+        {records.length > 0 ? (
+          <View style={styles.record} testID="post-record">
+            <Ionicons name="trophy" size={14} color={colors.record} />
+            <Text style={[type.caption, styles.recordText]}>{t.records.newRecord(recordLabels(records))}</Text>
+          </View>
+        ) : null}
+        <View style={styles.stats}>
+          {stats.map((s) => (
+            <View key={s.label} style={styles.stat}>
+              <BigNumber value={s.value} unit={s.unit} label={s.label} size="numberSm" />
+            </View>
+          ))}
+        </View>
+        {route ? <RouteMap route={route} sport={activity.sport} height={150} style={styles.map} /> : null}
       </View>
-      {route ? <RouteMap route={route} sport={activity.sport} height={150} style={styles.map} /> : null}
-    </View>
+    </FontCap>
   );
 }
 

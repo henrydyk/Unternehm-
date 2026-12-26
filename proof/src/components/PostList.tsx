@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { useSession } from '@/data/session';
 import type { FeedItem, FriendRelation, FriendRequest, Post, ReactionEmoji } from '@/data/types';

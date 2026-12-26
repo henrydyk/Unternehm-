@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
@@ -8,6 +8,7 @@ import { RecapCard } from '@/components/RecapCard';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { STORY_ASPECT } from '@/components/StoryCard';
+import { Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';

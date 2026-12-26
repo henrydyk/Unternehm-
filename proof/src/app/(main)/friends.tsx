@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { ModerationSheet, type ModerationTarget } from '@/components/ModerationSheet';
@@ -10,6 +10,7 @@ import { QrCode } from '@/components/QrCode';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Sheet } from '@/components/Sheet';
+import { FONT_SCALE, Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import type { FriendRelation, FriendRequest, PublicProfile, UserSearchResult } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
@@ -118,6 +119,7 @@ export default function FriendsScreen() {
       <Section title={t.friends.addTitle}>
         <View style={styles.searchRow}>
           <TextInput
+            maxFontSizeMultiplier={FONT_SCALE.tight}
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={() => runSearch()}

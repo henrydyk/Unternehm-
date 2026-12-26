@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -18,6 +17,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ModerationSheet, type ExtraAction } from '@/components/ModerationSheet';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SportIcon } from '@/components/SportIcon';
+import { FONT_SCALE, Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { DataStoreError } from '@/data/DataStore';
 import { useSession } from '@/data/session';
@@ -139,6 +139,7 @@ export default function CommentsScreen() {
           {error ? <Text style={[type.caption, styles.error]}>{error}</Text> : null}
           <View style={styles.inputRow}>
             <TextInput
+              maxFontSizeMultiplier={FONT_SCALE.tight}
               value={text}
               onChangeText={setText}
               placeholder={t.comments.placeholder}

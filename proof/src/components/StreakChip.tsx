@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { PublicProfile } from '@/data/types';
 import { t } from '@/i18n';
 import { colors, spacing, type } from '@/theme';
@@ -16,17 +17,19 @@ export function StreakChip({ profile }: { profile: Pick<PublicProfile, 'streakCu
   const done = profile.lastProofDate === today;
 
   return (
-    <Pressable
-      onPress={() => router.navigate('/profile')}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel={done ? t.feed.streakDone(streak) : t.feed.streakOpen(streak)}
-      style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-      testID="streak-chip"
-    >
-      <Ionicons name={done ? 'flame' : 'flame-outline'} size={22} color={done ? colors.accent : colors.textMuted} />
-      <Text style={[type.numberSm, styles.number]}>{streak}</Text>
-    </Pressable>
+    <FontCap max={FONT_SCALE.tight}>
+      <Pressable
+        onPress={() => router.navigate('/profile')}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={done ? t.feed.streakDone(streak) : t.feed.streakOpen(streak)}
+        style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+        testID="streak-chip"
+      >
+        <Ionicons name={done ? 'flame' : 'flame-outline'} size={22} color={done ? colors.accent : colors.textMuted} />
+        <Text style={[type.numberSm, styles.number]}>{streak}</Text>
+      </Pressable>
+    </FontCap>
   );
 }
 

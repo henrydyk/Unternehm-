@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { LiveReactionItem } from '@/data/types';
 import { t } from '@/i18n';
 import { colors, spacing, type } from '@/theme';
@@ -11,9 +12,11 @@ const SHOWN = 4;
 /** Round selfie, like a small avatar. */
 export function LiveBubble({ item, size = 30 }: { item: LiveReactionItem; size?: number }) {
   return (
-    <View style={[styles.bubble, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Photo uri={item.photoUrl} front />
-    </View>
+    <FontCap max={FONT_SCALE.tight}>
+      <View style={[styles.bubble, { width: size, height: size, borderRadius: size / 2 }]}>
+        <Photo uri={item.photoUrl} front />
+      </View>
+    </FontCap>
   );
 }
 
@@ -21,23 +24,25 @@ export function LiveBubble({ item, size = 30 }: { item: LiveReactionItem; size?:
 export function LiveReactionStrip({ items, onPress }: { items: LiveReactionItem[]; onPress: () => void }) {
   if (items.length === 0) return null;
   return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={6}
-      accessibilityRole="button"
-      accessibilityLabel={t.live.count(items.length)}
-      testID="post-live-reactions"
-      style={({ pressed }) => [styles.strip, pressed && styles.pressed]}
-    >
-      <View style={styles.stack}>
-        {items.slice(0, SHOWN).map((item, i) => (
-          <View key={item.user.id} style={[styles.stacked, i > 0 && styles.overlap]}>
-            <LiveBubble item={item} />
-          </View>
-        ))}
-      </View>
-      <Text style={[type.caption, styles.count]}>{t.live.count(items.length)}</Text>
-    </Pressable>
+    <FontCap max={FONT_SCALE.tight}>
+      <Pressable
+        onPress={onPress}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel={t.live.count(items.length)}
+        testID="post-live-reactions"
+        style={({ pressed }) => [styles.strip, pressed && styles.pressed]}
+      >
+        <View style={styles.stack}>
+          {items.slice(0, SHOWN).map((item, i) => (
+            <View key={item.user.id} style={[styles.stacked, i > 0 && styles.overlap]}>
+              <LiveBubble item={item} />
+            </View>
+          ))}
+        </View>
+        <Text style={[type.caption, styles.count]}>{t.live.count(items.length)}</Text>
+      </Pressable>
+    </FontCap>
   );
 }
 

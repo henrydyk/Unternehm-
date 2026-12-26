@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { FONT_SCALE, Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
@@ -27,6 +28,7 @@ export default function DeleteAccountScreen() {
         <View style={styles.confirm}>
           <Text style={[type.caption, styles.muted]}>{t.settings.deleteConfirmHint(me.username)}</Text>
           <TextInput
+            maxFontSizeMultiplier={FONT_SCALE.tight}
             value={confirm}
             onChangeText={setConfirm}
             autoCapitalize="none"

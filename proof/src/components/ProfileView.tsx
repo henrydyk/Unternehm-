@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { FeedItem, PersonalBestEntry, PublicProfile } from '@/data/types';
 import { useProofLock } from '@/hooks/useProofLock';
 import { t } from '@/i18n';
@@ -96,17 +97,19 @@ export function ProfileView({
         </View>
       </View>
 
-      <View style={styles.statsRow} testID="profile-stats">
-        <Stat
-          value={streak}
-          label={t.profile.streakDays(streak)}
-          icon={<Ionicons name="flame" size={26} color={streak > 0 ? colors.accent : colors.textDim} />}
-        />
-        <View style={styles.divider} />
-        <Stat value={profile.streakBest} label={t.profile.best} />
-        <View style={styles.divider} />
-        <Stat value={posts.length} label={t.profile.proofs} />
-      </View>
+      <FontCap max={FONT_SCALE.tight}>
+        <View style={styles.statsRow} testID="profile-stats">
+          <Stat
+            value={streak}
+            label={t.profile.streakDays(streak)}
+            icon={<Ionicons name="flame" size={26} color={streak > 0 ? colors.accent : colors.textDim} />}
+          />
+          <View style={styles.divider} />
+          <Stat value={profile.streakBest} label={t.profile.best} />
+          <View style={styles.divider} />
+          <Stat value={posts.length} label={t.profile.proofs} />
+        </View>
+      </FontCap>
 
       {own ? (
         <View style={styles.status}>

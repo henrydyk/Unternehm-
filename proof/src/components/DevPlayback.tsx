@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import { dataStore, type ActivitySubmission } from '@/data';
 import type { Activity, Sport } from '@/data/types';
 import { CHECKIN_SCENARIOS, GPS_SCENARIOS, type CheckinScenario, type GpsScenario } from '@/dev/testRoutes';

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { ChallengeMetric, ChallengeView, LeaderboardRow } from '@/data/types';
 import { t } from '@/i18n';
 import { challengeTimeLabel, formatChallengeValue } from '@/lib/challenge';
@@ -18,9 +19,11 @@ export const METRIC_ICONS: Record<ChallengeMetric, ComponentProps<typeof Ionicon
 
 export function MetricIcon({ metric, size = 44 }: { metric: ChallengeMetric; size?: number }) {
   return (
-    <View style={[styles.metricIcon, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Ionicons name={METRIC_ICONS[metric]} size={size * 0.5} color={colors.text} />
-    </View>
+    <FontCap max={FONT_SCALE.tight}>
+      <View style={[styles.metricIcon, { width: size, height: size, borderRadius: size / 2 }]}>
+        <Ionicons name={METRIC_ICONS[metric]} size={size * 0.5} color={colors.text} />
+      </View>
+    </FontCap>
   );
 }
 
@@ -43,48 +46,50 @@ export function ChallengeCard({ view, today, onPress, actions }: ChallengeCardPr
   const mine = me ? formatChallengeValue(challenge.metric, me.value) : null;
 
   return (
-    <View style={styles.card}>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`${challenge.name}, ${meta}, ${when}`}
-        style={({ pressed }) => [styles.cardMain, pressed && styles.pressed]}
-        testID={`challenge-${challenge.name}`}
-      >
-        <MetricIcon metric={challenge.metric} />
-        <View style={styles.grow}>
-          <Text style={[type.bodyBold, styles.text]} numberOfLines={1}>
-            {challenge.name}
-          </Text>
-          <Text style={[type.caption, styles.muted]} numberOfLines={1}>
-            {meta}
-          </Text>
-          <Text style={[type.caption, finished ? styles.muted : styles.accent]} numberOfLines={1}>
-            {when}
-            {view.membership === 'invited' && view.creatorUsername ? (
-              <Text style={styles.muted}> · {t.challenges.by(view.creatorUsername)}</Text>
-            ) : null}
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.textDim} />
-      </Pressable>
-      {me && mine && started ? (
-        <View style={styles.cardScore}>
-          <Text style={[type.caption, styles.text, styles.grow]}>
-            {me.rank === 1 ? '🏆 ' : ''}
-            {t.challenges.rank(me.rank, leaderboard.length)}
-          </Text>
-          <Text style={[type.numberSm, styles.text]}>{mine.value}</Text>
-          <Text style={[type.caption, styles.muted]}>{mine.unit}</Text>
-        </View>
-      ) : null}
-      {me && !started ? (
-        <View style={styles.cardScore}>
-          <Text style={[type.caption, styles.muted]}>{t.challenges.members(leaderboard.length)}</Text>
-        </View>
-      ) : null}
-      {actions ? <View style={styles.actions}>{actions}</View> : null}
-    </View>
+    <FontCap max={FONT_SCALE.tight}>
+      <View style={styles.card}>
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${challenge.name}, ${meta}, ${when}`}
+          style={({ pressed }) => [styles.cardMain, pressed && styles.pressed]}
+          testID={`challenge-${challenge.name}`}
+        >
+          <MetricIcon metric={challenge.metric} />
+          <View style={styles.grow}>
+            <Text style={[type.bodyBold, styles.text]} numberOfLines={1}>
+              {challenge.name}
+            </Text>
+            <Text style={[type.caption, styles.muted]} numberOfLines={1}>
+              {meta}
+            </Text>
+            <Text style={[type.caption, finished ? styles.muted : styles.accent]} numberOfLines={1}>
+              {when}
+              {view.membership === 'invited' && view.creatorUsername ? (
+                <Text style={styles.muted}> · {t.challenges.by(view.creatorUsername)}</Text>
+              ) : null}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color={colors.textDim} />
+        </Pressable>
+        {me && mine && started ? (
+          <View style={styles.cardScore}>
+            <Text style={[type.caption, styles.text, styles.grow]}>
+              {me.rank === 1 ? '🏆 ' : ''}
+              {t.challenges.rank(me.rank, leaderboard.length)}
+            </Text>
+            <Text style={[type.numberSm, styles.text]}>{mine.value}</Text>
+            <Text style={[type.caption, styles.muted]}>{mine.unit}</Text>
+          </View>
+        ) : null}
+        {me && !started ? (
+          <View style={styles.cardScore}>
+            <Text style={[type.caption, styles.muted]}>{t.challenges.members(leaderboard.length)}</Text>
+          </View>
+        ) : null}
+        {actions ? <View style={styles.actions}>{actions}</View> : null}
+      </View>
+    </FontCap>
   );
 }
 
@@ -97,37 +102,39 @@ interface LeaderboardProps {
 /** Ranked members; my own row is highlighted. Ties share a place. */
 export function Leaderboard({ metric, rows, onPressRow }: LeaderboardProps) {
   return (
-    <View style={styles.board} testID="leaderboard">
-      {rows.map((row) => {
-        const v = formatChallengeValue(metric, row.value);
-        return (
-          <Pressable
-            key={row.userId}
-            onPress={onPressRow && !row.isMe ? () => onPressRow(row) : undefined}
-            disabled={!onPressRow || row.isMe}
-            accessibilityLabel={`${t.challenges.rank(row.rank, rows.length)}: ${row.username}, ${v.value} ${v.unit}`}
-            style={({ pressed }) => [styles.row, row.isMe && styles.rowMe, pressed && styles.pressed]}
-          >
-            <Text style={[type.numberSm, styles.rank, row.rank === 1 && row.value > 0 && styles.first]}>
-              {row.rank}
-            </Text>
-            <Avatar username={row.username} size={36} />
-            <View style={[styles.grow, styles.nameRow]}>
-              <Text style={[type.bodyBold, styles.text, styles.shrink]} numberOfLines={1}>
-                {row.username}
+    <FontCap max={FONT_SCALE.tight}>
+      <View style={styles.board} testID="leaderboard">
+        {rows.map((row) => {
+          const v = formatChallengeValue(metric, row.value);
+          return (
+            <Pressable
+              key={row.userId}
+              onPress={onPressRow && !row.isMe ? () => onPressRow(row) : undefined}
+              disabled={!onPressRow || row.isMe}
+              accessibilityLabel={`${t.challenges.rank(row.rank, rows.length)}: ${row.username}, ${v.value} ${v.unit}`}
+              style={({ pressed }) => [styles.row, row.isMe && styles.rowMe, pressed && styles.pressed]}
+            >
+              <Text style={[type.numberSm, styles.rank, row.rank === 1 && row.value > 0 && styles.first]}>
+                {row.rank}
               </Text>
-              {row.isMe ? (
-                <View style={styles.youTag}>
-                  <Text style={[type.label, styles.youText]}>{t.challenges.you}</Text>
-                </View>
-              ) : null}
-            </View>
-            <Text style={[type.numberSm, styles.text]}>{v.value}</Text>
-            <Text style={[type.caption, styles.muted, styles.unit]}>{v.unit}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
+              <Avatar username={row.username} size={36} />
+              <View style={[styles.grow, styles.nameRow]}>
+                <Text style={[type.bodyBold, styles.text, styles.shrink]} numberOfLines={1}>
+                  {row.username}
+                </Text>
+                {row.isMe ? (
+                  <View style={styles.youTag}>
+                    <Text style={[type.label, styles.youText]}>{t.challenges.you}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={[type.numberSm, styles.text]}>{v.value}</Text>
+              <Text style={[type.caption, styles.muted, styles.unit]}>{v.unit}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </FontCap>
   );
 }
 

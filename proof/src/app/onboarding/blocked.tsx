@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
 import { t } from '@/i18n';
 import { showDevTools } from '@/lib/devTools';
 import { resetAgeGate } from '@/services/ageGate';

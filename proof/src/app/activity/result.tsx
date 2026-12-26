@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { DevPlayback } from '@/components/DevPlayback';
@@ -9,6 +9,7 @@ import { ReasonList } from '@/components/ReasonList';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StatCard } from '@/components/StatCard';
+import { Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import type { Activity } from '@/data/types';
 import { useNow } from '@/hooks/useNow';

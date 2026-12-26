@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet } from 'react-native';
 
+import { Text } from '@/components/Text';
 import { colors, radius, spacing, type } from '@/theme';
 
 interface HoldButtonProps {

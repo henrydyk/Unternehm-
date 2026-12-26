@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SportTile, TileSpacer } from '@/components/SportTile';
 import { StreakStatus } from '@/components/StreakStatus';
+import { Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { SPORTS } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';

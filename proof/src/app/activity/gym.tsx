@@ -1,11 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { BigNumber } from '@/components/BigNumber';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import type { HealthWorkout } from '@/data/types';
 import { WORKOUT_SCENARIOS, type WorkoutScenario } from '@/dev/testWorkouts';
@@ -173,7 +174,13 @@ const styles = StyleSheet.create({
   error: { color: colors.danger },
   list: { gap: spacing.md, marginTop: spacing.xl },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  cardHeader: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    columnGap: spacing.sm,
+  },
   stats: { flexDirection: 'row', gap: spacing.lg },
   stat: { flex: 1 },
   note: { color: colors.textDim, marginTop: spacing.xl },

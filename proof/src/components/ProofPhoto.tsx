@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useState, type ReactNode } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import { SEED_PHOTO_SCHEME } from '@/data/seed';
 import { SPORTS, type Sport } from '@/data/types';
 import { t } from '@/i18n';

@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import { t } from '@/i18n';
 import { colors, spacing, type } from '@/theme';
 
@@ -25,32 +26,34 @@ export function ScreenHeader({ title, back = false, onBack, left, right, center 
   const router = useRouter();
   const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')));
   return (
-    <View style={styles.row}>
-      <View style={[styles.side, styles.left]}>
-        {back ? (
-          <Pressable
-            onPress={goBack}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={t.common.back}
-            style={styles.back}
-          >
-            <Ionicons name="chevron-back" size={28} color={colors.text} />
-          </Pressable>
-        ) : (
-          left
-        )}
+    <FontCap max={FONT_SCALE.tight}>
+      <View style={styles.row}>
+        <View style={[styles.side, styles.left]}>
+          {back ? (
+            <Pressable
+              onPress={goBack}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={t.common.back}
+              style={styles.back}
+            >
+              <Ionicons name="chevron-back" size={28} color={colors.text} />
+            </Pressable>
+          ) : (
+            left
+          )}
+        </View>
+        <View style={styles.center}>
+          {center ??
+            (title ? (
+              <Text style={[type.navTitle, styles.title]} numberOfLines={1} accessibilityRole="header">
+                {title}
+              </Text>
+            ) : null)}
+        </View>
+        <View style={[styles.side, styles.right]}>{right}</View>
       </View>
-      <View style={styles.center}>
-        {center ??
-          (title ? (
-            <Text style={[type.navTitle, styles.title]} numberOfLines={1} accessibilityRole="header">
-              {title}
-            </Text>
-          ) : null)}
-      </View>
-      <View style={[styles.side, styles.right]}>{right}</View>
-    </View>
+    </FontCap>
   );
 }
 

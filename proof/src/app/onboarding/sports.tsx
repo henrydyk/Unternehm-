@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { OnboardingStep } from '@/components/OnboardingStep';
 import { SportTile, TileSpacer } from '@/components/SportTile';
+import { Text } from '@/components/Text';
 import { dataStore, DataStoreError } from '@/data';
 import { SPORTS, type Sport } from '@/data/types';
 import { useOnboardingDraft } from '@/hooks/onboardingDraft';

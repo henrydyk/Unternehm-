@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
-import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import { showDevTools } from '@/lib/devTools';
 import { t } from '@/i18n';
 import type { LocationAccess } from '@/services/tracking';

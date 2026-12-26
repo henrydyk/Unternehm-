@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Pressable, StyleSheet, View } from 'react-native';
 
 import { BigNumber } from '@/components/BigNumber';
 import { Button } from '@/components/Button';
@@ -11,6 +11,7 @@ import { KeepScreenOn } from '@/components/KeepScreenOn';
 import { LocationBlocked } from '@/components/LocationBlocked';
 import { Screen } from '@/components/Screen';
 import { SportIcon } from '@/components/SportIcon';
+import { Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import type { TrackPoint } from '@/data/types';
 import { useNow } from '@/hooks/useNow';

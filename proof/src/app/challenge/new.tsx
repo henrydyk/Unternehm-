@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { METRIC_ICONS } from '@/components/ChallengeParts';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { FONT_SCALE, Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { CHALLENGE_METRICS, CHALLENGE_NAME_MAX, type ChallengeMetric } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
@@ -79,6 +80,7 @@ export default function NewChallengeScreen() {
 
       <Label>{t.challenges.nameLabel}</Label>
       <TextInput
+        maxFontSizeMultiplier={FONT_SCALE.tight}
         value={name}
         onChangeText={setName}
         placeholder={t.challenges.namePlaceholder}

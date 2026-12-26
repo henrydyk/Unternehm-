@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { forwardRef, type ComponentRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { FeedItem } from '@/data/types';
 import { t } from '@/i18n';
 import { formatDayMonth } from '@/lib/format';
@@ -39,77 +40,79 @@ export const StoryCard = forwardRef<ComponentRef<typeof View>, StoryCardProps>(f
   const day = formatDayMonth(berlinDate(new Date(item.post.createdAt)));
 
   return (
-    <View
-      ref={ref}
-      collapsable={false}
-      style={[
-        styles.card,
-        {
-          width,
-          height: width / STORY_ASPECT,
-          padding: px(24),
-          borderRadius: px(radius.xl),
-        },
-      ]}
-    >
-      <View style={styles.row}>
-        <Text style={[styles.logo, { fontSize: px(24), letterSpacing: px(3) }]}>{t.app.name.toUpperCase()}</Text>
-        {streak > 0 ? (
-          <View style={[styles.row, { gap: px(4) }]}>
-            <Ionicons name="flame" size={px(22)} color={colors.accent} />
-            <Text style={[styles.streak, { fontSize: px(22) }]}>{streak}</Text>
-          </View>
+    <FontCap max={FONT_SCALE.fixed}>
+      <View
+        ref={ref}
+        collapsable={false}
+        style={[
+          styles.card,
+          {
+            width,
+            height: width / STORY_ASPECT,
+            padding: px(24),
+            borderRadius: px(radius.xl),
+          },
+        ]}
+      >
+        <View style={styles.row}>
+          <Text style={[styles.logo, { fontSize: px(24), letterSpacing: px(3) }]}>{t.app.name.toUpperCase()}</Text>
+          {streak > 0 ? (
+            <View style={[styles.row, { gap: px(4) }]}>
+              <Ionicons name="flame" size={px(22)} color={colors.accent} />
+              <Text style={[styles.streak, { fontSize: px(22) }]}>{streak}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={{ marginTop: px(14) }}>
+          <ProofPhoto back={item.photos.back} front={item.photos.front} aspectRatio={4 / 5}>
+            <View style={[styles.badge, { top: px(12), right: px(12) }]}>
+              <ProofBadge />
+            </View>
+          </ProofPhoto>
+        </View>
+
+        <View style={[styles.row, styles.sportRow, { marginTop: px(16), gap: px(6) }]}>
+          <SportIcon sport={sport} size={px(16)} />
+          <Text
+            style={[
+              styles.label,
+              {
+                color: colors.text,
+                fontSize: px(12),
+                letterSpacing: px(1.4),
+              },
+            ]}
+          >
+            {t.sports[sport]} · {day}
+          </Text>
+          {item.post.records.length > 0 ? (
+            <View style={[styles.row, { marginLeft: 'auto', gap: px(4) }]}>
+              <Ionicons name="trophy" size={px(13)} color={colors.record} />
+              <Text style={[styles.label, { color: colors.record, fontSize: px(11), letterSpacing: px(1) }]}>
+                {t.records.story}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        {main ? (
+          <Text style={[styles.main, { fontSize: px(48), lineHeight: px(54), letterSpacing: px(-2) }]}>
+            {main.value}
+            {main.unit ? <Text style={[styles.unit, { fontSize: px(24) }]}> {main.unit}</Text> : null}
+          </Text>
         ) : null}
-      </View>
-
-      <View style={{ marginTop: px(14) }}>
-        <ProofPhoto back={item.photos.back} front={item.photos.front} aspectRatio={4 / 5}>
-          <View style={[styles.badge, { top: px(12), right: px(12) }]}>
-            <ProofBadge />
-          </View>
-        </ProofPhoto>
-      </View>
-
-      <View style={[styles.row, styles.sportRow, { marginTop: px(16), gap: px(6) }]}>
-        <SportIcon sport={sport} size={px(16)} />
-        <Text
-          style={[
-            styles.label,
-            {
-              color: colors.text,
-              fontSize: px(12),
-              letterSpacing: px(1.4),
-            },
-          ]}
-        >
-          {t.sports[sport]} · {day}
-        </Text>
-        {item.post.records.length > 0 ? (
-          <View style={[styles.row, { marginLeft: 'auto', gap: px(4) }]}>
-            <Ionicons name="trophy" size={px(13)} color={colors.record} />
-            <Text style={[styles.label, { color: colors.record, fontSize: px(11), letterSpacing: px(1) }]}>
-              {t.records.story}
-            </Text>
-          </View>
+        {rest.length > 0 ? (
+          <Text style={[styles.rest, { fontSize: px(17) }]}>
+            {rest.map((r) => `${r.value}${r.unit ? ` ${r.unit}` : ''}`).join('  ·  ')}
+          </Text>
         ) : null}
-      </View>
-      {main ? (
-        <Text style={[styles.main, { fontSize: px(48), lineHeight: px(54), letterSpacing: px(-2) }]}>
-          {main.value}
-          {main.unit ? <Text style={[styles.unit, { fontSize: px(24) }]}> {main.unit}</Text> : null}
-        </Text>
-      ) : null}
-      {rest.length > 0 ? (
-        <Text style={[styles.rest, { fontSize: px(17) }]}>
-          {rest.map((r) => `${r.value}${r.unit ? ` ${r.unit}` : ''}`).join('  ·  ')}
-        </Text>
-      ) : null}
 
-      <View style={[styles.row, styles.footer]}>
-        <Text style={[styles.name, { fontSize: px(15) }]}>@{item.author.username}</Text>
-        <Text style={[styles.claim, { fontSize: px(12) }]}>{t.share.claim}</Text>
+        <View style={[styles.row, styles.footer]}>
+          <Text style={[styles.name, { fontSize: px(15) }]}>@{item.author.username}</Text>
+          <Text style={[styles.claim, { fontSize: px(12) }]}>{t.share.claim}</Text>
+        </View>
       </View>
-    </View>
+    </FontCap>
   );
 });
 

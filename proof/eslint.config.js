@@ -7,4 +7,23 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*', 'supabase/*', 'coverage/*'],
   },
+  {
+    // Text with caps for the phone's text size: see src/components/Text.tsx.
+    files: ['src/**/*.tsx', 'src/**/*.ts'],
+    ignores: ['src/components/Text.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Text'],
+              message: "Use Text from '@/components/Text': it caps the phone's text size where layouts are fixed.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

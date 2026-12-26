@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { memo } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import type { FeedItem, FriendRelation, ReactionEmoji } from '@/data/types';
 import { t } from '@/i18n';
 import { formatTimeAgo } from '@/lib/format';

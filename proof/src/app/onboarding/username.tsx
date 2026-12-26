@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { OnboardingStep } from '@/components/OnboardingStep';
+import { FONT_SCALE, Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { useOnboardingDraft } from '@/hooks/onboardingDraft';
 import { t } from '@/i18n';
@@ -42,6 +43,7 @@ export default function UsernameScreen() {
       <View style={styles.inputWrap}>
         <Text style={[type.number, styles.at]}>@</Text>
         <TextInput
+          maxFontSizeMultiplier={FONT_SCALE.tight}
           value={value}
           onChangeText={(v) => {
             setValue(v.toLowerCase().replace(/\s/g, ''));

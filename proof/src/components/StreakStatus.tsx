@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import type { PublicProfile } from '@/data/types';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';

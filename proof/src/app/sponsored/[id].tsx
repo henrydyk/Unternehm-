@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Leaderboard } from '@/components/ChallengeParts';
@@ -11,6 +11,7 @@ import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Sheet, SheetAction } from '@/components/Sheet';
 import { ProgressBar, SponsorMark } from '@/components/SponsoredParts';
+import { Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { DataStoreError } from '@/data/DataStore';
 import { useFocusData } from '@/hooks/useFocusData';

@@ -1,6 +1,7 @@
 import { useState, type ComponentProps } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { useSession } from '@/data/session';
 import { REPORT_REASONS, type PublicProfile, type ReportReason, type ReportTargetType } from '@/data/types';

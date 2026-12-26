@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { forwardRef, type ComponentRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import { SPORTS } from '@/data/types';
 import { t } from '@/i18n';
 import { formatOneDecimal, type MonthRecap } from '@/lib/recap';
@@ -46,70 +47,72 @@ export const RecapCard = forwardRef<ComponentRef<typeof View>, RecapCardProps>(f
   ];
 
   return (
-    <View
-      ref={ref}
-      collapsable={false}
-      style={[styles.card, { width, height: width / STORY_ASPECT, padding: px(24), borderRadius: px(radius.xl) }]}
-      testID="recap-card"
-    >
-      <View style={styles.row}>
-        <Text style={[styles.logo, { fontSize: px(22), letterSpacing: px(3) }]}>{t.app.name.toUpperCase()}</Text>
-        <Text style={[styles.muted, { fontSize: px(13) }]}>
-          {monthName} {year}
-        </Text>
-      </View>
-
-      <Text
-        style={[styles.heading, { fontSize: px(34), lineHeight: px(40), marginTop: px(18), letterSpacing: px(-1) }]}
+    <FontCap max={FONT_SCALE.fixed}>
+      <View
+        ref={ref}
+        collapsable={false}
+        style={[styles.card, { width, height: width / STORY_ASPECT, padding: px(24), borderRadius: px(radius.xl) }]}
+        testID="recap-card"
       >
-        {t.recap.heading(monthName)}
-      </Text>
+        <View style={styles.row}>
+          <Text style={[styles.logo, { fontSize: px(22), letterSpacing: px(3) }]}>{t.app.name.toUpperCase()}</Text>
+          <Text style={[styles.muted, { fontSize: px(13) }]}>
+            {monthName} {year}
+          </Text>
+        </View>
 
-      <View style={[styles.grid, { gap, marginTop: px(16) }]}>
-        {shown.map((item, i) => (
-          <View
-            key={item.post.id}
-            style={[styles.tile, { width: tileWidth, height: tileWidth * (4 / 3), borderRadius: px(8) }]}
-          >
-            <Photo uri={item.photos.back} front={false} />
-            {i === shown.length - 1 && hidden > 0 ? (
-              <View style={styles.moreTile}>
-                <Text style={[styles.moreText, { fontSize: px(18) }]}>+{hidden}</Text>
-              </View>
-            ) : null}
-          </View>
-        ))}
-        {shown.length === 0 ? (
-          <View style={[styles.noPhotos, { height: tileWidth * (4 / 3), borderRadius: px(8) }]}>
-            <Ionicons name="lock-closed-outline" size={px(20)} color={colors.textDim} />
-          </View>
-        ) : null}
-      </View>
+        <Text
+          style={[styles.heading, { fontSize: px(34), lineHeight: px(40), marginTop: px(18), letterSpacing: px(-1) }]}
+        >
+          {t.recap.heading(monthName)}
+        </Text>
 
-      <View style={[styles.stats, { marginTop: 'auto', gap: px(10) }]}>
-        {stats.map((stat) => (
-          <View key={stat.label} style={[styles.stat, { padding: px(12), borderRadius: px(12) }]}>
-            <Text style={[styles.value, { fontSize: px(30), lineHeight: px(34), letterSpacing: px(-1) }]}>
-              {stat.value}
-            </Text>
-            <Text style={[styles.muted, { fontSize: px(12) }]}>{stat.label}</Text>
-          </View>
-        ))}
-      </View>
+        <View style={[styles.grid, { gap, marginTop: px(16) }]}>
+          {shown.map((item, i) => (
+            <View
+              key={item.post.id}
+              style={[styles.tile, { width: tileWidth, height: tileWidth * (4 / 3), borderRadius: px(8) }]}
+            >
+              <Photo uri={item.photos.back} front={false} />
+              {i === shown.length - 1 && hidden > 0 ? (
+                <View style={styles.moreTile}>
+                  <Text style={[styles.moreText, { fontSize: px(18) }]}>+{hidden}</Text>
+                </View>
+              ) : null}
+            </View>
+          ))}
+          {shown.length === 0 ? (
+            <View style={[styles.noPhotos, { height: tileWidth * (4 / 3), borderRadius: px(8) }]}>
+              <Ionicons name="lock-closed-outline" size={px(20)} color={colors.textDim} />
+            </View>
+          ) : null}
+        </View>
 
-      <View style={[styles.row, { marginTop: px(14) }]}>
-        <View style={[styles.sports, { gap: px(12) }]}>
-          {SPORTS.filter((sport) => recap.bySport[sport] > 0).map((sport) => (
-            <View key={sport} style={[styles.sports, { gap: px(4) }]}>
-              <SportIcon sport={sport} size={px(16)} />
-              <Text style={[styles.sportCount, { fontSize: px(14) }]}>{recap.bySport[sport]}</Text>
+        <View style={[styles.stats, { marginTop: 'auto', gap: px(10) }]}>
+          {stats.map((stat) => (
+            <View key={stat.label} style={[styles.stat, { padding: px(12), borderRadius: px(12) }]}>
+              <Text style={[styles.value, { fontSize: px(30), lineHeight: px(34), letterSpacing: px(-1) }]}>
+                {stat.value}
+              </Text>
+              <Text style={[styles.muted, { fontSize: px(12) }]}>{stat.label}</Text>
             </View>
           ))}
         </View>
-        <Text style={[styles.name, { fontSize: px(14) }]}>@{username}</Text>
+
+        <View style={[styles.row, { marginTop: px(14) }]}>
+          <View style={[styles.sports, { gap: px(12) }]}>
+            {SPORTS.filter((sport) => recap.bySport[sport] > 0).map((sport) => (
+              <View key={sport} style={[styles.sports, { gap: px(4) }]}>
+                <SportIcon sport={sport} size={px(16)} />
+                <Text style={[styles.sportCount, { fontSize: px(14) }]}>{recap.bySport[sport]}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={[styles.name, { fontSize: px(14) }]}>@{username}</Text>
+        </View>
+        <Text style={[styles.claim, { fontSize: px(11), marginTop: px(6) }]}>{t.share.claim}</Text>
       </View>
-      <Text style={[styles.claim, { fontSize: px(11), marginTop: px(6) }]}>{t.share.claim}</Text>
-    </View>
+    </FontCap>
   );
 });
 

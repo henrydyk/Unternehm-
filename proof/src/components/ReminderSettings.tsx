@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { Text } from '@/components/Text';
 import { t } from '@/i18n';
 import { REMINDER_HOURS, type ReminderSettings as Settings } from '@/lib/reminders';
 import { getReminderSettings, REMINDERS_AVAILABLE, saveReminderSettings, syncReminders } from '@/services/reminders';

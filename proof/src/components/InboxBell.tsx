@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { unreadCount } from '@/data/inbox';
 import { useFocusData } from '@/hooks/useFocusData';
@@ -21,21 +22,23 @@ export function InboxBell() {
   const router = useRouter();
   const { data: unread = 0 } = useFocusData(loadUnread);
   return (
-    <Pressable
-      onPress={() => router.push('/inbox')}
-      accessibilityRole="button"
-      accessibilityLabel={t.inbox.bell(unread)}
-      hitSlop={10}
-      style={styles.bell}
-      testID="inbox-bell"
-    >
-      <Ionicons name={unread > 0 ? 'notifications' : 'notifications-outline'} size={24} color={colors.text} />
-      {unread > 0 ? (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
-        </View>
-      ) : null}
-    </Pressable>
+    <FontCap max={FONT_SCALE.tight}>
+      <Pressable
+        onPress={() => router.push('/inbox')}
+        accessibilityRole="button"
+        accessibilityLabel={t.inbox.bell(unread)}
+        hitSlop={10}
+        style={styles.bell}
+        testID="inbox-bell"
+      >
+        <Ionicons name={unread > 0 ? 'notifications' : 'notifications-outline'} size={24} color={colors.text} />
+        {unread > 0 ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+    </FontCap>
   );
 }
 

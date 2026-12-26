@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SportIcon } from '@/components/SportIcon';
+import { FONT_SCALE, Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
@@ -41,7 +42,9 @@ export default function TestUserScreen() {
             >
               <Avatar username={user.username} size={48} />
               <View style={styles.info}>
-                <Text style={[type.bodyBold, styles.name]}>{user.username}</Text>
+                <Text style={[type.bodyBold, styles.name]} maxFontSizeMultiplier={FONT_SCALE.tight}>
+                  {user.username}
+                </Text>
                 <View style={styles.sports}>
                   {user.favoriteSports.map((s) => (
                     <SportIcon key={s} sport={s} size={16} />

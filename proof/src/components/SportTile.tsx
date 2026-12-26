@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { Sport } from '@/data/types';
 import { t } from '@/i18n';
 import { colors, radius, spacing, type } from '@/theme';
@@ -21,41 +22,48 @@ interface SportTileProps {
 /** Big square tile, two per row. */
 export function SportTile({ sport, selected = false, onPress, note, compact = false }: SportTileProps) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      accessibilityLabel={t.sportsLong[sport]}
-      onPress={() => {
-        if (Platform.OS !== 'web') void Haptics.selectionAsync();
-        onPress();
-      }}
-      style={({ pressed }) => [
-        styles.tile,
-        compact && styles.compact,
-        selected && styles.selected,
-        pressed && styles.pressed,
-      ]}
-    >
-      <View style={[styles.icon, compact && styles.iconCompact]}>
-        <SportIcon sport={sport} size={compact ? 18 : 30} color={colors.text} />
-        {selected && compact ? (
-          <View style={styles.checkCompact}>
-            <Ionicons name="checkmark" size={12} color={colors.onPrimary} />
+    <FontCap max={FONT_SCALE.tight}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ selected }}
+        accessibilityLabel={t.sportsLong[sport]}
+        onPress={() => {
+          if (Platform.OS !== 'web') void Haptics.selectionAsync();
+          onPress();
+        }}
+        style={({ pressed }) => [
+          styles.tile,
+          compact && styles.compact,
+          selected && styles.selected,
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={[styles.icon, compact && styles.iconCompact]}>
+          <SportIcon sport={sport} size={compact ? 18 : 30} color={colors.text} />
+          {selected && compact ? (
+            <View style={styles.checkCompact}>
+              <Ionicons name="checkmark" size={12} color={colors.onPrimary} />
+            </View>
+          ) : null}
+        </View>
+        <View style={compact && styles.nameCompact}>
+          <Text
+            style={[compact ? [type.bodyBold, styles.nameSmall] : type.heading, styles.name]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+          >
+            {t.sportsTile[sport]}
+          </Text>
+          {note ? <Text style={[type.caption, styles.note]}>{note}</Text> : null}
+        </View>
+        {selected && !compact ? (
+          <View style={styles.check}>
+            <Ionicons name="checkmark" size={16} color={colors.onPrimary} />
           </View>
         ) : null}
-      </View>
-      <View style={compact && styles.nameCompact}>
-        <Text style={[compact ? [type.bodyBold, styles.nameSmall] : type.heading, styles.name]} numberOfLines={1}>
-          {t.sportsTile[sport]}
-        </Text>
-        {note ? <Text style={[type.caption, styles.note]}>{note}</Text> : null}
-      </View>
-      {selected && !compact ? (
-        <View style={styles.check}>
-          <Ionicons name="checkmark" size={16} color={colors.onPrimary} />
-        </View>
-      ) : null}
-    </Pressable>
+      </Pressable>
+    </FontCap>
   );
 }
 

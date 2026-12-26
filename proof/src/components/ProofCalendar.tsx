@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { FeedItem } from '@/data/types';
 import { t } from '@/i18n';
 import { addMonths, CALENDAR_MONTHS, countProofDaysInMonth, monthOf, monthWeeks, type MonthDay } from '@/lib/calendar';
@@ -37,59 +38,61 @@ export function ProofCalendar({ days, posts, today, onPressDay, onShareMonth }: 
   const [year, m] = month.split('-').map(Number) as [number, number];
 
   return (
-    <View style={styles.card} testID="proof-calendar">
-      <View style={styles.header}>
-        <Arrow
-          icon="chevron-back"
-          label={t.calendar.previous}
-          disabled={month <= oldest}
-          onPress={() => setMonth(addMonths(month, -1))}
-        />
-        <View style={styles.title}>
-          <Text style={[type.section, styles.text]} accessibilityRole="header">
-            {t.calendar.months[m - 1]} {year}
-          </Text>
-          <Text style={[type.caption, styles.muted]}>{t.calendar.days(count)}</Text>
+    <FontCap max={FONT_SCALE.tight}>
+      <View style={styles.card} testID="proof-calendar">
+        <View style={styles.header}>
+          <Arrow
+            icon="chevron-back"
+            label={t.calendar.previous}
+            disabled={month <= oldest}
+            onPress={() => setMonth(addMonths(month, -1))}
+          />
+          <View style={styles.title}>
+            <Text style={[type.section, styles.text]} accessibilityRole="header">
+              {t.calendar.months[m - 1]} {year}
+            </Text>
+            <Text style={[type.caption, styles.muted]}>{t.calendar.days(count)}</Text>
+          </View>
+          <Arrow
+            icon="chevron-forward"
+            label={t.calendar.next}
+            disabled={month >= current}
+            onPress={() => setMonth(addMonths(month, 1))}
+          />
         </View>
-        <Arrow
-          icon="chevron-forward"
-          label={t.calendar.next}
-          disabled={month >= current}
-          onPress={() => setMonth(addMonths(month, 1))}
-        />
-      </View>
 
-      <View style={styles.row}>
-        {t.calendar.weekdays.map((d) => (
-          <Text key={d} style={[styles.weekday, styles.cell]}>
-            {d}
-          </Text>
+        <View style={styles.row}>
+          {t.calendar.weekdays.map((d) => (
+            <Text key={d} style={[styles.weekday, styles.cell]}>
+              {d}
+            </Text>
+          ))}
+        </View>
+        {monthWeeks(month, today).map((week, w) => (
+          <View key={w} style={styles.row}>
+            {week.map((day, d) =>
+              day ? (
+                <Day
+                  key={day.date}
+                  day={day}
+                  items={posts.get(day.date)}
+                  proof={proofDays.has(day.date)}
+                  onPress={onPressDay}
+                />
+              ) : (
+                <View key={`gap-${d}`} style={styles.cell} />
+              ),
+            )}
+          </View>
         ))}
+        <Text style={[type.caption, styles.dim]}>{t.calendar.hint}</Text>
+        {onShareMonth && [...posts.keys()].some((day) => monthOf(day) === month) ? (
+          <View style={styles.share}>
+            <Pill label={t.recap.open} icon="share-outline" onPress={() => onShareMonth(month)} testID="share-month" />
+          </View>
+        ) : null}
       </View>
-      {monthWeeks(month, today).map((week, w) => (
-        <View key={w} style={styles.row}>
-          {week.map((day, d) =>
-            day ? (
-              <Day
-                key={day.date}
-                day={day}
-                items={posts.get(day.date)}
-                proof={proofDays.has(day.date)}
-                onPress={onPressDay}
-              />
-            ) : (
-              <View key={`gap-${d}`} style={styles.cell} />
-            ),
-          )}
-        </View>
-      ))}
-      <Text style={[type.caption, styles.dim]}>{t.calendar.hint}</Text>
-      {onShareMonth && [...posts.keys()].some((day) => monthOf(day) === month) ? (
-        <View style={styles.share}>
-          <Pill label={t.recap.open} icon="share-outline" onPress={() => onShareMonth(month)} testID="share-month" />
-        </View>
-      ) : null}
-    </View>
+    </FontCap>
   );
 }
 
@@ -109,31 +112,35 @@ function Day({
   const label = formatLongDate(day.date);
   if (first) {
     return (
-      <Pressable
-        style={({ pressed }) => [styles.cell, styles.photo, pressed && styles.pressed]}
-        onPress={() => onPress(day.date)}
-        accessibilityRole="button"
-        accessibilityLabel={t.calendar.dayA11y(label, items.length)}
-        testID="calendar-day"
-      >
-        <Photo uri={first.photos.back} front={false} blur={isLocked(first) ? 10 : 0} />
-        <Text style={[styles.number, styles.onPhoto]}>{day.day}</Text>
-        {items.length > 1 ? (
-          <View style={styles.more}>
-            <Text style={styles.moreText}>{items.length}</Text>
-          </View>
-        ) : null}
-      </Pressable>
+      <FontCap max={FONT_SCALE.tight}>
+        <Pressable
+          style={({ pressed }) => [styles.cell, styles.photo, pressed && styles.pressed]}
+          onPress={() => onPress(day.date)}
+          accessibilityRole="button"
+          accessibilityLabel={t.calendar.dayA11y(label, items.length)}
+          testID="calendar-day"
+        >
+          <Photo uri={first.photos.back} front={false} blur={isLocked(first) ? 10 : 0} />
+          <Text style={[styles.number, styles.onPhoto]}>{day.day}</Text>
+          {items.length > 1 ? (
+            <View style={styles.more}>
+              <Text style={styles.moreText}>{items.length}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </FontCap>
     );
   }
   return (
-    <View
-      style={[styles.cell, styles.box, proof && styles.proof, day.today && styles.today]}
-      accessible
-      accessibilityLabel={proof ? t.calendar.proofOnly(label) : label}
-    >
-      <Text style={[styles.number, proof ? styles.onProof : day.future ? styles.dim : styles.muted]}>{day.day}</Text>
-    </View>
+    <FontCap max={FONT_SCALE.tight}>
+      <View
+        style={[styles.cell, styles.box, proof && styles.proof, day.today && styles.today]}
+        accessible
+        accessibilityLabel={proof ? t.calendar.proofOnly(label) : label}
+      >
+        <Text style={[styles.number, proof ? styles.onProof : day.future ? styles.dim : styles.muted]}>{day.day}</Text>
+      </View>
+    </FontCap>
   );
 }
 
@@ -149,18 +156,20 @@ function Arrow({
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={10}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      testID={icon === 'chevron-back' ? 'calendar-previous' : 'calendar-next'}
-      style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
-    >
-      <Ionicons name={icon} size={22} color={disabled ? colors.textDim : colors.text} />
-    </Pressable>
+    <FontCap max={FONT_SCALE.tight}>
+      <Pressable
+        onPress={onPress}
+        disabled={disabled}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        testID={icon === 'chevron-back' ? 'calendar-previous' : 'calendar-next'}
+        style={({ pressed }) => [styles.arrow, pressed && styles.pressed]}
+      >
+        <Ionicons name={icon} size={22} color={disabled ? colors.textDim : colors.text} />
+      </Pressable>
+    </FontCap>
   );
 }
 

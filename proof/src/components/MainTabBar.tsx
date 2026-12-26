@@ -3,8 +3,9 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, type ComponentProps } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
@@ -41,70 +42,74 @@ export function MainTabBar({ state, navigateToTab, emitter, insets }: BottomTabB
     const focused = state.index === routeIndex;
     const badge = route.name === 'friends' && incoming > 0 ? (incoming > 9 ? '9+' : String(incoming)) : null;
     return (
-      <Pressable
-        key={route.key}
-        onPress={() => {
-          const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!focused && !event.defaultPrevented) {
-            if (Platform.OS !== 'web') void Haptics.selectionAsync();
-            navigateToTab(route.key);
+      <FontCap max={FONT_SCALE.tight}>
+        <Pressable
+          key={route.key}
+          onPress={() => {
+            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) {
+              if (Platform.OS !== 'web') void Haptics.selectionAsync();
+              navigateToTab(route.key);
+            }
+          }}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: focused }}
+          accessibilityLabel={
+            badge ? `${t.tabs[config.label]}, ${t.friends.openWithRequests(incoming)}` : t.tabs[config.label]
           }
-        }}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: focused }}
-        accessibilityLabel={
-          badge ? `${t.tabs[config.label]}, ${t.friends.openWithRequests(incoming)}` : t.tabs[config.label]
-        }
-        testID={`tab-${route.name}`}
-        style={styles.item}
-      >
-        <View>
-          <Ionicons
-            name={focused ? config.iconActive : config.icon}
-            size={25}
-            color={focused ? colors.text : colors.textMuted}
-          />
-          {badge ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{badge}</Text>
-            </View>
-          ) : null}
-        </View>
-        <Text style={[styles.label, focused && styles.labelFocused]} numberOfLines={1}>
-          {t.tabs[config.label]}
-        </Text>
-      </Pressable>
+          testID={`tab-${route.name}`}
+          style={styles.item}
+        >
+          <View>
+            <Ionicons
+              name={focused ? config.iconActive : config.icon}
+              size={25}
+              color={focused ? colors.text : colors.textMuted}
+            />
+            {badge ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{badge}</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text style={[styles.label, focused && styles.labelFocused]} numberOfLines={1}>
+            {t.tabs[config.label]}
+          </Text>
+        </Pressable>
+      </FontCap>
     );
   };
 
   const index = (name: string) => state.routes.findIndex((r) => r.name === name);
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]} accessibilityRole="tablist">
-      {tab(index('index'))}
-      {tab(index('friends'))}
-      <Pressable
-        onPress={() => {
-          if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          router.push('/start');
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={t.feed.capture}
-        testID="capture"
-        style={styles.item}
-      >
-        {({ pressed }) => (
-          <>
-            <View style={[styles.ring, pressed && styles.pressed]}>
-              <View style={styles.inner} />
-            </View>
-            <Text style={[styles.label, styles.labelFocused]}>{t.tabs.start}</Text>
-          </>
-        )}
-      </Pressable>
-      {tab(index('challenges'))}
-      {tab(index('profile'))}
-    </View>
+    <FontCap max={FONT_SCALE.tight}>
+      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]} accessibilityRole="tablist">
+        {tab(index('index'))}
+        {tab(index('friends'))}
+        <Pressable
+          onPress={() => {
+            if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            router.push('/start');
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t.feed.capture}
+          testID="capture"
+          style={styles.item}
+        >
+          {({ pressed }) => (
+            <>
+              <View style={[styles.ring, pressed && styles.pressed]}>
+                <View style={styles.inner} />
+              </View>
+              <Text style={[styles.label, styles.labelFocused]}>{t.tabs.start}</Text>
+            </>
+          )}
+        </Pressable>
+        {tab(index('challenges'))}
+        {tab(index('profile'))}
+      </View>
+    </FontCap>
   );
 }
 

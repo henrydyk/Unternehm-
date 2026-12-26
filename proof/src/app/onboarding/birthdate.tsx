@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState, type Ref } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { OnboardingStep } from '@/components/OnboardingStep';
+import { FONT_SCALE, Text } from '@/components/Text';
 import { useOnboardingDraft } from '@/hooks/onboardingDraft';
 import { t } from '@/i18n';
 import { blockAgeGate } from '@/services/ageGate';
@@ -102,6 +103,7 @@ interface DateFieldProps {
 function DateField({ ref, value, placeholder, maxLength, wide, autoFocus, onChange }: DateFieldProps) {
   return (
     <TextInput
+      maxFontSizeMultiplier={FONT_SCALE.tight}
       ref={ref}
       value={value}
       onChangeText={onChange}

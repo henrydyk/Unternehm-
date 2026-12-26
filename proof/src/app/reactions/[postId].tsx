@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { EmptyState } from '@/components/EmptyState';
@@ -10,6 +10,7 @@ import { Photo } from '@/components/ProofPhoto';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { Sheet, SheetAction } from '@/components/Sheet';
+import { Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { useSession } from '@/data/session';
 import type { LiveReactionItem } from '@/data/types';

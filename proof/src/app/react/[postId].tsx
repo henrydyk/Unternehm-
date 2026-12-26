@@ -3,20 +3,12 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Photo } from '@/components/ProofPhoto';
 import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { DataStoreError } from '@/data/DataStore';
 import { isPlaceholderPhoto } from '@/data/photos';

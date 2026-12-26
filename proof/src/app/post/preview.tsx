@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { ProofBadge } from '@/components/ProofBadge';
@@ -8,6 +8,7 @@ import { ProofPhoto } from '@/components/ProofPhoto';
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StatCard } from '@/components/StatCard';
+import { Text } from '@/components/Text';
 import { VisibilityPicker } from '@/components/VisibilityPicker';
 import { dataStore, DataStoreError } from '@/data';
 import type { Activity, LatLng, PostVisibility } from '@/data/types';

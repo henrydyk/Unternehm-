@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { Text } from '@/components/Text';
 import type { LatLng, Sport } from '@/data/types';
 import { t } from '@/i18n';
 import { projectRoute } from '@/lib/routeGeometry';

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import { colors, radius, spacing, type } from '@/theme';
 
 interface PillProps {
@@ -18,22 +19,24 @@ interface PillProps {
 export function Pill({ label, onPress, primary = false, disabled = false, icon, testID }: PillProps) {
   const color = primary ? colors.onPrimary : colors.text;
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      testID={testID}
-      style={({ pressed }) => [
-        styles.pill,
-        primary && styles.primary,
-        pressed && styles.pressed,
-        disabled && styles.disabled,
-      ]}
-    >
-      {icon ? <Ionicons name={icon} size={16} color={color} /> : null}
-      <Text style={[type.caption, styles.label, { color }]}>{label}</Text>
-    </Pressable>
+    <FontCap max={FONT_SCALE.tight}>
+      <Pressable
+        onPress={onPress}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityState={{ disabled }}
+        testID={testID}
+        style={({ pressed }) => [
+          styles.pill,
+          primary && styles.primary,
+          pressed && styles.pressed,
+          disabled && styles.disabled,
+        ]}
+      >
+        {icon ? <Ionicons name={icon} size={16} color={color} /> : null}
+        <Text style={[type.caption, styles.label, { color }]}>{label}</Text>
+      </Pressable>
+    </FontCap>
   );
 }
 

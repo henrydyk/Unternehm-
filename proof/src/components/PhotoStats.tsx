@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { Activity, LatLng, RecordKind } from '@/data/types';
 import { t } from '@/i18n';
 import { recordLabels } from '@/lib/records';
@@ -23,43 +24,45 @@ interface PhotoStatsProps {
 export function PhotoStats({ activity, route, records = [] }: PhotoStatsProps) {
   const stats = statsFor(activity);
   return (
-    <View style={styles.wrap} pointerEvents="none">
-      <LinearGradient
-        colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.8)']}
-        locations={[0, 0.5, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-      {records.length > 0 ? (
-        <View style={styles.record} testID="post-record">
-          <Ionicons name="trophy" size={13} color={colors.record} />
-          <Text style={styles.recordText} numberOfLines={1}>
-            {t.records.newRecord(recordLabels(records))}
-          </Text>
-        </View>
-      ) : null}
-      <View style={styles.row}>
-        <View style={styles.stats}>
-          {stats.map((s) => (
-            <View key={s.label} style={styles.stat}>
-              <View style={styles.valueRow}>
-                <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
-                  {s.value}
-                </Text>
-                {s.unit ? <Text style={styles.unit}>{s.unit}</Text> : null}
-              </View>
-              <Text style={styles.label} numberOfLines={1}>
-                {s.label}
-              </Text>
-            </View>
-          ))}
-        </View>
-        {route && route.length > 1 ? (
-          <View style={styles.route} testID="post-route">
-            <RouteLine route={route} size={ROUTE_SIZE - spacing.sm * 2} />
+    <FontCap max={FONT_SCALE.tight}>
+      <View style={styles.wrap} pointerEvents="none">
+        <LinearGradient
+          colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.8)']}
+          locations={[0, 0.5, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+        {records.length > 0 ? (
+          <View style={styles.record} testID="post-record">
+            <Ionicons name="trophy" size={13} color={colors.record} />
+            <Text style={styles.recordText} numberOfLines={1}>
+              {t.records.newRecord(recordLabels(records))}
+            </Text>
           </View>
         ) : null}
+        <View style={styles.row}>
+          <View style={styles.stats}>
+            {stats.map((s) => (
+              <View key={s.label} style={styles.stat}>
+                <View style={styles.valueRow}>
+                  <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+                    {s.value}
+                  </Text>
+                  {s.unit ? <Text style={styles.unit}>{s.unit}</Text> : null}
+                </View>
+                <Text style={styles.label} numberOfLines={1}>
+                  {s.label}
+                </Text>
+              </View>
+            ))}
+          </View>
+          {route && route.length > 1 ? (
+            <View style={styles.route} testID="post-route">
+              <RouteLine route={route} size={ROUTE_SIZE - spacing.sm * 2} />
+            </View>
+          ) : null}
+        </View>
       </View>
-    </View>
+    </FontCap>
   );
 }
 
