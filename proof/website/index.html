@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Proof – Social Media im Sportmodus</title>
+    <meta
+      name="description"
+      content="Proof ist die Sport-App, in der du erst nach echtem Sport posten kannst. Jeden Tag ein bisschen, mit Freunden. Trag dich in die Warteliste für die Beta ein."
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Proof – Social Media im Sportmodus" />
+    <meta
+      property="og:description"
+      content="Posten kannst du erst nach echtem Sport. Trag dich in die Warteliste ein."
+    />
+    <meta property="og:image" content="media/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="media/favicon.png" />
+    <link rel="apple-touch-icon" href="media/apple-touch-icon.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="#top" aria-label="Proof, zum Anfang"
+          ><span class="logo" aria-hidden="true">P</span>Proof</a
+        >
+        <a class="pill" href="#warteliste">Warteliste</a>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="wrap">
+          <div>
+            <h1>Social Media im Sportmodus.</h1>
+            <p class="lead">
+              Posten kannst du erst nach <strong>echtem Sport</strong>. Jeden Tag ein bisschen. Mit Freunden.
+            </p>
+            <form id="warteliste" novalidate>
+              <div class="row">
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  inputmode="email"
+                  placeholder="deine@email.de"
+                  aria-label="E-Mail-Adresse"
+                  required
+                />
+                <button id="join" type="submit">Auf die Warteliste</button>
+              </div>
+              <label class="check" for="consent">
+                <input id="consent" name="consent" type="checkbox" required />
+                <span
+                  >Ich bin mindestens 16 Jahre alt und möchte per E-Mail Neuigkeiten zu Proof und die Einladung zur Beta
+                  bekommen. Abmelden geht jederzeit. Mehr in der
+                  <a href="datenschutz.html">Datenschutzerklärung</a>.</span
+                >
+              </label>
+              <p id="status" class="status" role="status" aria-live="polite"></p>
+            </form>
+            <p class="fine">Zuerst fürs iPhone. Die Beta ist kostenlos.</p>
+          </div>
+          <div class="phones" aria-hidden="true">
+            <div class="phone back"><img src="media/app-locked.webp" alt="" width="390" height="844" /></div>
+            <div class="phone">
+              <img
+                src="media/app-feed.webp"
+                alt="Proof-Feed mit dem Lauf einer Freundin: Doppelfoto, 8,42 km, 44:31 Minuten"
+                width="390"
+                height="844"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="how band">
+        <div class="wrap">
+          <div class="video">
+            <video
+              controls
+              playsinline
+              preload="none"
+              poster="media/proof-video-poster.webp"
+              aria-label="Video: Proof in 24 Sekunden erklärt"
+            >
+              <source src="media/proof-video.mp4" type="video/mp4" />
+            </video>
+          </div>
+          <div>
+            <h2>So funktioniert Proof.</h2>
+            <ol class="steps">
+              <li>
+                <svg viewBox="0 0 52 52" aria-hidden="true">
+                  <circle cx="26" cy="26" r="26" fill="#1d1d20" />
+                  <path d="M29 9 17 29h9l-3 14 13-21h-9z" fill="#c8ff3d" />
+                </svg>
+                <div>
+                  <h3>Beweg dich</h3>
+                  <p>
+                    Ab 20 Minuten zählt jeder Sport. Die App erkennt ihn per GPS, über deine Fitness-Uhr oder per
+                    Check-in am Sportplatz.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <svg viewBox="0 0 52 52" aria-hidden="true">
+                  <circle cx="26" cy="26" r="26" fill="#1d1d20" />
+                  <rect x="12" y="18" width="28" height="20" rx="5" fill="none" stroke="#c8ff3d" stroke-width="3" />
+                  <circle cx="26" cy="28" r="5.5" fill="none" stroke="#c8ff3d" stroke-width="3" />
+                  <rect x="20" y="13.5" width="12" height="5" rx="2" fill="#c8ff3d" />
+                </svg>
+                <div>
+                  <h3>Zeig es</h3>
+                  <p>
+                    Dann ein Foto, live: erst hinten, dann vorne. Kein Upload aus der Galerie, kein gestelltes Bild.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <svg viewBox="0 0 52 52" aria-hidden="true">
+                  <circle cx="26" cy="26" r="26" fill="#1d1d20" />
+                  <path
+                    d="M27 9c2 7 10 10 10 20a11 11 0 0 1-22 0c0-5 3-8 5-10 0 4 2 6 4 6-1-6 2-11 3-16z"
+                    fill="#c8ff3d"
+                  />
+                </svg>
+                <div>
+                  <h3>Bleib dran</h3>
+                  <p>Jeder Tag mit Proof verlängert deine Streak. Verpasst du einen Tag, steht sie wieder auf null.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="feature band">
+        <div class="wrap">
+          <div class="text">
+            <h2>Erst dein Proof. Dann der Feed.</h2>
+            <p>
+              Was deine Freunde heute gemacht haben, siehst du erst, wenn du selbst Sport gemacht hast. Das ist der
+              kleine Schubs, den du brauchst.
+            </p>
+          </div>
+          <div class="phone">
+            <img
+              src="media/app-locked.webp"
+              alt="Gesperrter Proof einer Freundin mit dem Hinweis: Erst dein Proof"
+              width="390"
+              height="844"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="feature flip band">
+        <div class="wrap">
+          <div class="phone">
+            <img
+              src="media/app-start.webp"
+              alt="Sportauswahl in Proof: Laufen, Radfahren, Wandern, Gym, Schwimmen, Teamsport"
+              width="390"
+              height="844"
+              loading="lazy"
+            />
+          </div>
+          <div class="text">
+            <h2>Jeder Sport ab 20 Minuten.</h2>
+            <p>Kein Marathon nötig. Hauptsache, du bewegst dich, jeden Tag ein bisschen.</p>
+            <div class="sports">
+              <span>Laufen</span><span>Radfahren</span><span>Wandern</span><span>Gym</span><span>Schwimmen</span
+              ><span>Teamsport</span><span>Klettern</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="feature band">
+        <div class="wrap">
+          <div class="text">
+            <h2>Deine Streak. Dein Kalender.</h2>
+            <p>
+              Jeder Tag mit Proof wird grün. Dazu Wochen-Challenges mit deinen Freunden: Wer ist an den meisten Tagen
+              aktiv?
+            </p>
+          </div>
+          <div class="phone">
+            <img
+              src="media/app-profile.webp"
+              alt="Profil in Proof mit 27 Tagen Streak und einem Kalender voller grüner Tage"
+              width="390"
+              height="844"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="privacy band">
+        <div class="wrap">
+          <h2>Dein Standort bleibt deiner.</h2>
+          <ul>
+            <li><strong>Kein Live-Standort</strong><span>Niemand sieht, wo du gerade bist. Niemals.</span></li>
+            <li>
+              <strong>Gekürzte Route</strong
+              ><span>Anfang und Ende deiner Strecke werden um je 300 m abgeschnitten.</span>
+            </li>
+            <li>
+              <strong>Nur für Freunde</strong
+              ><span>Posts sind standardmäßig nur für Freunde, und nur Freunde können kommentieren.</span>
+            </li>
+            <li><strong>GPS-Daten weg</strong><span>Die genauen GPS-Daten werden nach 7 Tagen gelöscht.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="faq band">
+        <div class="wrap">
+          <h2>Fragen</h2>
+          <details>
+            <summary>Wann kommt Proof?</summary>
+            <p>
+              Wir testen gerade. Wer auf der Warteliste steht, bekommt als Erstes eine Einladung zur Beta auf dem
+              iPhone.
+            </p>
+          </details>
+          <details>
+            <summary>Gibt es Proof auch für Android?</summary>
+            <p>Erst einmal nur fürs iPhone. Ob und wann Android kommt, erfährst du über die Warteliste.</p>
+          </details>
+          <details>
+            <summary>Was kostet Proof?</summary>
+            <p>Die Beta ist kostenlos.</p>
+          </details>
+          <details>
+            <summary>Ab wie viel Jahren ist Proof?</summary>
+            <p>Ab 16 Jahren.</p>
+          </details>
+          <details>
+            <summary>Wie merkt die App, dass ich wirklich Sport gemacht habe?</summary>
+            <p>
+              Laufen, Radfahren und Wandern über GPS. Gym und Schwimmen über deine Fitness-Uhr (Apple Health). Teamsport
+              und Klettern per Check-in am Sportplatz oder in der Halle.
+            </p>
+          </details>
+          <details>
+            <summary>Was passiert mit meiner E-Mail-Adresse?</summary>
+            <p>
+              Wir nutzen sie nur für Neuigkeiten zu Proof und die Einladung zur Beta. Abmelden geht jederzeit über den
+              Link in jeder E-Mail. Mehr in der <a href="datenschutz.html">Datenschutzerklärung</a>.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <section class="final band">
+        <div class="wrap">
+          <h2>Sei von Anfang an dabei.</h2>
+          <p>Trag dich ein und bekomm als Erstes die Einladung zur Beta.</p>
+          <a class="pill" href="#warteliste">Auf die Warteliste</a>
+          <div id="social" class="social"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>© 2026 Proof</span>
+        <nav aria-label="Rechtliches">
+          <a href="impressum.html">Impressum</a>
+          <a href="datenschutz.html">Datenschutz</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script src="main.js"></script>
+  </body>
+</html>
