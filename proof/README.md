@@ -280,19 +280,24 @@ Person blockieren.
   zeigt beim ersten Einschalten eine gelbe Warnung zu Push-Nachrichten, die kannst du
   ignorieren: Diese Erinnerung kommt vom Handy selbst, nicht vom Server. Im Browser gibt es
   sie nicht.
-- **Challenges:** unten in der Leiste „Challenges“ → ＋. Name, was zählt (Kilometer, Minuten oder Anzahl
-  Proofs), diese oder nächste Woche, Freunde einladen. Eingeladene sehen die Rangliste erst,
+- **Challenges:** unten in der Leiste „Challenges“ → ＋. Name, was zählt (aktive Tage, Kilometer,
+  Minuten oder Anzahl Proofs), diese oder nächste Woche, Freunde einladen. „Aktive Tage“ ist
+  vorausgewählt: Jeder Tag mit mindestens einem Proof zählt einmal, egal wie lange. Eingeladene sehen die Rangliste erst,
   wenn sie „Mitmachen“ tippen. Es zählen nur Proofs (verifizierte Aktivität **mit** Post),
   Montag bis Sonntag. Wer die Challenge erstellt hat, kann sie löschen, alle anderen können
   sie verlassen.
-- **Gesponserte Challenges:** stehen oben unter „Challenges“ → „Gesponsert“. Proof legt sie mit
-  einem Partner an (Laden, Halle, Verein), alle können mitmachen. Ziel erreichen (z. B. 25 km
-  Laufen in 30 Tagen), dann „Code holen“ und „Kopieren“. Den Code gibt nur der Server heraus,
+- **Gesponserte Challenges:** stehen oben unter „Challenges“ → „Gesponsert“. Die gerade wichtigste
+  steht außerdem als kleine Karte oben im Feed und auf dem Start-Screen: erst ein erreichtes Ziel,
+  dessen Code du noch nicht geholt hast, dann eine laufende, bei der du dabei bist, sonst eine, bei
+  der du mitmachen kannst. Proof legt sie mit einem Partner an (Laden, Halle, Marke), alle können
+  mitmachen. Ziel erreichen (z. B. „an 5 von 7 Tagen aktiv“ für 20 % oder 25 km Laufen in 30 Tagen),
+  dann „Code holen“ und „Kopieren“. Den Code gibt nur der Server heraus,
   wenn er deine Proofs selbst gezählt hat. Es zählen alle Proofs im Zeitraum, auch die von vor
   dem Beitritt. Von den anderen siehst du nur die Anzahl und deinen Platz, mit Namen nur dich und
   deine Freunde. Die drei Sponsoren im Prototyp sind ausgedacht und als „Beispiel“ markiert, die
   Codes sind keine echten Gutscheine. Zum Ausprobieren: als Lena einen Lauf posten, dann ist das
-  25-km-Ziel erreicht. Eine echte gesponserte Challenge legst du später mit
+  25-km-Ziel erreicht. Bei „Eine Woche dranbleiben“ (Sportshop, 20 %) hat Lena nach dem
+  Mitmachen schon 3 von 5 aktiven Tagen. Eine echte gesponserte Challenge legst du später mit
   `supabase/snippets/sponsored-challenge.sql` im SQL Editor von Supabase an.
 - **Moderation:** Gemeldete Posts, Kommentare und Profile landen bei den Moderatoren (im Prototyp
   lena.laeuft: Profil → ⚙️ → „Moderation“, mit drei Beispiel-Meldungen). Am häufigsten Gemeldetes
