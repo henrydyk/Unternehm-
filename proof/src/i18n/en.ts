@@ -258,6 +258,7 @@ export const en: Strings = {
     searchPlaceholder: 'Username',
     search: 'Search',
     searchHint: 'Type the exact name. Profiles are private, so there are no suggestions.',
+    instantHint: 'Prototype: these test users accept your request right away. Tap one to search.',
     notFound: (name: string) => `Nobody is called “${name}”.`,
     add: 'Send request',
     requested: 'Requested',

@@ -408,6 +408,11 @@ export class SupabaseDataStore implements DataStore {
     return 'outgoing';
   }
 
+  async getInstantFriends(): Promise<string[]> {
+    // Real people answer for themselves.
+    return [];
+  }
+
   async acceptFriendRequest(userId: string): Promise<void> {
     const me = this.requireUser();
     const { data, error } = await this.client

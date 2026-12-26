@@ -183,3 +183,29 @@ describe('removing', () => {
     expect((await store.listFriends()).map((p) => p.id)).toEqual([lena, mia]);
   });
 });
+
+describe('own profile in the prototype', () => {
+  it('test users accept at once, so a new profile can make friends on one phone', async () => {
+    const store = new LocalDataStore(memoryStorage(), { clock: () => START });
+    await store.init();
+    await store.createProfile({ username: 'tim.test', birthdate: '2001-03-14', favoriteSports: ['run'] });
+    expect(await store.getInstantFriends()).toEqual([
+      'lena.laeuft',
+      'jonas_rad',
+      'mia.lifts',
+      'can.kickt',
+      'sophie.moves',
+    ]);
+
+    expect(await store.sendFriendRequest(lena)).toBe('friends');
+    expect((await store.listFriends()).map((f) => f.username)).toEqual(['lena.laeuft']);
+    expect(await feedAuthors(store)).toContain(lena);
+    expect(await store.getInstantFriends()).not.toContain('lena.laeuft');
+  });
+
+  it('test users still ask each other as usual', async () => {
+    const { store } = await setup(jonas);
+    expect(await store.getInstantFriends()).toEqual([]);
+    expect(await store.sendFriendRequest(sophie)).toBe('outgoing');
+  });
+});

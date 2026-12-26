@@ -261,6 +261,7 @@ export const de = {
     searchPlaceholder: 'Benutzername',
     search: 'Suchen',
     searchHint: 'Gib den Namen genau ein. Profile sind privat, deshalb gibt es keine Vorschläge.',
+    instantHint: 'Prototyp: Diese Testnutzer nehmen deine Anfrage sofort an. Antippen zum Suchen.',
     notFound: (name: string) => `Niemand heißt „${name}“.`,
     add: 'Anfrage senden',
     requested: 'Angefragt',

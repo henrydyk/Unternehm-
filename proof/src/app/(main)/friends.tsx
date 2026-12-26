@@ -18,17 +18,18 @@ import { t } from '@/i18n';
 import { formatTimeAgo } from '@/lib/format';
 import { inviteUrl } from '@/lib/inviteUrl';
 import { normalizeUsername } from '@/lib/username';
-import { colors, radius, spacing, type } from '@/theme';
+import { colors, inputReset, radius, spacing, type } from '@/theme';
 import { effectiveStreak, streakStatus } from '@/verification/streak';
 import { berlinDate } from '@/verification/time';
 
 async function loadFriends() {
-  const [me, friends, requests] = await Promise.all([
+  const [me, friends, requests, instant] = await Promise.all([
     dataStore.getMyProfile(),
     dataStore.listFriends(),
     dataStore.listFriendRequests(),
+    dataStore.getInstantFriends(),
   ]);
-  return { me, friends, requests };
+  return { me, friends, requests, instant };
 }
 
 type Search = { query: string; result: UserSearchResult | null } | null;
@@ -68,8 +69,8 @@ export default function FriendsScreen() {
     }
   };
 
-  const runSearch = async () => {
-    const name = normalizeUsername(query);
+  const runSearch = async (typed: string = query) => {
+    const name = normalizeUsername(typed);
     if (!name) return;
     setFailed(false);
     try {
@@ -118,10 +119,10 @@ export default function FriendsScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            onSubmitEditing={runSearch}
+            onSubmitEditing={() => runSearch()}
             placeholder={t.friends.searchPlaceholder}
             placeholderTextColor={colors.textDim}
-            style={[type.body, styles.input]}
+            style={[type.body, styles.input, inputReset]}
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="off"
@@ -133,7 +134,7 @@ export default function FriendsScreen() {
             testID="friend-search"
           />
           <Pressable
-            onPress={runSearch}
+            onPress={() => runSearch()}
             accessibilityRole="button"
             accessibilityLabel={t.friends.search}
             style={styles.searchButton}
@@ -145,6 +146,24 @@ export default function FriendsScreen() {
         <View style={styles.scanRow}>
           <Pill label={t.friends.scan} icon="scan-outline" onPress={() => router.push('/scan')} testID="scan-code" />
         </View>
+        {data && data.instant.length > 0 ? (
+          <View style={styles.instant}>
+            <Text style={[type.caption, styles.muted]}>{t.friends.instantHint}</Text>
+            <View style={styles.instantNames}>
+              {data.instant.map((name) => (
+                <Pill
+                  key={name}
+                  label={name}
+                  onPress={() => {
+                    setQuery(name);
+                    void runSearch(name);
+                  }}
+                  testID={`instant-${name}`}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
         {search === null ? (
           <Text style={[type.caption, styles.muted]}>{t.friends.searchHint}</Text>
         ) : search.result ? (
@@ -353,6 +372,8 @@ function SearchResult({ result, busy, onAdd, onAccept, onWithdraw, onOpen }: Sea
 }
 
 const styles = StyleSheet.create({
+  instant: { gap: spacing.sm, marginBottom: spacing.sm },
+  instantNames: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   card: {
     gap: spacing.md,
     backgroundColor: colors.surface,

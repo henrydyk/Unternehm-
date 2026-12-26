@@ -96,6 +96,9 @@ const REFUSAL_ERROR: Record<PostRefusal, DataStoreError['code']> = {
   already_posted: 'alreadyPosted',
 };
 
+const TEST_USER_IDS: ReadonlySet<string> = new Set(Object.values(SEED_USER_IDS));
+const isTestUser = (userId: string) => TEST_USER_IDS.has(userId);
+
 const DB_KEY = 'proof:db:v1';
 const SESSION_KEY = 'proof:session:v1';
 
@@ -356,16 +359,30 @@ export class LocalDataStore implements DataStore {
       return 'friends';
     }
     if (relation === 'none') {
+      // Nobody else is on this phone to answer: test users say yes right away
+      // to a profile of my own (not to each other, the seed keeps its requests).
+      const instant = isTestUser(userId) && !isTestUser(me);
+      const now = this.clock().toISOString();
       this.db.friendships.push({
         requesterId: me,
         addresseeId: userId,
-        status: 'pending',
-        createdAt: this.clock().toISOString(),
+        status: instant ? 'accepted' : 'pending',
+        createdAt: now,
+        ...(instant ? { acceptedAt: now } : {}),
       });
       await this.persist();
-      return 'outgoing';
+      return instant ? 'friends' : 'outgoing';
     }
     return relation;
+  }
+
+  async getInstantFriends(): Promise<string[]> {
+    const me = this.requireUser();
+    if (isTestUser(me)) return [];
+    return Object.values(SEED_USER_IDS)
+      .filter((id) => this.relationTo(me, id) === 'none' && !isBlockedEitherWay(this.db, me, id))
+      .map((id) => this.findProfile(id)?.username)
+      .filter((name): name is string => !!name);
   }
 
   async acceptFriendRequest(userId: string): Promise<void> {
@@ -375,6 +392,7 @@ export class LocalDataStore implements DataStore {
     );
     if (!request || isBlockedEitherWay(this.db, me, userId)) throw new DataStoreError('notFound');
     request.status = 'accepted';
+    request.acceptedAt = this.clock().toISOString();
     await this.persist();
   }
 

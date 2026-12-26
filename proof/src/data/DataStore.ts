@@ -92,6 +92,12 @@ export interface DataStore {
   sendFriendRequest(userId: string): Promise<FriendRelation>;
   /** Accepts an incoming request (only the addressee can). */
   acceptFriendRequest(userId: string): Promise<void>;
+  /**
+   * Prototype only: the test users who accept my request at once, so my own
+   * profile can make friends on a single phone. Empty for test users
+   * themselves and for the server.
+   */
+  getInstantFriends(): Promise<string[]>;
   /** Declines an incoming request, withdraws my own, or ends the friendship. */
   removeFriendship(userId: string): Promise<void>;
 

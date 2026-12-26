@@ -87,6 +87,8 @@ export interface Friendship {
   addresseeId: string;
   status: FriendshipStatus;
   createdAt: string;
+  /** When the addressee said yes (missing in data from before it was kept). */
+  acceptedAt?: string;
 }
 
 export interface Block {
