@@ -103,10 +103,10 @@ describe('LocalDataStore.createProfile', () => {
     expect(await store.getFeed()).toEqual([]); // no friends yet
   });
 
-  it('refuses under-18s even if the UI was bypassed', async () => {
+  it('refuses under-16s even if the UI was bypassed', async () => {
     const { store } = await storeAs(null);
     await expect(
-      store.createProfile({ username: 'kid', birthdate: '2009-01-01', favoriteSports: ['run'] }),
+      store.createProfile({ username: 'kid', birthdate: '2013-01-01', favoriteSports: ['run'] }),
     ).rejects.toMatchObject({ code: 'tooYoung' });
   });
 

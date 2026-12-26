@@ -6,7 +6,7 @@
  */
 export const RULES = {
   account: {
-    minAgeYears: 18,
+    minAgeYears: 16,
   },
   gps: {
     /** Fixes less accurate than this are dropped. */

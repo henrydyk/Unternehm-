@@ -34,8 +34,9 @@ export type BirthdateCheck =
   | { ok: false; reason: 'invalid' | 'future' | 'tooYoung' | 'implausible' };
 
 /**
- * 18+ gate. Someone born on 29 Feb turns 18 on 1 Mar in non-leap years,
- * which the month/day comparison above already handles.
+ * Minimum-age gate (`RULES.account.minAgeYears`). Someone born on 29 Feb gets
+ * a year older on 1 Mar in non-leap years, which the month/day comparison
+ * above already handles.
  */
 export function checkBirthdate(birthdate: string, today: string): BirthdateCheck {
   const age = ageInYears(birthdate, today);

@@ -342,15 +342,23 @@ select pg_temp.check((select count(*) from d) = 0, 'only the creator deletes a c
 with d as (delete from public.challenge_members where user_id = auth.uid() returning 1)
 select pg_temp.check((select count(*) from d) = 1, 'a member leaves');
 
--- ---------------------------------------------------------------- under 18 and anon
+-- ---------------------------------------------------------------- under 16 and anon
 reset role;
 insert into auth.users (id) values ('00000000-0000-4000-8000-000000000099');
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000099', false);
 do $$ begin
-  insert into public.profiles (id, username, birthdate) values (auth.uid(), 'kid', (now() - interval '17 years')::date);
-  raise exception 'FAILED: under-18 profile created';
-exception when check_violation then raise notice 'ok - under-18 sign-up is refused by the database';
+  insert into public.profiles (id, username, birthdate)
+  values (auth.uid(), 'kid', (now() at time zone 'Europe/Berlin')::date - interval '16 years' + interval '1 day');
+  raise exception 'FAILED: under-16 profile created';
+exception when check_violation then raise notice 'ok - under-16 sign-up is refused by the database';
+end $$;
+-- Turning 16 today is enough. Rolled back, so user 99 stays without a profile below.
+do $$ begin
+  insert into public.profiles (id, username, birthdate)
+  values (auth.uid(), 'teen', (now() at time zone 'Europe/Berlin')::date - interval '16 years');
+  raise exception 'rollback';
+exception when raise_exception then raise notice 'ok - a 16-year-old can sign up';
 end $$;
 do $$ begin
   insert into storage.objects (bucket_id, name)

@@ -9,7 +9,7 @@
 --   * Raw GPS (tracks_raw) is owner-only and deleted after 7 days.
 --   * Activities, tracks and streak counters are written by the server only
 --     (Edge Function verify-activity with the service role, or triggers below).
---   * 18+ is enforced in the database, not only in the app.
+--   * 16+ is enforced in the database, not only in the app.
 
 -- ---------------------------------------------------------------------------
 -- Types
@@ -390,8 +390,8 @@ $$;
 -- Triggers
 -- ---------------------------------------------------------------------------
 
--- 18+ and a plausible birthdate, enforced server-side.
-create function public.enforce_adult()
+-- 16+ (RULES.account.minAgeYears) and a plausible birthdate, enforced server-side.
+create function public.enforce_min_age()
 returns trigger
 language plpgsql set search_path = ''
 as $$
@@ -401,8 +401,8 @@ begin
   if new.birthdate > today then
     raise exception 'birthdate in the future' using errcode = 'check_violation';
   end if;
-  if new.birthdate > (today - interval '18 years')::date then
-    raise exception 'user must be at least 18' using errcode = 'check_violation';
+  if new.birthdate > (today - interval '16 years')::date then
+    raise exception 'user is too young (minimum age 16)' using errcode = 'check_violation';
   end if;
   if new.birthdate < (today - interval '120 years')::date then
     raise exception 'implausible birthdate' using errcode = 'check_violation';
@@ -411,9 +411,9 @@ begin
 end;
 $$;
 
-create trigger profiles_enforce_adult
+create trigger profiles_enforce_min_age
   before insert or update of birthdate on public.profiles
-  for each row execute function public.enforce_adult();
+  for each row execute function public.enforce_min_age();
 
 -- Blocking ends any friendship or open request in both directions.
 create function public.on_block_created()

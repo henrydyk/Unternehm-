@@ -252,7 +252,7 @@ export class SupabaseDataStore implements DataStore {
         throw new DataStoreError('usernameTaken');
       }
       if (error.code === PG.checkViolation) {
-        if (error.message.includes('18')) throw new DataStoreError('tooYoung');
+        if (error.message.includes('too young')) throw new DataStoreError('tooYoung');
         if (error.message.includes('birthdate')) throw new DataStoreError('birthdateInvalid');
         throw new DataStoreError('usernameInvalid');
       }
