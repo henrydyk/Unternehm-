@@ -1,6 +1,8 @@
 # Proof
 
-Social-App für Sport: Posten geht nur nach einer echten, nachgewiesenen Aktivität.
+Social-App für Sport: **Jeden Tag ein bisschen. Mit Freunden.** Wer sich bewegt (jeder Sport zählt ab
+20 Minuten), postet ein Doppelfoto. Die App erkennt die Aktivität per GPS, Uhr oder Check-in, und
+Partner belohnen geschaffte Wochen mit Rabatten.
 Aktueller Stand: **Schritt 5 gebaut**. Der Server-Teil (Supabase) ist fertig und getestet. Er läuft,
 sobald dein Supabase-Projekt steht (siehe [Supabase einrichten](#supabase-einrichten)). Bis dahin
 läuft die App im Prototyp-Modus: Alle Daten bleiben auf deinem Handy.

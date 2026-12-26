@@ -100,7 +100,7 @@ export const PostCard = memo(function PostCard({
       <View style={styles.photo}>
         <ProofPhoto back={item.photos.back} front={item.photos.front} swappable locked={locked}>
           <View style={styles.badge} pointerEvents="none">
-            <ProofBadge onPhoto />
+            <ProofBadge onPhoto compact />
           </View>
           {locked ? (
             <View style={styles.lock} accessible accessibilityLabel={t.lock.a11y(author.username)} testID="post-locked">

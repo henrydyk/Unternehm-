@@ -5,7 +5,7 @@
 export const de = {
   app: {
     name: 'PROOF',
-    tagline: 'Nur echte Leistung.\nKein Fake.',
+    tagline: 'Jeden Tag ein bisschen.\nMit Freunden.',
   },
   common: {
     next: 'Weiter',
@@ -172,9 +172,9 @@ export const de = {
     start: "Los geht's",
     testUser: 'Als Testnutzer starten',
     how: [
-      { title: 'Sport machen', text: 'Laufen, Rad, Wandern, Gym, Schwimmen, Teamsport oder Bouldern' },
-      { title: 'Verifizieren', text: 'Per GPS, Health-Daten oder Check-in am Platz' },
-      { title: 'Proof posten', text: 'Doppelfoto, live. Nur deine Freunde sehen es.' },
+      { title: 'Beweg dich', text: 'Ab 20 Minuten zählt jeder Sport. Die App erkennt ihn per GPS, Uhr oder Check-in.' },
+      { title: 'Zeig es', text: 'Doppelfoto, live. Deine Freunde sehen, dass du dran bist.' },
+      { title: 'Bleib dran', text: 'Streak halten, Challenges schaffen, Rabatte von Partnern holen.' },
     ],
     prototypeHint: 'Prototyp: Alle Daten bleiben auf diesem Handy.',
     accountHint: 'Dein Account gehört zu diesem Handy. Login mit Apple oder Google kommt später.',

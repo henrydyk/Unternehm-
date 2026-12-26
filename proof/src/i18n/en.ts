@@ -21,7 +21,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` :
 export const en: Strings = {
   app: {
     name: 'PROOF',
-    tagline: 'Real effort only.\nNo fakes.',
+    tagline: 'A little every day.\nWith friends.',
   },
   common: {
     next: 'Next',
@@ -169,9 +169,9 @@ export const en: Strings = {
     start: "Let's go",
     testUser: 'Start as test user',
     how: [
-      { title: 'Do sport', text: 'Running, cycling, hiking, gym, swimming, team sport or bouldering' },
-      { title: 'Get verified', text: 'By GPS, health data or a check-in at the venue' },
-      { title: 'Post your proof', text: 'Double photo, live. Only your friends see it.' },
+      { title: 'Move', text: 'Any sport counts from 20 minutes. The app detects it by GPS, watch or check-in.' },
+      { title: 'Show it', text: 'Double photo, live. Your friends see you showed up.' },
+      { title: 'Keep it up', text: 'Keep your streak, finish challenges, unlock partner rewards.' },
     ],
     prototypeHint: 'Prototype: all data stays on this phone.',
     accountHint: 'Your account belongs to this phone. Sign in with Apple or Google comes later.',

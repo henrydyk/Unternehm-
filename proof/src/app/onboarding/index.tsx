@@ -11,7 +11,7 @@ import { t } from '@/i18n';
 import { isAgeGateBlocked } from '@/services/ageGate';
 import { colors, spacing, type } from '@/theme';
 
-const HOW_ICONS = ['flash', 'shield-checkmark', 'camera'] as const;
+const HOW_ICONS = ['walk', 'camera', 'flame'] as const;
 
 export default function WelcomeScreen() {
   const router = useRouter();
