@@ -71,7 +71,8 @@
           "supportedLocales": [
             "de",
             "en"
-          ]
+          ],
+          "supportsRTL": false
         }
       ]
     ],
