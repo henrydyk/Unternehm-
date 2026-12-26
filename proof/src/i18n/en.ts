@@ -309,6 +309,18 @@ export const en: Strings = {
       "You won't be friends any more and won't see anything of each other: no posts, comments or reactions. You can undo this in the settings, but the friendship won't come back.",
     blockConfirm: 'Block',
   },
+  inbox: {
+    title: 'Updates',
+    bell: (n: number) => (n === 0 ? 'Updates' : `Updates, ${n} new`),
+    emptyTitle: 'Nothing new yet.',
+    emptyText: 'When friends react to your proofs or send you a request, it shows up here.',
+    reaction: 'reacted to your proof',
+    comment: 'commented:',
+    liveReaction: 'sent a live selfie',
+    friendRequest: 'wants to be friends',
+    friendAccepted: 'accepted your request',
+    unread: 'New',
+  },
   review: {
     title: 'Moderation',
     hint: 'Reported content, most reported first. You never see who reported it.',

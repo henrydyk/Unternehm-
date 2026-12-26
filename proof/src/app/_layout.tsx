@@ -58,6 +58,7 @@ function RootStack() {
         <Stack.Screen name="challenge/new" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="moderation" />
+        <Stack.Screen name="inbox" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="onboarding" />

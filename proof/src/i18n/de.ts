@@ -312,6 +312,18 @@ export const de = {
       'Ihr seid dann keine Freunde mehr und seht nichts mehr voneinander: keine Posts, Kommentare oder Reaktionen. Aufheben kannst du das in den Einstellungen, die Freundschaft kommt dadurch aber nicht zurück.',
     blockConfirm: 'Blockieren',
   },
+  inbox: {
+    title: 'Neuigkeiten',
+    bell: (n: number) => (n === 0 ? 'Neuigkeiten' : `Neuigkeiten, ${n} neu`),
+    emptyTitle: 'Noch nichts Neues.',
+    emptyText: 'Wenn Freunde auf deine Proofs reagieren oder dir eine Anfrage schicken, steht es hier.',
+    reaction: 'hat auf deinen Proof reagiert',
+    comment: 'hat kommentiert:',
+    liveReaction: 'hat ein Live-Selfie geschickt',
+    friendRequest: 'möchte mit dir befreundet sein',
+    friendAccepted: 'hat deine Anfrage angenommen',
+    unread: 'Neu',
+  },
   review: {
     title: 'Moderation',
     hint: 'Gemeldete Inhalte, am häufigsten gemeldet zuerst. Wer gemeldet hat, siehst du nicht.',

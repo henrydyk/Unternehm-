@@ -3,6 +3,7 @@ import { useState, type ReactElement } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
+import { InboxBell } from '@/components/InboxBell';
 import { type ListData, PostList } from '@/components/PostList';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { StreakChip } from '@/components/StreakChip';
@@ -28,6 +29,7 @@ export default function FeedScreen() {
             {t.app.name}
           </Text>
         }
+        left={me ? <InboxBell /> : null}
         right={me ? <StreakChip profile={me} /> : null}
       />
       <ModeSwitch mode={mode} onChange={setMode} />
