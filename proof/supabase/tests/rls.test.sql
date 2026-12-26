@@ -325,6 +325,11 @@ select pg_temp.check((select value from public.challenge_leaderboard('00000000-0
                       where username = 'can.kickt') = 1, 'Can''s proof this week counts 1');
 select pg_temp.check((select value from public.challenge_leaderboard('00000000-0000-4000-8004-000000000001')
                       where username = 'lena.laeuft') = 2, 'Lena''s two proofs count 2');
+reset role;
+update public.challenges set metric = 'days' where id = '00000000-0000-4000-8004-000000000001';
+set role authenticated;
+select pg_temp.check((select value from public.challenge_leaderboard('00000000-0000-4000-8004-000000000001')
+                      where username = 'lena.laeuft') = 1, 'active days: Lena''s two proofs today count as one day');
 
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000005', false);
 select pg_temp.check((select count(*) from public.challenges) = 0, 'outsiders do not see the challenge');
