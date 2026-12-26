@@ -6,11 +6,14 @@ import { EmptyState } from '@/components/EmptyState';
 import { InboxBell } from '@/components/InboxBell';
 import { type ListData, PostList } from '@/components/PostList';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { SponsoredHighlight } from '@/components/SponsoredParts';
 import { StreakChip } from '@/components/StreakChip';
 import { Text } from '@/components/Text';
 import { dataStore } from '@/data';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
+import { pickSponsoredHighlight } from '@/lib/sponsored';
+import { berlinDate } from '@/verification/time';
 import { colors, spacing } from '@/theme';
 
 type Mode = 'friends' | 'discover';
@@ -20,8 +23,12 @@ type Mode = 'friends' | 'discover';
  * Newest first. The bar at the bottom leads everywhere else.
  */
 export default function FeedScreen() {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>('friends');
   const { data: me } = useFocusData(() => dataStore.getMyProfile());
+  const { data: sponsored } = useFocusData(() => dataStore.listSponsoredChallenges());
+  const today = berlinDate(new Date());
+  const highlight = pickSponsoredHighlight(sponsored ?? [], today);
   const header = (
     <>
       <ScreenHeader
@@ -34,6 +41,15 @@ export default function FeedScreen() {
         right={me ? <StreakChip profile={me} /> : null}
       />
       <ModeSwitch mode={mode} onChange={setMode} />
+      {mode === 'friends' && highlight ? (
+        <View style={styles.highlight}>
+          <SponsoredHighlight
+            view={highlight}
+            today={today}
+            onPress={() => router.push({ pathname: '/sponsored/[id]', params: { id: highlight.challenge.id } })}
+          />
+        </View>
+      ) : null}
     </>
   );
   // A separate list per mode, so each keeps its own data and scroll position logic simple.
@@ -109,4 +125,5 @@ const styles = StyleSheet.create({
   mode: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: colors.textDim },
   modeSelected: { color: colors.text },
   pressed: { opacity: 0.6 },
+  highlight: { marginTop: spacing.sm },
 });

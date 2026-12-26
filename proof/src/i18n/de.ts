@@ -420,7 +420,7 @@ export const de = {
   },
   start: {
     title: 'Was steht an?',
-    hint: 'Erst bewegen, dann posten.',
+    hint: 'Ab 20 Minuten zählt jeder Sport.',
     method: {
       run: 'mit GPS',
       ride: 'mit GPS',
@@ -519,6 +519,7 @@ export const de = {
     goneTitle: 'Diese Challenge gibt es nicht mehr.',
     goneText: 'Sie ist seit mehr als zwei Wochen vorbei.',
     goalNotReached: 'Das Ziel ist noch nicht erreicht.',
+    highlightCode: 'Ziel erreicht · Code holen',
   },
   activity: {
     savedOffline: 'Keine Verbindung. Deine Aktivität ist nicht verloren: Beende sie nochmal, sobald du Netz hast.',

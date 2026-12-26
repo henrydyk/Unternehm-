@@ -417,7 +417,7 @@ export const en: Strings = {
   },
   start: {
     title: "What's next?",
-    hint: 'Move first, then post.',
+    hint: 'Any sport counts from 20 minutes.',
     method: {
       run: 'with GPS',
       ride: 'with GPS',
@@ -516,6 +516,7 @@ export const en: Strings = {
     goneTitle: 'This challenge no longer exists.',
     goneText: 'It ended more than two weeks ago.',
     goalNotReached: 'The goal is not reached yet.',
+    highlightCode: 'Goal reached · get your code',
   },
   activity: {
     savedOffline: "No connection. Your activity isn't lost: finish it again once you have a network.",

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/Screen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { SponsoredHighlight } from '@/components/SponsoredParts';
 import { SportTile, TileSpacer } from '@/components/SportTile';
 import { StreakStatus } from '@/components/StreakStatus';
 import { Text } from '@/components/Text';
@@ -12,12 +13,17 @@ import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
 import { activityRoute } from '@/lib/activityRoutes';
 import { showDevTools } from '@/lib/devTools';
+import { pickSponsoredHighlight } from '@/lib/sponsored';
 import { colors, spacing, type } from '@/theme';
+import { berlinDate } from '@/verification/time';
 
 /** Pick a sport: GPS for run/ride/hike, Health for gym/swim, check-in for team sport and climbing. */
 export default function StartScreen() {
   const router = useRouter();
   const { data: me } = useFocusData(() => dataStore.getMyProfile());
+  const { data: sponsored } = useFocusData(() => dataStore.listSponsoredChallenges());
+  const today = berlinDate(new Date());
+  const highlight = pickSponsoredHighlight(sponsored ?? [], today);
 
   return (
     <Screen scroll bottomInset={false}>
@@ -27,6 +33,15 @@ export default function StartScreen() {
       {me ? (
         <View style={styles.status}>
           <StreakStatus profile={me} />
+        </View>
+      ) : null}
+      {highlight ? (
+        <View style={styles.status}>
+          <SponsoredHighlight
+            view={highlight}
+            today={today}
+            onPress={() => router.push({ pathname: '/sponsored/[id]', params: { id: highlight.challenge.id } })}
+          />
         </View>
       ) : null}
       <View style={styles.grid}>

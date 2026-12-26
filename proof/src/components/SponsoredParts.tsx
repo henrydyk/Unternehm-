@@ -5,7 +5,7 @@ import { FONT_SCALE, FontCap, Text } from '@/components/Text';
 import type { SponsoredView } from '@/data/types';
 import { t } from '@/i18n';
 import { formatChallengeValue } from '@/lib/challenge';
-import { sponsoredGoalLabel, sponsoredTimeLabel, textOn } from '@/lib/sponsored';
+import { sponsoredGoalLabel, sponsoredGoalShort, sponsoredTimeLabel, textOn } from '@/lib/sponsored';
 import { colors, radius, spacing, type } from '@/theme';
 import { sponsoredProgress } from '@/verification/sponsored';
 
@@ -94,7 +94,63 @@ export function SponsoredCard({ view, today, onPress }: { view: SponsoredView; t
   );
 }
 
+/**
+ * One line in the feed and on the start screen: the sponsor's reward first,
+ * then where I stand ("3 / 5 aktive Tage · Noch 4 Tage"), or how to join.
+ */
+export function SponsoredHighlight({
+  view,
+  today,
+  onPress,
+}: {
+  view: SponsoredView;
+  today: string;
+  onPress: () => void;
+}) {
+  const { challenge } = view;
+  const value = view.myValue ?? 0;
+  const reached = view.joined && value >= challenge.goal;
+  const status = reached
+    ? `✓ ${t.sponsored.highlightCode}`
+    : view.joined
+      ? `${formatChallengeValue(challenge.metric, value).value} / ${sponsoredGoalShort(challenge)} · ${sponsoredTimeLabel(challenge, today)}`
+      : `${sponsoredGoalLabel(challenge)} · ${t.sponsored.join}`;
+  return (
+    <FontCap max={FONT_SCALE.tight}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${t.sponsored.label}: ${challenge.sponsorName}, ${challenge.reward}. ${status}`}
+        style={({ pressed }) => [styles.highlight, pressed && styles.pressed]}
+        testID="sponsored-highlight"
+      >
+        <SponsorMark name={challenge.sponsorName} color={challenge.sponsorColor} size={36} />
+        <View style={[styles.grow, styles.highlightText]}>
+          <Text style={[type.caption, styles.muted]} numberOfLines={1}>
+            {challenge.sponsorName} · {challenge.reward}
+          </Text>
+          <Text style={[type.bodyBold, reached ? styles.accent : styles.text]} numberOfLines={1}>
+            {status}
+          </Text>
+          {view.joined && !reached ? <ProgressBar share={sponsoredProgress(value, challenge.goal)} /> : null}
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
+      </Pressable>
+    </FontCap>
+  );
+}
+
 const styles = StyleSheet.create({
+  highlight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+  },
+  highlightText: { gap: 4 },
   mark: { alignItems: 'center', justifyContent: 'center' },
   markText: { fontWeight: '900' },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },

@@ -1,6 +1,7 @@
-import type { SponsoredChallenge } from '@/data/types';
+import type { SponsoredChallenge, SponsoredView } from '@/data/types';
 import { t } from '@/i18n';
 import { challengeTimeLabel, formatChallengeValue } from '@/lib/challenge';
+import { sponsoredPhase } from '@/verification/sponsored';
 import { daysBetween } from '@/verification/time';
 
 /**
@@ -39,6 +40,33 @@ export function sponsoredRemaining(
         : left;
   const f = formatChallengeValue(challenge.metric, up);
   return t.sponsored.remaining(f.value, f.unit);
+}
+
+/** The goal without the sport, for "3 / 5 aktive Tage" or "23,8 / 25 km". */
+export function sponsoredGoalShort(
+  challenge: Pick<SponsoredChallenge, 'metric' | 'goal' | 'startsOn' | 'endsOn'>,
+): string {
+  if (challenge.metric === 'days') return `${challenge.goal} ${t.challenges.unit.days(challenge.goal)}`;
+  return sponsoredGoalLabel({ ...challenge, sport: null });
+}
+
+/**
+ * The one sponsored challenge worth showing in the feed and on the start
+ * screen: a reached goal whose code I have not fetched yet, else one I joined
+ * that is still running, else a running one I could join. Ending soonest first.
+ */
+export function pickSponsoredHighlight(views: SponsoredView[], today: string): SponsoredView | null {
+  const priority = (view: SponsoredView): number | null => {
+    const reached = view.joined && (view.myValue ?? 0) >= view.challenge.goal;
+    if (reached) return view.claimed ? null : 0;
+    if (sponsoredPhase(view.challenge, today) !== 'running') return null;
+    return view.joined ? 1 : 2;
+  };
+  const candidates = views
+    .map((view) => ({ view, priority: priority(view) }))
+    .filter((c): c is { view: SponsoredView; priority: number } => c.priority !== null)
+    .sort((a, b) => a.priority - b.priority || a.view.challenge.endsOn.localeCompare(b.view.challenge.endsOn));
+  return candidates[0]?.view ?? null;
 }
 
 /** Black or white text on the sponsor colour, whichever reads better. */
