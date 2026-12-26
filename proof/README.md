@@ -444,6 +444,49 @@ Damit du Meldungen bearbeiten kannst: In der App ein Profil anlegen, dann im **S
 `supabase/snippets/moderator.sql` mit deinem Benutzernamen ausführen. Danach steht in der App unter
 Einstellungen „Moderation“.
 
+## Website mit Warteliste
+
+Im Ordner `website/` liegt eine fertige Seite für Proof: Video, Screenshots aus der App, Warteliste,
+Fragen und Antworten, dazu Vorlagen für Impressum und Datenschutzerklärung. Sie braucht keinen
+Build und keine Installation. Zum Ansehen einfach `website/index.html` im Browser öffnen.
+
+Die Seite setzt keine Cookies, hat kein Tracking und lädt nichts von fremden Servern (keine
+Google Fonts, kein YouTube). Deshalb braucht sie auch keinen Cookie-Banner.
+
+### Online stellen (über deine Eltern)
+
+Domain, Hosting und E-Mail-Dienst laufen über das Konto eines Elternteils, weil die Anbieter
+meist ein Mindestalter von 18 haben. In Impressum und Datenschutz steht dann auch ihr Name.
+
+1. **E-Mail-Dienst für die Warteliste**: Konto bei [Brevo](https://www.brevo.com/de/) anlegen
+   (Firma in Frankreich, Server in der EU, kostenloser Tarif reicht für den Anfang). Dort
+   eine Liste „Warteliste“ und ein Anmeldeformular mit **Double-Opt-in** anlegen. Das heißt:
+   Wer sich einträgt, bekommt zuerst eine Mail mit Bestätigungslink. Das ist in Deutschland
+   Pflicht.
+2. Im Brevo-Formular unter „Einbetten“ den HTML-Code anzeigen lassen und dort die Adresse
+   hinter `action="…"` kopieren. Sie in `website/main.js` bei `waitlistUrl` eintragen.
+   Steht im Code ein anderes E-Mail-Feld als `EMAIL` oder weitere versteckte Felder, diese
+   bei `emailField` bzw. `extraFields` anpassen.
+3. **Impressum und Datenschutz**: In `website/impressum.html` und `website/datenschutz.html`
+   alle gelb markierten Stellen ausfüllen (Name und Anschrift, E-Mail, Hosting-Anbieter,
+   E-Mail-Dienst) und den gelben Hinweis oben löschen. Die Texte sind eine Vorlage, keine
+   Rechtsberatung. Lass sie einmal von deinen Eltern lesen.
+4. **Social-Media-Links**: In `website/main.js` bei `social` die vollen Links zu TikTok,
+   Instagram und YouTube eintragen. Leere Einträge werden nicht angezeigt.
+5. **Hosting**: z. B. [Netlify](https://app.netlify.com/drop) oder Cloudflare Pages, beide im
+   kostenlosen Tarif. Bei Netlify reicht es, den Ordner `website` auf die Seite zu ziehen.
+   Mit dem Anbieter den Vertrag zur Auftragsverarbeitung (DPA) abschließen und den Anbieter
+   in der Datenschutzerklärung nennen.
+6. **Domain** (z. B. 10–15 € im Jahr) beim Hosting-Anbieter verbinden.
+7. Danach einmal selbst testen: Adresse eintragen, Bestätigungsmail anklicken, in Brevo
+   nachsehen, ob sie auf der Liste steht.
+
+Solange `waitlistUrl` leer ist, schickt das Formular nichts ab und sagt „Die Warteliste
+startet in Kürze“.
+
+Video und Screenshots in `website/media/` stammen aus der Web-Vorschau der App (ohne echte
+Personen, ohne Partner-Rabatte) und aus dem TikTok-Video „Kein Sport? Kein Post.“.
+
 ## Builds für TestFlight und Play Store
 
 Kommt in Schritt 6. Kosten: Apple Developer Program 99 $/Jahr, Google Play Console einmalig 25 $.
