@@ -82,6 +82,9 @@ describe('languages', () => {
     expect(formatLongDate('2026-12-25', true)).toBe('Fri, December 25');
     expect(formatTimeAgo('2026-12-25T10:00:00Z', new Date('2026-12-25T10:05:00Z'))).toBe('5 min ago');
     expect(formatChallengeValue('distance', 23820)).toEqual({ value: '23.8', unit: 'km' });
-    expect(sponsoredGoalLabel({ metric: 'distance', goal: 25_000, sport: 'run' })).toBe('25 km · Running');
+    const period = { startsOn: '2026-12-21', endsOn: '2026-12-27' };
+    expect(sponsoredGoalLabel({ metric: 'distance', goal: 25_000, sport: 'run', ...period })).toBe('25 km · Running');
+    expect(sponsoredGoalLabel({ metric: 'days', goal: 5, sport: null, ...period })).toBe('Active on 5 of 7 days');
+    expect(formatChallengeValue('days', 1)).toEqual({ value: '1', unit: 'active day' });
   });
 });

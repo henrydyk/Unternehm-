@@ -6,7 +6,8 @@ import { daysBetween } from './time.ts';
  * The server computes the same in public.challenge_leaderboard().
  */
 
-export const CHALLENGE_METRICS = ['distance', 'minutes', 'proofs'] as const;
+/** `days`: days with at least one proof (a bit every day counts, however long). */
+export const CHALLENGE_METRICS = ['distance', 'minutes', 'proofs', 'days'] as const;
 export type ChallengeMetric = (typeof CHALLENGE_METRICS)[number];
 
 export const CHALLENGE_NAME_MAX = 40;
@@ -27,9 +28,11 @@ export function challengeDaysLeft(weekEnd: string, today: string): number {
 export interface ProofForScore {
   distanceM: number | null;
   durationS: number;
+  /** Berlin calendar day of the post. */
+  day: string;
 }
 
-/** Raw value of one member: meters, seconds or the number of proofs. */
+/** Raw value of one member: meters, seconds, the number of proofs or of days with a proof. */
 export function challengeValue(metric: ChallengeMetric, proofs: ProofForScore[]): number {
   switch (metric) {
     case 'distance':
@@ -38,6 +41,8 @@ export function challengeValue(metric: ChallengeMetric, proofs: ProofForScore[])
       return proofs.reduce((sum, p) => sum + p.durationS, 0);
     case 'proofs':
       return proofs.length;
+    case 'days':
+      return new Set(proofs.map((p) => p.day)).size;
   }
 }
 

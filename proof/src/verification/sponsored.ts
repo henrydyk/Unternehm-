@@ -39,8 +39,6 @@ export function sponsoredDaysLeft(period: SponsoredPeriod, today: string): numbe
 
 export interface SponsoredProof extends ProofForScore {
   sport: string;
-  /** Berlin calendar day of the post. */
-  day: string;
 }
 
 export interface SponsoredRules extends SponsoredPeriod {
@@ -48,7 +46,7 @@ export interface SponsoredRules extends SponsoredPeriod {
   sport: string | null;
 }
 
-/** Meters, seconds or proofs of one person in the period. */
+/** Meters, seconds, proofs or active days of one person in the period. */
 export function sponsoredValue(challenge: SponsoredRules, proofs: SponsoredProof[]): number {
   return challengeValue(
     challenge.metric,

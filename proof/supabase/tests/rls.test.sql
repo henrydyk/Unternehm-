@@ -694,11 +694,20 @@ insert into public.sponsored_challenges (id, name, sponsor_name, metric, sport, 
   ('00000000-0000-4000-8007-000000000002', 'Jeden Tag', 'Beispiel', 'proofs', null, 30,
    (now() at time zone 'Europe/Berlin')::date - 3, (now() at time zone 'Europe/Berlin')::date + 10, 'Ein Shirt', 'SHIRT-TEST'),
   ('00000000-0000-4000-8007-000000000003', 'Vorbei', 'Beispiel', 'proofs', null, 1,
-   (now() at time zone 'Europe/Berlin')::date - 20, (now() at time zone 'Europe/Berlin')::date - 1, 'Nichts mehr', 'OLD-TEST');
+   (now() at time zone 'Europe/Berlin')::date - 20, (now() at time zone 'Europe/Berlin')::date - 1, 'Nichts mehr', 'OLD-TEST'),
+  ('00000000-0000-4000-8007-000000000004', '5 Tage aktiv', 'Beispiel', 'days', null, 5,
+   (now() at time zone 'Europe/Berlin')::date - 3, (now() at time zone 'Europe/Berlin')::date + 3, '20 % Rabatt', 'DAYS-20-TEST');
+do $$
+begin
+  insert into public.sponsored_challenges (name, sponsor_name, metric, goal, starts_on, ends_on, reward, reward_code)
+  values ('Unmöglich', 'Beispiel', 'days', 8, current_date, current_date + 6, 'x', 'x');
+  raise exception 'FAILED: 8 active days in a 7-day week';
+exception when check_violation then raise notice 'ok - an active-days goal must fit the period';
+end $$;
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000011', false);
-select pg_temp.check((select count(*) from public.sponsored_challenges) = 3, 'everyone with a profile sees sponsored challenges');
+select pg_temp.check((select count(*) from public.sponsored_challenges) = 4, 'everyone with a profile sees sponsored challenges');
 do $$ begin
   begin
     perform reward_code from public.sponsored_challenges;
@@ -749,6 +758,9 @@ select pg_temp.check((select my_value from public.sponsored_overview() where cha
   'runs in the period count, the private one too; gym and unposted runs do not');
 select pg_temp.check((select my_value from public.sponsored_overview() where challenge_id = '00000000-0000-4000-8007-000000000002') = 3,
   'without a sport filter every proof counts');
+insert into public.sponsored_members (challenge_id, user_id) values ('00000000-0000-4000-8007-000000000004', auth.uid());
+select pg_temp.check((select my_value from public.sponsored_overview() where challenge_id = '00000000-0000-4000-8007-000000000004') = 1,
+  'active days: three proofs on one day count as one day');
 select pg_temp.check(public.claim_sponsored_reward('00000000-0000-4000-8007-000000000001') = 'RUN-15-TEST', 'goal reached: Mara gets the code');
 select pg_temp.check((select claimed from public.sponsored_overview() where challenge_id = '00000000-0000-4000-8007-000000000001'), 'and it is noted');
 

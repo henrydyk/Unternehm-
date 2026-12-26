@@ -446,7 +446,7 @@ type SponsoredSpec = Omit<StoredSponsoredChallenge, 'id' | 'startsOn' | 'endsOn'
 /**
  * Example sponsors. Made up and marked as examples: no real shop or brand.
  * Relative to today, so the seed never runs out: Lena is close to the
- * running goal (one more run) and already has 3 of 5 weekly proofs.
+ * running goal (one more run) and, once she joins the week, 3 of 5 active days.
  */
 const SPONSORED: SponsoredSpec[] = [
   {
@@ -468,13 +468,13 @@ const SPONSORED: SponsoredSpec[] = [
     name: 'Eine Woche dranbleiben',
     sponsorName: 'Sportshop (Beispiel)',
     sponsorColor: '#3DD6E0',
-    description: '5 Proofs in einer Woche, egal welcher Sport.',
-    metric: 'proofs',
+    description: 'Sei an 5 von 7 Tagen aktiv. Egal welcher Sport, ab 20 Minuten zählt jeder Tag.',
+    metric: 'days',
     sport: null,
     goal: 5,
-    reward: 'Eine Trinkflasche gratis',
+    reward: '20 % auf deinen Einkauf',
     rewardTerms: 'Beispiel im Prototyp, kein echter Gutschein.',
-    rewardCode: 'BEISPIEL-FLASCHE',
+    rewardCode: 'BEISPIEL-WOCHE20',
     from: -3,
     to: 3,
     members: ['mia', 'can'],

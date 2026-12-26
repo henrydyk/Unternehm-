@@ -4,7 +4,7 @@ import { formatDecimal } from '@/lib/format';
 import { challengeDaysLeft, challengePhase, type ChallengePhase } from '@/verification/challenge';
 import { daysBetween } from '@/verification/time';
 
-/** Leaderboard value with its unit: 23820 m -> "23,8" km, 4500 s -> "75" Min., 3 -> "3" Proofs. */
+/** Leaderboard value with its unit: 23820 m -> "23,8" km, 4500 s -> "75" Min., 3 -> "3" Proofs, 3 -> "3" aktive Tage. */
 export function formatChallengeValue(metric: ChallengeMetric, value: number): { value: string; unit: string } {
   switch (metric) {
     case 'distance':
@@ -13,6 +13,8 @@ export function formatChallengeValue(metric: ChallengeMetric, value: number): { 
       return { value: String(Math.floor(value / 60)), unit: t.challenges.unit.minutes() };
     case 'proofs':
       return { value: String(value), unit: t.challenges.unit.proofs(value) };
+    case 'days':
+      return { value: String(value), unit: t.challenges.unit.days(value) };
   }
 }
 

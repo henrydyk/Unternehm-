@@ -1,9 +1,19 @@
 import type { SponsoredChallenge } from '@/data/types';
 import { t } from '@/i18n';
 import { challengeTimeLabel, formatChallengeValue } from '@/lib/challenge';
+import { daysBetween } from '@/verification/time';
 
-/** "25 km · Laufen", "5 Proofs", "4 Proofs · Bouldern". Whole kilometers without ",0". */
-export function sponsoredGoalLabel(challenge: Pick<SponsoredChallenge, 'metric' | 'goal' | 'sport'>): string {
+/**
+ * "25 km · Laufen", "5 Proofs", "4 Proofs · Bouldern", "An 5 von 7 Tagen aktiv".
+ * Whole kilometers without ",0".
+ */
+export function sponsoredGoalLabel(
+  challenge: Pick<SponsoredChallenge, 'metric' | 'goal' | 'sport' | 'startsOn' | 'endsOn'>,
+): string {
+  if (challenge.metric === 'days') {
+    const label = t.sponsored.daysGoal(challenge.goal, daysBetween(challenge.startsOn, challenge.endsOn) + 1);
+    return challenge.sport ? `${label} · ${t.sports[challenge.sport]}` : label;
+  }
   const { value, unit } = formatChallengeValue(challenge.metric, challenge.goal);
   const shown = challenge.metric === 'distance' && challenge.goal % 1000 === 0 ? String(challenge.goal / 1000) : value;
   return challenge.sport ? `${shown} ${unit} · ${t.sports[challenge.sport]}` : `${shown} ${unit}`;

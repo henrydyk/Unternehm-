@@ -15,6 +15,7 @@ export const METRIC_ICONS: Record<ChallengeMetric, ComponentProps<typeof Ionicon
   distance: 'speedometer-outline',
   minutes: 'time-outline',
   proofs: 'checkmark-circle-outline',
+  days: 'calendar-outline',
 };
 
 export function MetricIcon({ metric, size = 44 }: { metric: ChallengeMetric; size?: number }) {

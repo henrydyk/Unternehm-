@@ -23,7 +23,7 @@ export default function NewChallengeScreen() {
   const router = useRouter();
   const { data: friends } = useFocusData(() => dataStore.listFriends());
   const [name, setName] = useState('');
-  const [metric, setMetric] = useState<ChallengeMetric>('proofs');
+  const [metric, setMetric] = useState<ChallengeMetric>('days');
   const [thisWeek] = useState(() => weekStartOf(berlinDate(new Date())));
   const [weekStart, setWeekStart] = useState(thisWeek);
   const [invited, setInvited] = useState<Set<string>>(new Set());

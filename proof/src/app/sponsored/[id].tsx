@@ -125,7 +125,9 @@ export default function SponsoredScreen() {
           <View style={styles.valueRow}>
             <Text style={[type.number, reached ? styles.accent : styles.text]}>{mine.value}</Text>
             <Text style={[type.bodyBold, styles.muted]}>
-              {mine.unit} / {sponsoredGoalLabel({ ...challenge, sport: null })}
+              {challenge.metric === 'days'
+                ? `/ ${challenge.goal} ${t.challenges.unit.days(challenge.goal)}`
+                : `${mine.unit} / ${sponsoredGoalLabel({ ...challenge, sport: null })}`}
             </Text>
           </View>
           <ProgressBar share={sponsoredProgress(value, challenge.goal)} done={reached} />

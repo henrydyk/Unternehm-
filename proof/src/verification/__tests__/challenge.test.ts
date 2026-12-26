@@ -19,15 +19,19 @@ describe('challengePhase', () => {
 
 describe('challengeValue', () => {
   const proofs = [
-    { distanceM: 8420, durationS: 2671 },
-    { distanceM: null, durationS: 3720 }, // gym: no distance
-    { distanceM: 5100, durationS: 1600 },
+    { distanceM: 8420, durationS: 2671, day: '2026-12-07' },
+    { distanceM: null, durationS: 3720, day: '2026-12-07' }, // gym: no distance, same day
+    { distanceM: 5100, durationS: 1600, day: '2026-12-09' },
   ];
   it('sums meters, seconds or counts proofs', () => {
     expect(challengeValue('distance', proofs)).toBe(13520);
     expect(challengeValue('minutes', proofs)).toBe(7991);
     expect(challengeValue('proofs', proofs)).toBe(3);
     expect(challengeValue('distance', [])).toBe(0);
+  });
+  it('counts each day with a proof once for active days', () => {
+    expect(challengeValue('days', proofs)).toBe(2);
+    expect(challengeValue('days', [])).toBe(0);
   });
 });
 

@@ -20,7 +20,8 @@ create type public.activity_source as enum ('gps', 'health', 'checkin');
 create type public.activity_status as enum ('pending', 'verified', 'rejected');
 create type public.friendship_status as enum ('pending', 'accepted');
 create type public.report_target as enum ('post', 'comment', 'profile');
-create type public.challenge_metric as enum ('distance', 'minutes', 'proofs');
+-- days: days with at least one proof, however long (a bit every day counts).
+create type public.challenge_metric as enum ('distance', 'minutes', 'proofs', 'days');
 -- Same values as POST_VISIBILITIES in src/data/types.ts.
 create type public.post_visibility as enum ('public', 'friends', 'private');
 
@@ -220,14 +221,16 @@ create table public.sponsored_challenges (
   description text check (char_length(description) <= 300),
   metric public.challenge_metric not null,
   sport public.sport, -- null: every sport counts
-  goal integer not null check (goal > 0), -- meters, seconds or proofs, like the leaderboard
+  goal integer not null check (goal > 0), -- meters, seconds, proofs or days, like the leaderboard
   starts_on date not null,
   ends_on date not null,
   reward text not null check (char_length(btrim(reward)) between 1 and 120),
   reward_terms text check (char_length(reward_terms) <= 300),
   reward_code text not null check (char_length(btrim(reward_code)) between 1 and 40),
   created_at timestamptz not null default now(),
-  check (ends_on >= starts_on and ends_on <= starts_on + 92)
+  check (ends_on >= starts_on and ends_on <= starts_on + 92),
+  -- "5 of 7 days" must be reachable within the period
+  check (metric <> 'days' or goal <= ends_on - starts_on + 1)
 );
 
 -- Who takes part. Others only see the count and, among friends, the values.
@@ -685,7 +688,8 @@ $$;
 -- Weekly challenge leaderboard, readable by joined members only. Lists the
 -- joined members except anyone blocked in either direction. Counts proofs
 -- (verified activities with a post) by the post's Berlin calendar day, like
--- src/verification/challenge.ts. Distance in meters, minutes in seconds.
+-- src/verification/challenge.ts. Distance in meters, minutes in seconds,
+-- days as the number of Berlin days with a proof.
 -- Private posts count too: only the totals are shown, never the posts.
 create function public.challenge_leaderboard(p_challenge_id uuid)
 returns table (user_id uuid, username text, value bigint)
@@ -697,6 +701,7 @@ as $$
            select case c.metric
                     when 'distance' then sum(coalesce(a.distance_m, 0))::bigint
                     when 'minutes' then sum(a.duration_s)::bigint
+                    when 'days' then count(distinct (po.created_at at time zone 'Europe/Berlin')::date)::bigint
                     else count(*)::bigint
                   end
            from public.posts po
@@ -726,6 +731,7 @@ as $$
     select case c.metric
              when 'distance' then sum(coalesce(a.distance_m, 0))::bigint
              when 'minutes' then sum(a.duration_s)::bigint
+             when 'days' then count(distinct (po.created_at at time zone 'Europe/Berlin')::date)::bigint
              else count(*)::bigint
            end
     from public.posts po

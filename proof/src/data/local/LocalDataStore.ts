@@ -536,12 +536,12 @@ export class LocalDataStore implements DataStore {
         if (!profile) return null;
         const proofs = this.db.posts
           .filter((post) => post.userId === m.userId)
-          .filter((post) => {
+          .flatMap((post) => {
             const day = berlinDate(new Date(post.createdAt));
-            return day >= challenge.weekStart && day <= challenge.weekEnd;
-          })
-          .map((post) => this.db.activities.find((a) => a.id === post.activityId))
-          .filter((a): a is Activity => a !== undefined && a.status === 'verified');
+            if (day < challenge.weekStart || day > challenge.weekEnd) return [];
+            const a = this.db.activities.find((x) => x.id === post.activityId);
+            return a && a.status === 'verified' ? [{ distanceM: a.distanceM, durationS: a.durationS, day }] : [];
+          });
         return { userId: m.userId, username: profile.username, value: challengeValue(challenge.metric, proofs) };
       })
       .filter((r): r is { userId: string; username: string; value: number } => r !== null);
