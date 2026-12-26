@@ -504,6 +504,7 @@ export const de = {
     progress: 'Dein Fortschritt',
     remaining: (value: string, unit: string) => `Noch ${value} ${unit}`,
     daysGoal: (goal: number, period: number) => `An ${goal} von ${period} Tagen aktiv`,
+    daysGoalShort: (goal: number, period: number) => `${goal} von ${period} Tagen`,
     reached: 'Ziel erreicht',
     rank: (rank: number, total: number) => `Platz ${rank} von ${total}`,
     getCode: 'Code holen',

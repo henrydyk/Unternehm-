@@ -501,6 +501,7 @@ export const en: Strings = {
     progress: 'Your progress',
     remaining: (value: string, unit: string) => `${value} ${unit} to go`,
     daysGoal: (goal: number, period: number) => `Active on ${goal} of ${period} days`,
+    daysGoalShort: (goal: number, period: number) => `${goal} of ${period} days`,
     reached: 'Goal reached',
     rank: (rank: number, total: number) => `Place ${rank} of ${total}`,
     getCode: 'Get code',

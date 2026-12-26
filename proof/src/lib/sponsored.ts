@@ -6,13 +6,15 @@ import { daysBetween } from '@/verification/time';
 
 /**
  * "25 km · Laufen", "5 Proofs", "4 Proofs · Bouldern", "An 5 von 7 Tagen aktiv".
- * Whole kilometers without ",0".
+ * Whole kilometers without ",0". `short` for narrow boxes: "5 von 7 Tagen".
  */
 export function sponsoredGoalLabel(
   challenge: Pick<SponsoredChallenge, 'metric' | 'goal' | 'sport' | 'startsOn' | 'endsOn'>,
+  short = false,
 ): string {
   if (challenge.metric === 'days') {
-    const label = t.sponsored.daysGoal(challenge.goal, daysBetween(challenge.startsOn, challenge.endsOn) + 1);
+    const period = daysBetween(challenge.startsOn, challenge.endsOn) + 1;
+    const label = (short ? t.sponsored.daysGoalShort : t.sponsored.daysGoal)(challenge.goal, period);
     return challenge.sport ? `${label} · ${t.sports[challenge.sport]}` : label;
   }
   const { value, unit } = formatChallengeValue(challenge.metric, challenge.goal);

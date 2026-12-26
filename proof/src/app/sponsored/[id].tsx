@@ -111,7 +111,7 @@ export default function SponsoredScreen() {
       </View>
 
       <View style={styles.facts}>
-        <Fact label={S.goal} value={sponsoredGoalLabel(challenge)} />
+        <Fact label={S.goal} value={sponsoredGoalLabel(challenge, true)} />
         <Fact
           label={formatWeekRange(challenge.startsOn, challenge.endsOn)}
           value={sponsoredTimeLabel(challenge, today)}
