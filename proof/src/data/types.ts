@@ -411,3 +411,25 @@ export interface FeedItem {
   /** I may react and comment: my own post or a friend's. False on strangers' public posts. */
   canInteract: boolean;
 }
+
+/** What happened for me: on my proofs, and with my friend requests. */
+export type InboxKind = 'reaction' | 'comment' | 'liveReaction' | 'friendRequest' | 'friendAccepted';
+
+export interface InboxItem {
+  /** Stable key for lists. */
+  id: string;
+  kind: InboxKind;
+  /** Who did it. Someone asking to be friends is a stranger: no picture. */
+  actor: UserRef;
+  createdAt: string;
+  /** My proof it is about (reactions, comments, selfies), else null. */
+  postId: string | null;
+  /** When that proof was posted (to open its day). */
+  postCreatedAt: string | null;
+  sport: Sport | null;
+  emoji: ReactionEmoji | null;
+  /** The comment. */
+  text: string | null;
+  /** The live selfie. */
+  selfieUrl: string | null;
+}

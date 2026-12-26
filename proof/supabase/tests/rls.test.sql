@@ -828,4 +828,64 @@ select pg_temp.check(not exists (select 1 from public.moderators), 'a deleted mo
 select pg_temp.check((select resolved_by is null and resolution = 'dismissed' from public.reports
   where target_id = '00000000-0000-4000-8000-000000000013'), 'the outcome stays without the moderator');
 
+-- ---------------------------------------------------------------- inbox
+-- Pia (21) posts; Tom (22) is her friend; Uwe (23) asks her; Pia asked Vera (24).
+insert into auth.users (id) values
+  ('00000000-0000-4000-8000-000000000021'), ('00000000-0000-4000-8000-000000000022'),
+  ('00000000-0000-4000-8000-000000000023'), ('00000000-0000-4000-8000-000000000024');
+insert into public.profiles (id, username, birthdate, favorite_sports) values
+  ('00000000-0000-4000-8000-000000000021', 'pia.s', '2000-01-01', '{run}'),
+  ('00000000-0000-4000-8000-000000000022', 'tom.s', '2000-01-01', '{run}'),
+  ('00000000-0000-4000-8000-000000000023', 'uwe.s', '2000-01-01', '{run}'),
+  ('00000000-0000-4000-8000-000000000024', 'vera.s', '2000-01-01', '{run}');
+insert into public.friendships (requester_id, addressee_id, status) values
+  ('00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000022', 'accepted'),
+  ('00000000-0000-4000-8000-000000000021', '00000000-0000-4000-8000-000000000024', 'pending');
+insert into public.activities (id, user_id, sport, source, started_at, ended_at, duration_s, distance_m, status, verified_at) values
+  ('00000000-0000-4000-8001-000000000051', '00000000-0000-4000-8000-000000000021', 'hike', 'gps', now() - interval '3 hours', now() - interval '1 hour', 7200, 9000, 'verified', now() - interval '59 minutes');
+insert into public.posts (id, activity_id, user_id, photo_back_path, photo_front_path) values
+  ('00000000-0000-4000-8002-000000000051', '00000000-0000-4000-8001-000000000051', '00000000-0000-4000-8000-000000000021',
+   '00000000-0000-4000-8000-000000000021/00000000-0000-4000-8002-000000000051/back.jpg',
+   '00000000-0000-4000-8000-000000000021/00000000-0000-4000-8002-000000000051/front.jpg');
+insert into public.reactions (post_id, user_id, emoji) values
+  ('00000000-0000-4000-8002-000000000051', '00000000-0000-4000-8000-000000000022', '🔥'),
+  ('00000000-0000-4000-8002-000000000051', '00000000-0000-4000-8000-000000000021', '💪');
+insert into public.comments (post_id, user_id, text) values
+  ('00000000-0000-4000-8002-000000000051', '00000000-0000-4000-8000-000000000022', 'Stark!');
+insert into public.live_reactions (post_id, user_id, photo_path) values
+  ('00000000-0000-4000-8002-000000000051', '00000000-0000-4000-8000-000000000022',
+   '00000000-0000-4000-8000-000000000022/00000000-0000-4000-8002-000000000051/00000000-0000-4000-8006-000000000051.jpg');
+select pg_temp.check((select accepted_at is not null from public.friendships
+  where requester_id = '00000000-0000-4000-8000-000000000021' and addressee_id = '00000000-0000-4000-8000-000000000022'),
+  'an accepted friendship gets its time');
+set role authenticated;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000023', false);
+insert into public.friendships (requester_id, addressee_id, status, accepted_at)
+values (auth.uid(), '00000000-0000-4000-8000-000000000021', 'pending', now());
+select pg_temp.check((select accepted_at is null from public.friendships where requester_id = auth.uid()),
+  'a request cannot bring its own accepted time');
+select pg_temp.check(not exists (select 1 from public.my_inbox()), 'Uwe has nothing in his inbox');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000024', false);
+update public.friendships set status = 'accepted' where addressee_id = auth.uid();
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000021', false);
+select pg_temp.check((select array_agg(kind || ':' || actor_username order by kind, actor_username) from public.my_inbox())
+  = array['comment:tom.s', 'friendAccepted:tom.s', 'friendAccepted:vera.s', 'liveReaction:tom.s', 'reaction:tom.s'],
+  'Pia sees Tom''s reaction, comment and selfie and that Tom and Vera said yes, not her own reaction');
+select pg_temp.check((select sport = 'hike' and emoji = '🔥' from public.my_inbox() where kind = 'reaction'), 'with the sport and emoji');
+select pg_temp.check((select body = 'Stark!' from public.my_inbox() where kind = 'comment'), 'with the comment');
+select pg_temp.check(not exists (select 1 from public.my_inbox() where actor_id = '00000000-0000-4000-8000-000000000023'),
+  'requests from strangers are not in it (friend_requests() has them by name)');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000022', false);
+select pg_temp.check(not exists (select 1 from public.my_inbox()), 'Tom does not see Pia''s inbox');
+delete from public.friendships where addressee_id = auth.uid();
+
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000021', false);
+select pg_temp.check((select array_agg(kind order by kind) from public.my_inbox()) = array['friendAccepted'],
+  'after the friendship ends, Tom''s reactions drop out');
+reset role;
+
 do $$ begin raise notice 'ALL RLS TESTS PASSED'; end $$;

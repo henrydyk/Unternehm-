@@ -50,6 +50,8 @@ create table public.friendships (
   addressee_id uuid not null references public.profiles (id) on delete cascade,
   status public.friendship_status not null default 'pending',
   created_at timestamptz not null default now(),
+  -- When the addressee said yes. Only the trigger below writes it.
+  accepted_at timestamptz,
   primary key (requester_id, addressee_id),
   check (requester_id <> addressee_id)
 );
@@ -427,6 +429,27 @@ create trigger blocks_end_friendship
   after insert on public.blocks
   for each row execute function public.on_block_created();
 
+-- accepted_at follows the status; whatever a client sends is ignored.
+create function public.on_friendship_status()
+returns trigger
+language plpgsql set search_path = ''
+as $$
+begin
+  if new.status <> 'accepted' then
+    new.accepted_at := null;
+  elsif tg_op = 'UPDATE' and old.status = 'accepted' then
+    new.accepted_at := old.accepted_at;
+  else
+    new.accepted_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+create trigger friendships_stamp_accepted
+  before insert or update on public.friendships
+  for each row execute function public.on_friendship_status();
+
 -- Hard streak in Europe/Berlin: same day = unchanged, yesterday = +1, else 1.
 -- Mirrors src/verification/streak.ts.
 create function public.on_post_created()
@@ -583,6 +606,61 @@ as $$
   join public.profiles other
     on other.id = case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end
   where f.status = 'pending' and auth.uid() in (f.requester_id, f.addressee_id);
+$$;
+
+-- What happened for me in the last 30 days, newest first (at most 50):
+-- reactions, comments and live selfies by others on my proofs, and friends
+-- who said yes to my request. Security invoker: the policies decide, so
+-- someone I may no longer see (not a friend any more, or blocked) drops
+-- out. Requests to me come from friend_requests(), by name only.
+create function public.my_inbox()
+returns table (
+  kind text, actor_id uuid, actor_username text, actor_avatar_path text,
+  post_id uuid, post_created_at timestamptz, sport public.sport,
+  emoji text, body text, selfie_path text, created_at timestamptz
+)
+language sql stable security invoker set search_path = ''
+as $$
+  with mine as (
+    select p.id, p.created_at, a.sport
+    from public.posts p
+    left join public.activities a on a.id = p.activity_id
+    where p.user_id = auth.uid()
+  ),
+  events as (
+    (select 'reaction'::text as kind, r.user_id as actor_id, r.post_id, r.emoji,
+            null::text as body, null::text as selfie_path, r.created_at
+     from public.reactions r
+     where r.post_id in (select id from mine) and r.user_id <> auth.uid()
+       and r.created_at > now() - interval '30 days'
+     order by r.created_at desc limit 50)
+    union all
+    (select 'comment', c.user_id, c.post_id, null, c.text, null, c.created_at
+     from public.comments c
+     where c.post_id in (select id from mine) and c.user_id <> auth.uid()
+       and c.created_at > now() - interval '30 days'
+     order by c.created_at desc limit 50)
+    union all
+    (select 'liveReaction', l.user_id, l.post_id, null, null, l.photo_path, l.created_at
+     from public.live_reactions l
+     where l.post_id in (select id from mine) and l.user_id <> auth.uid()
+       and l.created_at > now() - interval '30 days'
+     order by l.created_at desc limit 50)
+    union all
+    (select 'friendAccepted', f.addressee_id, null, null, null, null, f.accepted_at
+     from public.friendships f
+     where f.requester_id = auth.uid() and f.status = 'accepted'
+       and f.accepted_at > now() - interval '30 days'
+     order by f.accepted_at desc limit 50)
+  )
+  -- The profiles policy shows me and friends only: anyone else drops out here.
+  select e.kind, e.actor_id, pr.username, pr.avatar_path, e.post_id, m.created_at, m.sport,
+         e.emoji, e.body, e.selfie_path, e.created_at
+  from events e
+  join public.profiles pr on pr.id = e.actor_id
+  left join mine m on m.id = e.post_id
+  order by e.created_at desc
+  limit 50;
 $$;
 
 -- Hard streak: a Europe/Berlin day without a proof post ends it. The trigger
@@ -853,6 +931,7 @@ grant execute on function public.proof_days(uuid, date) to authenticated;
 grant execute on function public.feed_posts() to authenticated;
 grant execute on function public.discover_posts() to authenticated;
 grant execute on function public.friend_requests() to authenticated;
+grant execute on function public.my_inbox() to authenticated;
 grant execute on function public.challenge_leaderboard(uuid) to authenticated;
 grant execute on function public.username_available(text) to anon, authenticated;
 grant execute on function public.my_profile() to authenticated;

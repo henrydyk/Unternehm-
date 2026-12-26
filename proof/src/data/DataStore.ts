@@ -8,6 +8,7 @@ import type {
   CommentItem,
   FeedItem,
   FriendRelation,
+  InboxItem,
   FriendRequest,
   LatLng,
   LiveReactionItem,
@@ -198,6 +199,13 @@ export interface DataStore {
   addComment(postId: string, text: string): Promise<CommentItem>;
   /** The author deletes their comment; the post owner deletes any on their post. */
   deleteComment(commentId: string): Promise<void>;
+  /**
+   * What friends did on my proofs (reactions, comments, live selfies), who
+   * asks to be friends and who said yes to me. Newest first, the last
+   * `INBOX_DAYS` days, at most `INBOX_LIMIT`. Never my own doings, never
+   * people I may no longer see.
+   */
+  getInbox(): Promise<InboxItem[]>;
 
   // --- Activities --------------------------------------------------------
   /**

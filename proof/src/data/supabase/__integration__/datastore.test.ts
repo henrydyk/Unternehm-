@@ -401,6 +401,32 @@ describe('SupabaseDataStore', () => {
     await mod.ds.deleteAccount();
   });
 
+  it('fills the inbox with what friends did on my proof, and who asks', async () => {
+    const [pia, tom, uwe] = await Promise.all([onboarded('ds.pia'), onboarded('ds.tom'), onboarded('ds.uwe')]);
+    await pia.ds.sendFriendRequest(tom.id);
+    await tom.ds.acceptFriendRequest(pia.id);
+    const activity = await verifiedRun(pia.ds);
+    const item = await pia.ds.createPost({ activityId: activity.id, photoBackUri: 'file:///b.jpg', photoFrontUri: 'file:///f.jpg', visibility: 'friends' });
+    await tom.ds.toggleReaction(item.post.id, '🔥');
+    await tom.ds.addComment(item.post.id, 'Stark!');
+    await tom.ds.setLiveReaction(item.post.id, 'file:///s.jpg');
+    await pia.ds.toggleReaction(item.post.id, '💪');
+    await uwe.ds.sendFriendRequest(pia.id);
+
+    const inbox = await pia.ds.getInbox();
+    expect(inbox.map((i) => i.kind)).toEqual(['friendRequest', 'liveReaction', 'comment', 'reaction', 'friendAccepted']);
+    expect(inbox[0]).toMatchObject({ actor: { id: uwe.id, username: uwe.username, avatarUrl: null } });
+    expect(inbox.find((i) => i.kind === 'reaction')).toMatchObject({ emoji: '🔥', sport: 'run', postId: item.post.id, actor: { username: tom.username } });
+    expect(inbox.find((i) => i.kind === 'comment')!.text).toBe('Stark!');
+    expect(inbox.find((i) => i.kind === 'reaction')!.postCreatedAt).toBe(new Date(item.post.createdAt).toISOString());
+    expect((await fetch(inbox.find((i) => i.kind === 'liveReaction')!.selfieUrl!)).status).toBe(200);
+    expect(await tom.ds.getInbox()).toEqual([]);
+
+    await tom.ds.removeFriendship(pia.id);
+    expect((await pia.ds.getInbox()).map((i) => i.kind)).toEqual(['friendRequest']);
+    await Promise.all([pia.ds.deleteAccount(), tom.ds.deleteAccount(), uwe.ds.deleteAccount()]);
+  });
+
   it('deletes the account with everything in it', async () => {
     await lena.ds.deleteAccount();
     expect(lena.ds.getSessionUserId()).toBeNull();

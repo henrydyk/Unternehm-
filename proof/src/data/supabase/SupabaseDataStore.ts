@@ -20,6 +20,7 @@ import {
   type NewProfileInput,
   type NewReport,
 } from '../DataStore';
+import { finishInbox } from '../inbox';
 import { isPlaceholderPhoto } from '../photos';
 import {
   CHALLENGE_METRICS,
@@ -37,6 +38,7 @@ import {
   type ModerationItem,
   type FriendRelation,
   type FriendRequest,
+  type InboxItem,
   type LatLng,
   type LeaderboardRow,
   type PersonalBestEntry,
@@ -45,6 +47,7 @@ import {
   type PublicProfile,
   type ReactionCount,
   type ReactionEmoji,
+  type Sport,
   type SponsoredView,
   type UserRef,
   type UserSearchResult,
@@ -77,6 +80,22 @@ export interface SupabaseDataStoreOptions {
   /** Bytes of a photo the camera took (file URI on the phone, data URI on the web). */
   readPhoto: (uri: string) => Promise<ArrayBuffer>;
 }
+
+/** One row of public.my_inbox(). */
+interface InboxRow {
+  kind: string;
+  actor_id: string;
+  actor_username: string;
+  actor_avatar_path: string | null;
+  post_id: string | null;
+  post_created_at: string | null;
+  sport: Sport | null;
+  emoji: string | null;
+  body: string | null;
+  selfie_path: string | null;
+  created_at: string;
+}
+const INBOX_KINDS: ReadonlySet<string> = new Set(['reaction', 'comment', 'liveReaction', 'friendAccepted']);
 
 const BUCKET = 'proofs';
 /** Profile pictures: <user>/<uuid>.jpg, readable by me and friends (like the profile). */
@@ -1081,6 +1100,45 @@ export class SupabaseDataStore implements DataStore {
     if (data.user_id !== me && data.post.user_id !== me) throw new DataStoreError('notAllowed');
     const removed = await this.client.from('comments').delete().eq('id', commentId);
     if (removed.error) throw failure(removed.error);
+  }
+
+  async getInbox(): Promise<InboxItem[]> {
+    this.requireUser();
+    const [{ data, error }, requests] = await Promise.all([this.client.rpc('my_inbox'), this.listFriendRequests()]);
+    if (error) throw failure(error);
+    const rows = (data ?? []) as InboxRow[];
+    const [avatars, selfies] = await Promise.all([
+      this.avatarUrls(rows.map((r) => r.actor_avatar_path)),
+      this.signedUrlsFor(
+        rows.flatMap((r) => (r.selfie_path ? [r.selfie_path] : [])),
+        REACTION_BUCKET,
+      ),
+    ]);
+    const events = rows.flatMap((r): InboxItem[] => {
+      if (!INBOX_KINDS.has(r.kind)) return [];
+      const emoji = (REACTION_EMOJIS as readonly string[]).includes(r.emoji ?? '') ? (r.emoji as ReactionEmoji) : null;
+      const createdAt = new Date(r.created_at).toISOString();
+      return [
+        {
+          id: [r.kind, r.post_id ?? '', r.actor_id, r.emoji ?? '', createdAt].join(':'),
+          kind: r.kind as InboxItem['kind'],
+          actor: {
+            id: r.actor_id,
+            username: r.actor_username,
+            avatarUrl: r.actor_avatar_path ? (avatars.get(r.actor_avatar_path) ?? null) : null,
+          },
+          createdAt,
+          postId: r.post_id,
+          postCreatedAt: r.post_created_at ? new Date(r.post_created_at).toISOString() : null,
+          sport: r.sport && (SPORTS as readonly string[]).includes(r.sport) ? r.sport : null,
+          emoji,
+          text: r.body,
+          selfieUrl: r.selfie_path ? (selfies.get(r.selfie_path) ?? null) : null,
+        },
+      ];
+    });
+    const asks = requests.map((r) => ({ ...r, createdAt: new Date(r.createdAt).toISOString() }));
+    return finishInbox(events, asks, new Date());
   }
 
   private async requireVisiblePost(postId: string): Promise<{ userId: string }> {

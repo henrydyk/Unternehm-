@@ -28,6 +28,7 @@ import {
   type NewReport,
   type NewVenue,
 } from '../DataStore';
+import { finishInbox } from '../inbox';
 import { isOpenReport, knownReasons, moderationGroups } from '../moderation';
 import { isPlaceholderPhoto, type PhotoStore } from '../photos';
 import { createSeed, emptyDatabase, SEED_USER_IDS, seedModeration, seedSponsored } from '../seed';
@@ -53,6 +54,7 @@ import {
   type ReportTargetType,
   type FriendRelation,
   type FriendRequest,
+  type InboxItem,
   type LatLng,
   type LeaderboardRow,
   type PersonalBestEntry,
@@ -931,6 +933,87 @@ export class LocalDataStore implements DataStore {
     if (comment.userId !== me && post.userId !== me) throw new DataStoreError('notAllowed');
     this.db.comments = this.db.comments.filter((c) => c.id !== commentId);
     await this.persist();
+  }
+
+  async getInbox(): Promise<InboxItem[]> {
+    const me = this.requireUser();
+    const mine = new Map(this.db.posts.filter((p) => p.userId === me).map((p) => [p.id, p] as const));
+    const about = (postId: string) => {
+      const post = mine.get(postId);
+      return post
+        ? {
+            postId,
+            postCreatedAt: post.createdAt,
+            sport: this.db.activities.find((a) => a.id === post.activityId)?.sport ?? null,
+          }
+        : null;
+    };
+    // Like the policies: only people I may see (friends, no blocks), never me.
+    const actor = (userId: string) => {
+      const profile = userId !== me && canSeeContentOf(this.db, me, userId) ? this.findProfile(userId) : undefined;
+      return profile
+        ? { id: profile.id, username: profile.username, avatarUrl: this.present(profile).avatarUrl }
+        : null;
+    };
+    const base = { emoji: null, text: null, selfieUrl: null };
+    const events: InboxItem[] = [];
+    for (const r of this.db.reactions) {
+      const post = about(r.postId);
+      const who = post ? actor(r.userId) : null;
+      if (!post || !who || !(REACTION_EMOJIS as readonly string[]).includes(r.emoji)) continue;
+      events.push({
+        ...base,
+        ...post,
+        id: `reaction:${r.postId}:${r.userId}:${r.emoji}`,
+        kind: 'reaction',
+        actor: who,
+        createdAt: r.createdAt,
+        emoji: r.emoji as ReactionEmoji,
+      });
+    }
+    for (const c of this.db.comments) {
+      const post = about(c.postId);
+      const who = post ? actor(c.userId) : null;
+      if (!post || !who) continue;
+      events.push({
+        ...base,
+        ...post,
+        id: `comment:${c.id}`,
+        kind: 'comment',
+        actor: who,
+        createdAt: c.createdAt,
+        text: c.text,
+      });
+    }
+    for (const l of this.db.liveReactions) {
+      const post = about(l.postId);
+      const who = post ? actor(l.userId) : null;
+      if (!post || !who) continue;
+      events.push({
+        ...base,
+        ...post,
+        id: `liveReaction:${l.postId}:${l.userId}`,
+        kind: 'liveReaction',
+        actor: who,
+        createdAt: l.createdAt,
+        selfieUrl: this.photoUri(l.photoPath),
+      });
+    }
+    for (const f of this.db.friendships) {
+      const who = f.requesterId === me && f.status === 'accepted' && f.acceptedAt ? actor(f.addresseeId) : null;
+      if (!who || !f.acceptedAt) continue;
+      events.push({
+        ...base,
+        id: `friendAccepted:${f.addresseeId}`,
+        kind: 'friendAccepted',
+        actor: who,
+        createdAt: f.acceptedAt,
+        postId: null,
+        postCreatedAt: null,
+        sport: null,
+      });
+    }
+    return finishInbox(events, await this.listFriendRequests(), this.clock());
   }
 
   /** A post the viewer may see (see canSeePost). */
