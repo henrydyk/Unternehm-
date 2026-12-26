@@ -119,17 +119,18 @@ aufgezeichnete Aktivitäten ein, die genauso geprüft werden wie echte:
 **Draußen:** Start → Laufen oder Radfahren → warten, bis oben „GPS gut“ steht → Start.
 Zum Beenden den roten Button **gedrückt halten**. Die App muss dabei offen bleiben
 (Expo Go zeichnet im Hintergrund nicht auf). Laufen zählt ab 2 km **oder** 15 Minuten in
-Bewegung, Rad ab 5 km.
+Bewegung, Rad ab 5 km **oder** 20 Minuten in Bewegung. Kein Sport braucht mehr als 20 Minuten:
+Ein bisschen Bewegung jeden Tag zählt.
 
 **Sportplatz:** Start → Fußball / Teamsport. Die App sucht Sportplätze aus OpenStreetMap
 im Umkreis von 500 m. Einchecken geht nur auf dem Platz. Danach fragt die App alle 3 Minuten
-den Standort ab; nach mindestens 45 Minuten und mit 80 % der Abfragen auf dem Platz ist der
+den Standort ab; nach mindestens 20 Minuten und mit 80 % der Abfragen auf dem Platz ist der
 Check-in verifiziert.
 
 **Gym:** Die Workouts sind im Prototyp simuliert (echte Health-Daten brauchen einen
 Development Build, Schritt 6). Unter „Dev: Testfall“ wählst du, welches Workout erscheint.
 
-**Wandern:** wie Laufen mit GPS. Zählt ab 3 km **oder** 30 Minuten in Bewegung. Schneller als
+**Wandern:** wie Laufen mit GPS. Zählt ab 3 km **oder** 20 Minuten in Bewegung. Schneller als
 15 km/h ist kein Wandern mehr, und eine Minute am Stück über 20 km/h gilt als Bus oder Auto.
 
 **Schwimmen:** wie Gym über Apple Health / Health Connect (im Prototyp simuliert), mit denselben
@@ -138,7 +139,7 @@ auf der Stats-Karte steht dazu das Tempo pro 100 m.
 
 **Bouldern / Klettern:** Check-in wie beim Teamsport, aber nur in Hallen oder an Felsen, die
 in OpenStreetMap als Klettern oder Bouldern eingetragen sind (`sport=climbing` oder
-`sport=bouldering`). Dieselben Regeln: mindestens 45 Minuten, 80 % der Abfragen vor Ort.
+`sport=bouldering`). Dieselben Regeln: mindestens 20 Minuten, 80 % der Abfragen vor Ort.
 
 ## Proof posten (Schritt 2)
 

@@ -36,20 +36,33 @@ describe('hiking (GPS)', () => {
     expect(codes(result)).toContain('implausible_share');
   });
 
-  it('needs 3 km or 30 min in motion', () => {
-    // 25 min at 4 km/h: 1.7 km, too short either way.
+  it('needs 3 km or 20 min in motion', () => {
+    // 15 min at 4 km/h: 1 km, too short either way.
     const points = simulateTrack({
       path: TEMPELHOF_LOOP,
       startTs: NOW,
       intervalS: 3,
       speedAt: () => 1.1,
-      maxDurationS: 25 * 60,
+      maxDurationS: 15 * 60,
       seed: 4,
     });
     const result = hike(points);
     expect(result.reasons).toEqual([
-      expect.objectContaining({ code: 'gps_too_short', minDistanceM: 3000, minMovingS: 30 * 60 }),
+      expect.objectContaining({ code: 'gps_too_short', minDistanceM: 3000, minMovingS: 20 * 60 }),
     ]);
+  });
+
+  it('counts a short walk of 22 minutes', () => {
+    // 22 min at a normal 4.7 km/h: about 1.8 km, enough because of the time in motion.
+    const points = simulateTrack({
+      path: TEMPELHOF_LOOP,
+      startTs: NOW,
+      intervalS: 3,
+      speedAt: () => 1.3,
+      maxDurationS: 22 * 60,
+      seed: 4,
+    });
+    expect(hike(points).ok).toBe(true);
   });
 });
 

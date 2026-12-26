@@ -62,11 +62,18 @@ describe('verifyCheckin', () => {
     expect(result.insideShare).toBeLessThan(0.5);
   });
 
-  it('rejects sessions under 45 minutes', () => {
-    const startedAt = NOW - 30 * 60_000;
-    const pings = [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30].map((m) => ping(0, 0, startedAt + m * 60_000));
+  it('rejects sessions under 20 minutes', () => {
+    const startedAt = NOW - 15 * 60_000;
+    const pings = [0, 3, 6, 9, 12, 15].map((m) => ping(0, 0, startedAt + m * 60_000));
     const result = verifyCheckin({ venue: TEST_PITCH.polygon, pings, startedAt, endedAt: NOW });
     expect(codes(result)).toEqual(['session_too_short']);
+  });
+
+  it('accepts a short session of 21 minutes on the pitch', () => {
+    const startedAt = NOW - 21 * 60_000;
+    const pings = [0, 3, 6, 9, 12, 15, 18, 21].map((m) => ping(0, 0, startedAt + m * 60_000));
+    const result = verifyCheckin({ venue: TEST_PITCH.polygon, pings, startedAt, endedAt: NOW });
+    expect(result.ok).toBe(true);
   });
 
   it('counts missing queries against you (app closed in between)', () => {

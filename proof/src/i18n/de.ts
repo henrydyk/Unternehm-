@@ -565,7 +565,7 @@ export const de = {
         goCloser: 'Stell dich auf den Platz, um einzuchecken.',
         sessionTitle: 'Auf dem Platz',
         inside: (n: number, total: number) => `${n} von ${total} Abfragen auf dem Platz`,
-        rules: 'Mindestens 45 Min. und 80 % der Abfragen auf dem Platz.',
+        rules: (minutes: number) => `Mindestens ${minutes} Min. und 80 % der Abfragen auf dem Platz.`,
       },
       climb: {
         title: 'Kletterhalle',
@@ -576,7 +576,8 @@ export const de = {
         goCloser: 'Geh in die Halle, um einzuchecken.',
         sessionTitle: 'In der Halle',
         inside: (n: number, total: number) => `${n} von ${total} Abfragen in der Halle`,
-        rules: 'Mindestens 45 Min. und 80 % der Abfragen in der Halle. In Hallen ist GPS schwächer: Bleib in der Nähe der Fenster, wenn es hakt.',
+        rules: (minutes: number) =>
+          `Mindestens ${minutes} Min. und 80 % der Abfragen in der Halle. In Hallen ist GPS schwächer: Bleib in der Nähe der Fenster, wenn es hakt.`,
       },
     },
     gym: {

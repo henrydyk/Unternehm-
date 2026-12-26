@@ -559,7 +559,7 @@ export const en: Strings = {
         goCloser: 'Stand on the pitch to check in.',
         sessionTitle: 'On the pitch',
         inside: (n: number, total: number) => `${n} of ${total} checks on the pitch`,
-        rules: 'At least 45 min and 80 % of the checks on the pitch.',
+        rules: (minutes: number) => `At least ${minutes} min and 80 % of the checks on the pitch.`,
       },
       climb: {
         title: 'Climbing gym',
@@ -570,8 +570,8 @@ export const en: Strings = {
         goCloser: 'Go inside the gym to check in.',
         sessionTitle: 'In the gym',
         inside: (n: number, total: number) => `${n} of ${total} checks in the gym`,
-        rules:
-          'At least 45 min and 80 % of the checks in the gym. GPS is weaker indoors: stay near the windows if it struggles.',
+        rules: (minutes: number) =>
+          `At least ${minutes} min and 80 % of the checks in the gym. GPS is weaker indoors: stay near the windows if it struggles.`,
       },
     },
     gym: {

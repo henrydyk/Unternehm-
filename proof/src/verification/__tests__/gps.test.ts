@@ -153,6 +153,21 @@ describe('verifyGpsActivity', () => {
     expect(codes(verify('ride', points))).toEqual(['gps_too_short']);
   });
 
+  it('counts a ride under 5 km after 20 minutes in motion', () => {
+    // 22 min at 12 km/h: about 4.4 km.
+    const points = simulateTrack({
+      path: TEMPELHOF_LOOP,
+      startTs: NOW - 3_600_000,
+      intervalS: 2,
+      speedAt: () => 3.33,
+      maxDurationS: 22 * 60,
+      seed: 6,
+    });
+    const result = verify('ride', points);
+    expect(result.distanceM).toBeLessThan(5000);
+    expect(result.ok).toBe(true);
+  });
+
   it('drops fixes with accuracy worse than 30 m', () => {
     const points = GPS_SCENARIOS.runValid(NOW).points.map((p) => ({ ...p, accuracy: 65 }));
     const result = verify('run', points);

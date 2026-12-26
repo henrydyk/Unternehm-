@@ -273,7 +273,9 @@ export default function CheckinScreen() {
           <Text style={[type.caption, styles.muted, styles.textCenter]}>
             {C.nextQuery(formatDuration(Math.max(0, (nextPingAt - now) / 1000)))}
           </Text>
-          <Text style={[type.caption, styles.muted, styles.textCenter]}>{C.rules}</Text>
+          <Text style={[type.caption, styles.muted, styles.textCenter]}>
+            {C.rules(RULES.checkin.minDurationS / 60)}
+          </Text>
           {error ? (
             <Text style={[type.body, styles.error]}>{errorText(error, t.common.error, t.activity.savedOffline)}</Text>
           ) : null}

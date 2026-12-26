@@ -32,11 +32,15 @@ export const RULES = {
     movingKmh: 3,
     maxImplausibleShare: 0.1,
     min: {
-      /** Running: 2 km OR 15 min in motion. */
+      /**
+       * A bit of movement every day counts: no sport needs more than 20 min
+       * (Tim's decision, December 2026). Running: 2 km OR 15 min in motion.
+       */
       run: { distanceM: 2000, movingS: 15 * 60 },
-      ride: { distanceM: 5000, movingS: null },
-      /** Hiking: 3 km OR 30 min in motion. */
-      hike: { distanceM: 3000, movingS: 30 * 60 },
+      /** Cycling: 5 km OR 20 min in motion. */
+      ride: { distanceM: 5000, movingS: 20 * 60 },
+      /** Hiking: 3 km OR 20 min in motion. */
+      hike: { distanceM: 3000, movingS: 20 * 60 },
     },
     /** Fixes may lie this far outside [startedAt, endedAt]; others are ignored. */
     windowToleranceS: 10,
@@ -52,7 +56,8 @@ export const RULES = {
     /** Fixes less accurate than this never count as "on the pitch". */
     maxAccuracyM: 50,
     sampleIntervalS: 3 * 60,
-    minDurationS: 45 * 60,
+    /** 20 min like everything else (was 45 min in the briefing). */
+    minDurationS: 20 * 60,
     minInsideShare: 0.8,
     venueSearchRadiusM: 500,
   },
