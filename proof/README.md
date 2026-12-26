@@ -79,6 +79,11 @@ Challenges in den Testdaten: „Proof-Woche“ (von lena, Can ist eingeladen), �
 (von jonas, Mia ist eingeladen) und „Winter Arc“ für nächste Woche (von lena, Jonas und Mia
 sind eingeladen).
 
+**Mit eigenem Profil:** Wer im Prototyp ein eigenes Profil anlegt (statt „Als Testnutzer
+starten“), findet unter „Freunde“ die fünf Testnutzer als Vorschläge. Antippen sucht den Namen,
+„Anfrage senden“ macht euch sofort zu Freunden, damit der Feed nicht leer bleibt. Das gibt es nur
+im Prototyp; mit Server muss die andere Person wirklich annehmen.
+
 **Testdaten neu laden:** Profil → Zahnrad → „Dev: Testdaten neu laden“. Die Beispiel-Posts
 werden dann wieder auf „gerade eben“ gesetzt (Streaks reißen sonst nach zwei Tagen).
 
@@ -229,11 +234,17 @@ Person blockieren.
 
 ## Freunde, Streaks, Challenges (Schritt 4)
 
-- **Freunde:** Feed oder Profil → Personen-Symbol oben rechts. Dort steht dein Benutzername
+- **Freunde:** unten in der Leiste „Freunde“. Dort steht dein Benutzername
   zum Teilen. Suchen geht nur mit dem **genauen** Namen (Profile sind privat, es gibt keine
   Vorschläge). Den Treffer antippen öffnet das Profil mit den öffentlichen Proofs.
-  Anfragen kannst du annehmen, ablehnen oder zurückziehen. Ein roter Punkt am
+  Anfragen kannst du annehmen, ablehnen oder zurückziehen. Eine rote Zahl am
   Symbol zeigt neue Anfragen. Freundschaft beenden: Profil des Freundes → ⋯.
+- **Neuigkeiten:** die Glocke oben links im Feed. Dort steht, wer auf deine Proofs reagiert,
+  kommentiert oder ein Live-Selfie geschickt hat, wer dir eine Anfrage geschickt und wer deine
+  angenommen hat (letzte 30 Tage, höchstens 50). Die rote Zahl zählt, was seit deinem letzten
+  Blick dazukam; Neues hat einen roten Punkt. Antippen öffnet den Proof, die Kommentare, die
+  Selfies, die Anfragen oder das Profil. Zum Ausprobieren: als Lena starten. Eine Benachrichtigung
+  aufs Handy, wenn die App zu ist, kommt erst mit Schritt 6 (Push).
 - **Einladen per QR-Code oder Link:** Freunde → „QR-Code“ zeigt deinen Proof-Code. Dein Freund
   tippt bei sich auf „Code scannen“ und hält die Kamera drauf, dann geht „Freund hinzufügen“
   auf. „Teilen“ schickt deinen Namen mit Link (`proof://add/<name>`, in Expo Go ein
@@ -382,8 +393,9 @@ Zurück zum Prototyp: `EXPO_PUBLIC_DATA_BACKEND=local` setzen und neu starten.
 - **Neue Posts von Freunden** erscheinen live: Oben im Feed taucht „Neue Proofs“ auf.
 - **GPS-Rohdaten** löscht der Server automatisch nach 7 Tagen (stündlicher Job). Kaputte Streaks
   setzt er stündlich auf 0, abgebrochene Anmeldungen räumt er nach einem Tag auf.
-- **Meldungen** landen in der Tabelle `reports`. Ansehen kannst du sie im Dashboard unter
-  **Table Editor → reports**. Eine Moderations-Oberfläche gibt es noch nicht.
+- **Meldungen** bearbeitest du in der App unter Einstellungen → „Moderation“, sobald du
+  Moderator bist (siehe unten, `moderator.sql`).
+- **Neuigkeiten** holt die App beim Öffnen des Feeds. Push-Nachrichten kommen mit Schritt 6.
 
 ### Free Tier: gut zu wissen
 
