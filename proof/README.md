@@ -9,7 +9,7 @@ läuft die App im Prototyp-Modus: Alle Daten bleiben auf deinem Handy.
 
 | Schritt | Inhalt | Status |
 | --- | --- | --- |
-| 0 | Setup, Onboarding (18+), Tabs, Testnutzer, Feed (nur lesen), Profil, Einstellungen | ✅ fertig |
+| 0 | Setup, Onboarding (16+), Tabs, Testnutzer, Feed (nur lesen), Profil, Einstellungen | ✅ fertig |
 | 1 | Aktivität tracken + verifizieren (GPS, Gym simuliert, Sportplatz-Check-in) | ✅ fertig |
 | 2 | Proof-Post: Doppelfoto, Stats-Karte, gekürzte Route | ✅ fertig |
 | 3 | Feed: Reaktionen, Kommentare, Melden, Blockieren | ✅ fertig |

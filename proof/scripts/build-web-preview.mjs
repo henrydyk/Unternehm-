@@ -70,7 +70,7 @@ rewrite(join(outDir, 'index.html'), (html) => {
     .replace(
       /<title>.*?<\/title>/,
       `<title>Proof – App-Vorschau</title>
-    <meta name="claude:search" content="Proof Sport-App Vorschau: Onboarding mit 18+-Prüfung, Testnutzer, Freundes-Feed, Profil mit Streak, Einstellungen" />
+    <meta name="claude:search" content="Proof Sport-App Vorschau: Onboarding mit 16+-Prüfung, Testnutzer, Freundes-Feed, Profil mit Streak, Einstellungen" />
     ${bootScript}`,
     )
     .replace('</head>', `${frameStyle}\n  </head>`)
