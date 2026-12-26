@@ -15,6 +15,7 @@ import { useSession } from '@/data/session';
 import type { UserRef } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { calendarFrom } from '@/lib/calendar';
 import { colors, spacing, type } from '@/theme';
 import { berlinDate } from '@/verification/time';
@@ -42,7 +43,7 @@ export default function UserProfileScreen() {
   const { data, loading, refresh } = useFocusData(() => loadUser(id));
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   if (id === me) return <Redirect href="/profile" />;
@@ -61,12 +62,12 @@ export default function UserProfileScreen() {
 
   const act = async (action: () => Promise<unknown>) => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       await action();
       await refresh();
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e);
     } finally {
       setBusy(false);
     }
@@ -118,7 +119,7 @@ export default function UserProfileScreen() {
               onAccept={() => act(() => dataStore.acceptFriendRequest(stranger.id))}
               onWithdraw={() => act(() => dataStore.removeFriendship(stranger.id))}
             />
-            {failed ? <Text style={[type.caption, styles.error]}>{t.user.actionFailed}</Text> : null}
+            {failed ? <Text style={[type.caption, styles.error]}>{errorText(failed, t.user.actionFailed)}</Text> : null}
             <Text style={[type.caption, styles.muted, styles.center]}>{t.user.strangerText}</Text>
           </View>
           <Text style={[type.section, styles.section, { color: colors.text }]}>{t.user.publicTitle}</Text>

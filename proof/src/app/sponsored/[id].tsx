@@ -16,6 +16,7 @@ import { DataStoreError } from '@/data/DataStore';
 import { useFocusData } from '@/hooks/useFocusData';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { formatChallengeValue } from '@/lib/challenge';
 import { formatWeekRange } from '@/lib/format';
 import { sponsoredGoalLabel, sponsoredRemaining, sponsoredTimeLabel } from '@/lib/sponsored';
@@ -43,7 +44,7 @@ export default function SponsoredScreen() {
       await action();
       await refresh();
     } catch (e) {
-      setError(e instanceof DataStoreError && e.code === 'goalNotReached' ? S.goalNotReached : t.common.error);
+      setError(e instanceof DataStoreError && e.code === 'goalNotReached' ? S.goalNotReached : errorText(e));
     } finally {
       setBusy(false);
       setConfirm(false);

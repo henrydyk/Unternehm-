@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LanguageProvider, useLanguage, useReturnAfterLanguageChange } from '@/components/LanguageProvider';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { SessionProvider, useSession } from '@/data/session';
 import { useReminderSync } from '@/hooks/useReminderSync';
 import { colors } from '@/theme';
@@ -81,6 +82,7 @@ export default function RootLayout() {
           <SessionProvider>
             <StatusBar style="light" />
             <KeyedRootStack />
+            <OfflineBanner />
           </SessionProvider>
         </LanguageProvider>
       </ThemeProvider>

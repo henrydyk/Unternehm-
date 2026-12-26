@@ -16,6 +16,8 @@ export const de = {
     loading: 'Lädt …',
     error: 'Etwas ist schiefgelaufen.',
     retry: 'Nochmal',
+    offline: 'Keine Verbindung. Prüf dein Netz und versuch es nochmal.',
+    offlineBanner: 'Keine Verbindung',
   },
   sports: {
     run: 'Laufen',
@@ -516,6 +518,7 @@ export const de = {
     goalNotReached: 'Das Ziel ist noch nicht erreicht.',
   },
   activity: {
+    savedOffline: 'Keine Verbindung. Deine Aktivität ist nicht verloren: Beende sie nochmal, sobald du Netz hast.',
     start: 'Start',
     holdToStop: 'Halten zum Beenden',
     checking: 'Wird geprüft …',
@@ -718,6 +721,7 @@ export const de = {
       alreadyPosted: 'Für diese Aktivität gibt es schon einen Proof.',
       notFound: 'Aktivität nicht gefunden.',
       generic: 'Posten hat nicht geklappt. Versuch es nochmal.',
+      offline: 'Keine Verbindung. Dein Proof ist nicht verloren: Tipp nochmal auf „Posten“, sobald du Netz hast.',
     },
   },
   post: {

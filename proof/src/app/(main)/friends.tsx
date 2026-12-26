@@ -15,6 +15,7 @@ import type { FriendRelation, FriendRequest, PublicProfile, UserSearchResult } f
 import { useFocusData } from '@/hooks/useFocusData';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { formatTimeAgo } from '@/lib/format';
 import { inviteUrl } from '@/lib/inviteUrl';
 import { normalizeUsername } from '@/lib/username';
@@ -41,7 +42,7 @@ export default function FriendsScreen() {
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState<Search>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   const [menu, setMenu] = useState<ModerationTarget | null>(null);
   const [showCode, setShowCode] = useState(false);
   const nowMs = useNow(true, 60_000);
@@ -53,7 +54,7 @@ export default function FriendsScreen() {
   /** Runs a friend action, then reloads lists and the search result. */
   const act = async (userId: string, action: () => Promise<unknown>) => {
     setBusy(userId);
-    setFailed(false);
+    setFailed(null);
     try {
       await action();
       if (search)
@@ -62,8 +63,8 @@ export default function FriendsScreen() {
           result: await dataStore.findUserByUsername(search.query),
         });
       await refresh();
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e);
     } finally {
       setBusy(null);
     }
@@ -72,14 +73,14 @@ export default function FriendsScreen() {
   const runSearch = async (typed: string = query) => {
     const name = normalizeUsername(typed);
     if (!name) return;
-    setFailed(false);
+    setFailed(null);
     try {
       setSearch({
         query: name,
         result: await dataStore.findUserByUsername(name),
       });
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e);
     }
   };
 
@@ -247,7 +248,7 @@ export default function FriendsScreen() {
         )}
       </Section>
 
-      {failed ? <Text style={[type.caption, styles.error]}>{t.common.error}</Text> : null}
+      {failed ? <Text style={[type.caption, styles.error]}>{errorText(failed, t.common.error)}</Text> : null}
 
       <ModerationSheet
         key={menu?.id ?? 'closed'}

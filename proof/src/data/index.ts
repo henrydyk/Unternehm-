@@ -5,6 +5,7 @@ import { devicePhotoStore } from './local/devicePhotoStore';
 import { LocalDataStore } from './local/LocalDataStore';
 import { withMemoryFallback } from './safeStorage';
 import { createSupabaseClient } from './supabase/client';
+import { Connection } from './supabase/connection';
 import { readPhoto } from './supabase/readPhoto';
 import { SupabaseDataStore } from './supabase/SupabaseDataStore';
 
@@ -18,7 +19,8 @@ export { DataStoreError } from './DataStore';
 function createDataStore(): DataStore {
   const backend = process.env.EXPO_PUBLIC_DATA_BACKEND ?? 'local';
   if (backend === 'supabase') {
-    return new SupabaseDataStore(createSupabaseClient(), { readPhoto });
+    const connection = new Connection();
+    return new SupabaseDataStore(createSupabaseClient(connection), { readPhoto, connection });
   }
   return new LocalDataStore(withMemoryFallback(AsyncStorage), { photos: devicePhotoStore });
 }

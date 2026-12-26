@@ -12,6 +12,7 @@ import { dataStore } from '@/data';
 import { useFocusData } from '@/hooks/useFocusData';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { challengeTimeLabel } from '@/lib/challenge';
 import { formatWeekRange } from '@/lib/format';
 import { colors, radius, spacing, type } from '@/theme';
@@ -25,17 +26,17 @@ export default function ChallengeScreen() {
   const today = berlinDate(new Date(useNow(true, 60_000)));
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/challenges'));
 
   const act = async (action: () => Promise<void>, after: () => void | Promise<void>) => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       await action();
       await after();
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e);
     } finally {
       setBusy(false);
       setConfirm(false);
@@ -119,7 +120,7 @@ export default function ChallengeScreen() {
       )}
 
       <Text style={[type.caption, styles.muted, styles.rule]}>{t.challenges.rule}</Text>
-      {failed ? <Text style={[type.caption, styles.error]}>{t.common.error}</Text> : null}
+      {failed ? <Text style={[type.caption, styles.error]}>{errorText(failed, t.common.error)}</Text> : null}
 
       <Sheet
         visible={confirm}

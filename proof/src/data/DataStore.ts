@@ -177,6 +177,11 @@ export interface DataStore {
    */
   subscribeToFeed(onNewPost: () => void): () => void;
 
+  /** False after a request failed for lack of network, until one gets through. Always true in the prototype. */
+  isOnline(): boolean;
+  /** Hears when that changes. */
+  subscribeToConnection(listener: (online: boolean) => void): () => void;
+
   // --- Reactions and comments -------------------------------------------
   /**
    * Gives my reaction with this emoji, or takes it back if I already gave it
@@ -309,7 +314,9 @@ export class DataStoreError extends Error {
       | 'alreadyPosted'
       | 'commentInvalid'
       | 'challengeInvalid'
-      | 'goalNotReached',
+      | 'goalNotReached'
+      /** The server did not answer: no network or too slow. Worth trying again. */
+      | 'offline',
     message?: string,
   ) {
     super(message ?? code);

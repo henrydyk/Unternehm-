@@ -95,7 +95,8 @@ export default function PreviewScreen() {
         params: { postId: item.post.id, bestBefore: String(data?.streakBest ?? 0) },
       });
     } catch (e) {
-      const final = e instanceof DataStoreError && e.code !== 'notSignedIn';
+      // A refusal stays a refusal; no session or no network can work on the next try.
+      const final = e instanceof DataStoreError && e.code !== 'notSignedIn' && e.code !== 'offline';
       setError({ text: postErrorText(e), final });
       setPosting(false);
     }

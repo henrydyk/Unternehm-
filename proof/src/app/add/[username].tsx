@@ -11,6 +11,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { dataStore } from '@/data';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { normalizeUsername } from '@/lib/username';
 import { colors, spacing, type } from '@/theme';
 
@@ -29,17 +30,17 @@ export default function AddFriendScreen() {
   const username = normalizeUsername(String(params.username ?? ''));
   const { data, loading, refresh } = useFocusData(() => loadInvite(username));
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   const done = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const act = async (action: () => Promise<unknown>) => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       await action();
       await refresh();
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e);
     } finally {
       setBusy(false);
     }
@@ -71,7 +72,7 @@ export default function AddFriendScreen() {
             onAccept={() => act(() => dataStore.acceptFriendRequest(user.id))}
             onWithdraw={() => act(() => dataStore.removeFriendship(user.id))}
           />
-          {failed ? <Text style={[type.caption, styles.error]}>{t.user.actionFailed}</Text> : null}
+          {failed ? <Text style={[type.caption, styles.error]}>{errorText(failed, t.user.actionFailed)}</Text> : null}
           <View style={styles.links}>
             <Button
               label={t.invite.openProfile}

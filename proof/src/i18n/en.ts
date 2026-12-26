@@ -32,6 +32,8 @@ export const en: Strings = {
     loading: 'Loading …',
     error: 'Something went wrong.',
     retry: 'Try again',
+    offline: 'No connection. Check your network and try again.',
+    offlineBanner: 'No connection',
   },
   sports: {
     run: 'Running',
@@ -513,6 +515,7 @@ export const en: Strings = {
     goalNotReached: 'The goal is not reached yet.',
   },
   activity: {
+    savedOffline: "No connection. Your activity isn't lost: finish it again once you have a network.",
     start: 'Start',
     holdToStop: 'Hold to finish',
     checking: 'Checking …',
@@ -711,6 +714,7 @@ export const en: Strings = {
       alreadyPosted: 'There is already a proof for this activity.',
       notFound: 'Activity not found.',
       generic: "Posting didn't work. Try again.",
+      offline: "No connection. Your proof isn't lost: tap “Post” again once you have a network.",
     },
   },
   post: {

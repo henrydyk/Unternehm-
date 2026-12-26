@@ -13,6 +13,7 @@ import { dataStore } from '@/data';
 import { useFocusData } from '@/hooks/useFocusData';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { groupChallenges } from '@/lib/challenge';
 import { colors, spacing, type } from '@/theme';
 import { berlinDate } from '@/verification/time';
@@ -24,7 +25,7 @@ export default function ChallengesScreen() {
     Promise.all([dataStore.listChallenges(), dataStore.listSponsoredChallenges()]),
   );
   const [busy, setBusy] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   const today = berlinDate(new Date(useNow(true, 60_000)));
 
   const openNew = () => router.push('/challenge/new');
@@ -33,12 +34,12 @@ export default function ChallengesScreen() {
 
   const act = async (id: string, action: () => Promise<void>) => {
     setBusy(id);
-    setFailed(false);
+    setFailed(null);
     try {
       await action();
       await refresh();
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e);
     } finally {
       setBusy(null);
     }
@@ -147,7 +148,7 @@ export default function ChallengesScreen() {
           ))}
         </Section>
       ) : null}
-      {failed ? <Text style={[type.caption, styles.error]}>{t.common.error}</Text> : null}
+      {failed ? <Text style={[type.caption, styles.error]}>{errorText(failed, t.common.error)}</Text> : null}
     </Screen>
   );
 }

@@ -23,6 +23,7 @@ import { isPlaceholderPhoto } from '@/data/photos';
 import { SEED_PHOTO_SCHEME } from '@/data/seed';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { showDevTools } from '@/lib/devTools';
 import { toSquareJpeg } from '@/services/squareImage';
 import { colors, radius, spacing, type } from '@/theme';
@@ -89,7 +90,9 @@ export default function LiveReactScreen() {
       await dataStore.setLiveReaction(String(postId), uri);
       close();
     } catch (e) {
-      setError(e instanceof DataStoreError && e.code === 'notAllowed' ? t.live.notAllowed : t.live.failed);
+      setError(
+        e instanceof DataStoreError && e.code === 'notAllowed' ? t.live.notAllowed : errorText(e, t.live.failed),
+      );
       setBusy(false);
     }
   };

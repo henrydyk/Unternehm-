@@ -5,6 +5,7 @@ import { dataStore } from '@/data';
 import { useSession } from '@/data/session';
 import { REPORT_REASONS, type PublicProfile, type ReportReason, type ReportTargetType } from '@/data/types';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { colors, type } from '@/theme';
 
 import { Sheet, SheetAction } from './Sheet';
@@ -45,7 +46,7 @@ export function ModerationSheet({ target, onClose, onBlocked, extraActions = [] 
   const { userId: me } = useSession();
   const [step, setStep] = useState<Step>('menu');
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   const [pending, setPending] = useState<ExtraAction | null>(null);
 
   if (!target) return null;
@@ -54,11 +55,11 @@ export function ModerationSheet({ target, onClose, onBlocked, extraActions = [] 
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       await action();
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e);
     } finally {
       setBusy(false);
     }
@@ -77,7 +78,7 @@ export function ModerationSheet({ target, onClose, onBlocked, extraActions = [] 
       onBlocked(target.user.id);
     });
 
-  const error = failed ? <Text style={[type.caption, styles.error]}>{t.common.error}</Text> : null;
+  const error = failed ? <Text style={[type.caption, styles.error]}>{errorText(failed)}</Text> : null;
 
   const runExtra = (action: ExtraAction) =>
     run(async () => {

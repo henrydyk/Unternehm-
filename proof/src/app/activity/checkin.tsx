@@ -15,6 +15,7 @@ import { dataStore } from '@/data';
 import type { TrackPoint } from '@/data/types';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { addClockSample, toFixClock } from '@/lib/fixClock';
 import { formatDuration } from '@/lib/format';
 import { findVenuesNear, sortByDistance, type NearbyVenue } from '@/services/overpass';
@@ -57,7 +58,7 @@ export default function CheckinScreen() {
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [nextPingAt, setNextPingAt] = useState(0);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>(null);
   const pingsRef = useRef<TrackPoint[]>([]);
   const nextPingAtRef = useRef(0);
   const clockRef = useRef<number[]>([]);
@@ -173,7 +174,7 @@ export default function CheckinScreen() {
   const stop = async () => {
     if (!selected || startedAt === null) return;
     setPhase('saving');
-    setError(false);
+    setError(null);
     const last = await fixWithin(10_000, clockRef);
     if (last) pingsRef.current = [...pingsRef.current, last];
     const { distanceM: _distance, ...venue } = selected;
@@ -187,8 +188,8 @@ export default function CheckinScreen() {
         pings: pingsRef.current,
       });
       router.replace({ pathname: '/activity/result', params: { id: activity.id } });
-    } catch {
-      setError(true);
+    } catch (e) {
+      setError(e);
       setPhase('session');
     }
   };
@@ -272,7 +273,9 @@ export default function CheckinScreen() {
             {C.nextQuery(formatDuration(Math.max(0, (nextPingAt - now) / 1000)))}
           </Text>
           <Text style={[type.caption, styles.muted, styles.textCenter]}>{C.rules}</Text>
-          {error ? <Text style={[type.body, styles.error]}>{t.common.error}</Text> : null}
+          {error ? (
+            <Text style={[type.body, styles.error]}>{errorText(error, t.common.error, t.activity.savedOffline)}</Text>
+          ) : null}
         </View>
       </Screen>
     );

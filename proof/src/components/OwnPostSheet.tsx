@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dataStore } from '@/data';
 import { POST_VISIBILITIES, type Post } from '@/data/types';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { colors, radius, spacing, type } from '@/theme';
 
 import { Sheet } from './Sheet';
@@ -23,7 +24,7 @@ interface OwnPostSheetProps {
 export function OwnPostSheet({ post, onClose, onChanged }: OwnPostSheetProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
 
   const choose = async (visibility: Post['visibility']) => {
     if (!post) return;
@@ -32,13 +33,13 @@ export function OwnPostSheet({ post, onClose, onChanged }: OwnPostSheetProps) {
       return;
     }
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       await dataStore.setPostVisibility(post.id, visibility);
       onChanged();
       onClose();
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e);
     } finally {
       setBusy(false);
     }
@@ -90,7 +91,7 @@ export function OwnPostSheet({ post, onClose, onChanged }: OwnPostSheetProps) {
           </Pressable>
         );
       })}
-      {failed ? <Text style={[type.caption, styles.error]}>{t.visibility.failed}</Text> : null}
+      {failed ? <Text style={[type.caption, styles.error]}>{errorText(failed, t.visibility.failed)}</Text> : null}
     </Sheet>
   );
 }

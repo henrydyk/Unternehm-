@@ -12,6 +12,7 @@ import { dataStore, DataStoreError } from '@/data';
 import type { ModerationAction, ModerationItem } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { formatDuration, formatKm, formatTimeAgo } from '@/lib/format';
 import { colors, radius, spacing, type } from '@/theme';
 
@@ -25,16 +26,16 @@ export default function ModerationScreen() {
   const { data, loading, error, refresh } = useFocusData(() => dataStore.getModerationQueue());
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
 
   const act = async (action: ModerationAction) => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       await dataStore.moderate(action);
     } catch (e) {
       // Someone else was quicker: the list below is up to date again.
-      if (!(e instanceof DataStoreError && e.code === 'notFound')) setFailed(true);
+      if (!(e instanceof DataStoreError && e.code === 'notFound')) setFailed(e);
     } finally {
       setPending(null);
       setBusy(false);
@@ -49,7 +50,9 @@ export default function ModerationScreen() {
     <Screen scroll>
       <ScreenHeader back title={t.review.title} />
       <Text style={[type.caption, styles.hint]}>{t.review.hint}</Text>
-      {failed || (error && !data) ? <Text style={[type.caption, styles.error]}>{t.review.failed}</Text> : null}
+      {failed || (error && !data) ? (
+        <Text style={[type.caption, styles.error]}>{errorText(failed ?? error, t.review.failed)}</Text>
+      ) : null}
 
       {!loading && !error && items.length === 0 ? (
         <EmptyState icon="checkmark-done-outline" title={t.review.emptyTitle} text={t.review.emptyText} />

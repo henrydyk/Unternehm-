@@ -22,6 +22,8 @@ import {
 } from '../DataStore';
 import { finishInbox } from '../inbox';
 import { isPlaceholderPhoto } from '../photos';
+import type { Connection } from './connection';
+import { isNetworkError } from './networkFetch';
 import {
   CHALLENGE_METRICS,
   CHALLENGE_NAME_MAX,
@@ -79,6 +81,8 @@ import {
 export interface SupabaseDataStoreOptions {
   /** Bytes of a photo the camera took (file URI on the phone, data URI on the web). */
   readPhoto: (uri: string) => Promise<ArrayBuffer>;
+  /** Fed by the client's networkFetch; without one the store counts as always online (tests). */
+  connection?: Connection;
 }
 
 /** One row of public.my_inbox(). */
@@ -121,8 +125,9 @@ const PG = {
   insufficientPrivilege: '42501',
 } as const;
 
-/** Unexpected database or network trouble: not a user mistake. */
+/** Unexpected database or network trouble: not a user mistake. No network is its own code, worth a retry. */
 function failure(error: PostgrestError | Error): Error {
+  if (isNetworkError(error)) return new DataStoreError('offline');
   return new Error(`Supabase: ${error.message}`);
 }
 
@@ -1322,6 +1327,14 @@ export class SupabaseDataStore implements DataStore {
   }
 
   // --- Realtime --------------------------------------------------------
+
+  isOnline(): boolean {
+    return this.options.connection?.isOnline() ?? true;
+  }
+
+  subscribeToConnection(listener: (online: boolean) => void): () => void {
+    return this.options.connection?.subscribe(listener) ?? (() => {});
+  }
 
   subscribeToFeed(onNewPost: () => void): () => void {
     const me = this.userId;

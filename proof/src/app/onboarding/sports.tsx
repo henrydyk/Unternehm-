@@ -9,6 +9,7 @@ import { dataStore, DataStoreError } from '@/data';
 import { SPORTS, type Sport } from '@/data/types';
 import { useOnboardingDraft } from '@/hooks/onboardingDraft';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { blockAgeGate } from '@/services/ageGate';
 import { colors, spacing, type } from '@/theme';
 
@@ -46,7 +47,7 @@ export default function SportsScreen() {
       } else if (e instanceof DataStoreError && e.code === 'usernameTaken') {
         setError(t.onboarding.usernameErrors.taken);
       } else {
-        setError(t.common.error);
+        setError(errorText(e));
       }
     }
   }

@@ -23,6 +23,8 @@ export function postErrorText(error: PostRefusal | 'not_found' | unknown): strin
       case 'notFound':
       case 'notAllowed':
         return t.postFlow.errors.notFound;
+      case 'offline':
+        return t.postFlow.errors.offline;
       default:
         break;
     }

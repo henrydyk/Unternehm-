@@ -25,6 +25,7 @@ import type { CommentItem, FeedItem } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { COMMENT_MAX, commentLength, normalizeComment } from '@/lib/comment';
 import { formatTimeAgo } from '@/lib/format';
 import { colors, inputReset, radius, spacing, type } from '@/theme';
@@ -64,7 +65,11 @@ export default function CommentsScreen() {
       setText('');
       setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
     } catch (e) {
-      setError(e instanceof DataStoreError && e.code === 'commentInvalid' ? t.comments.invalid : t.comments.sendFailed);
+      setError(
+        e instanceof DataStoreError && e.code === 'commentInvalid'
+          ? t.comments.invalid
+          : errorText(e, t.comments.sendFailed),
+      );
     } finally {
       setSending(false);
     }

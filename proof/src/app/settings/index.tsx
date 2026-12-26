@@ -14,6 +14,7 @@ import { dataStore } from '@/data';
 import type { PostVisibility } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t, type LanguageSetting } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { showDevTools } from '@/lib/devTools';
 import { colors, radius, spacing, type } from '@/theme';
 
@@ -24,7 +25,7 @@ export default function SettingsScreen() {
   const { data: moderator } = useFocusData(() => dataStore.isModerator().catch(() => false));
   // Shown at once; the stored value follows.
   const [pending, setPending] = useState<PostVisibility | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   const language = useLanguage();
   const [picking, setPicking] = useState(false);
   const pickLanguage = (setting: LanguageSetting) => {
@@ -34,12 +35,12 @@ export default function SettingsScreen() {
 
   const changeDefault = async (visibility: PostVisibility) => {
     setPending(visibility);
-    setFailed(false);
+    setFailed(null);
     try {
       await dataStore.setDefaultPostVisibility(visibility);
       await refresh();
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e);
     } finally {
       setPending(null);
     }
@@ -68,7 +69,7 @@ export default function SettingsScreen() {
             disabled={pending !== null}
           />
           <Text style={[type.caption, failed ? styles.error : styles.dim]}>
-            {failed ? t.visibility.failed : t.visibility.defaultHint}
+            {failed ? errorText(failed, t.visibility.failed) : t.visibility.defaultHint}
           </Text>
         </View>
       ) : null}

@@ -15,6 +15,7 @@ import { dataStore } from '@/data';
 import type { TrackPoint } from '@/data/types';
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { addClockSample, toFixClock } from '@/lib/fixClock';
 import { formatDuration, formatKm, formatPace, formatSpeedKmh } from '@/lib/format';
 import { addFix, emptyLiveDistance } from '@/lib/liveDistance';
@@ -37,7 +38,7 @@ export default function LiveScreen() {
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [distanceM, setDistanceM] = useState(0);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>(null);
 
   // Fixes are collected outside React state: up to one per second for hours.
   const recording = useRef(false);
@@ -107,7 +108,7 @@ export default function LiveScreen() {
     if (startedAt === null) return;
     recording.current = false;
     setPhase('saving');
-    setError(false);
+    setError(null);
     try {
       const activity = await dataStore.submitActivity({
         source: 'gps',
@@ -117,9 +118,9 @@ export default function LiveScreen() {
         points: points.current,
       });
       router.replace({ pathname: '/activity/result', params: { id: activity.id } });
-    } catch {
+    } catch (e) {
       recording.current = true;
-      setError(true);
+      setError(e);
       setPhase('running');
     }
   };
@@ -197,7 +198,9 @@ export default function LiveScreen() {
           </View>
         </View>
         {phase === 'ready' ? <Text style={[type.body, styles.hint]}>{t.activity.readyHint}</Text> : null}
-        {error ? <Text style={[type.body, styles.error]}>{t.common.error}</Text> : null}
+        {error ? (
+          <Text style={[type.body, styles.error]}>{errorText(error, t.common.error, t.activity.savedOffline)}</Text>
+        ) : null}
       </View>
     </Screen>
   );

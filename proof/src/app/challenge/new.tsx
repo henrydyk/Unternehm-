@@ -12,6 +12,7 @@ import { dataStore } from '@/data';
 import { CHALLENGE_METRICS, CHALLENGE_NAME_MAX, type ChallengeMetric } from '@/data/types';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { formatWeekRange } from '@/lib/format';
 import { colors, inputReset, radius, spacing, type } from '@/theme';
 import { addDays, berlinDate, weekStartOf } from '@/verification/time';
@@ -26,7 +27,7 @@ export default function NewChallengeScreen() {
   const [weekStart, setWeekStart] = useState(thisWeek);
   const [invited, setInvited] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
 
   const nameLength = [...name.trim()].length;
   const valid = nameLength >= 1 && nameLength <= CHALLENGE_NAME_MAX && invited.size > 0;
@@ -45,12 +46,12 @@ export default function NewChallengeScreen() {
 
   const create = async () => {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const view = await dataStore.createChallenge({ name, metric, weekStart, inviteIds: [...invited] });
       router.replace({ pathname: '/challenge/[id]', params: { id: view.challenge.id } });
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      setFailed(e);
       setBusy(false);
     }
   };
@@ -60,7 +61,7 @@ export default function NewChallengeScreen() {
       scroll
       footer={
         <>
-          {failed ? <Text style={[type.caption, styles.error]}>{t.common.error}</Text> : null}
+          {failed ? <Text style={[type.caption, styles.error]}>{errorText(failed, t.common.error)}</Text> : null}
           {!valid && nameLength > 0 && invited.size === 0 ? (
             <Text style={[type.caption, styles.muted]}>{t.challenges.createHint}</Text>
           ) : null}

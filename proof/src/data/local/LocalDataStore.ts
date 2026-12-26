@@ -836,6 +836,15 @@ export class LocalDataStore implements DataStore {
     return () => {};
   }
 
+  /** Everything is on this phone. */
+  isOnline(): boolean {
+    return true;
+  }
+
+  subscribeToConnection(): () => void {
+    return () => {};
+  }
+
   // --- Reactions and comments --------------------------------------------
 
   async getPost(postId: string): Promise<FeedItem | null> {

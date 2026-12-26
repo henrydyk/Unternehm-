@@ -10,6 +10,7 @@ import { dataStore } from '@/data';
 import type { HealthWorkout } from '@/data/types';
 import { WORKOUT_SCENARIOS, type WorkoutScenario } from '@/dev/testWorkouts';
 import { t } from '@/i18n';
+import { errorText } from '@/lib/errors';
 import { showDevTools } from '@/lib/devTools';
 import { formatDuration, formatMeters, formatTimeAgo } from '@/lib/format';
 import { healthProvider } from '@/services/health';
@@ -29,7 +30,7 @@ export default function GymScreen() {
   const [scenario, setScenario] = useState<WorkoutScenario>(healthProvider.getScenario());
   const [workouts, setWorkouts] = useState<HealthWorkout[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,12 +52,12 @@ export default function GymScreen() {
 
   const check = async (workout: HealthWorkout) => {
     setBusy(workout.id);
-    setError(false);
+    setError(null);
     try {
       const activity = await dataStore.submitActivity({ source: 'health', sport, workout });
       router.replace({ pathname: '/activity/result', params: { id: activity.id } });
-    } catch {
-      setError(true);
+    } catch (e) {
+      setError(e);
       setBusy(null);
     }
   };
@@ -76,7 +77,9 @@ export default function GymScreen() {
             <WorkoutCard key={w.id} sport={sport} workout={w} busy={busy === w.id} onCheck={() => void check(w)} />
           ))
         )}
-        {error ? <Text style={[type.body, styles.error]}>{t.common.error}</Text> : null}
+        {error ? (
+          <Text style={[type.body, styles.error]}>{errorText(error, t.common.error, t.activity.savedOffline)}</Text>
+        ) : null}
       </View>
 
       <Text style={[type.caption, styles.note]}>{G.simulated}</Text>
