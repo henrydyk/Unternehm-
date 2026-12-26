@@ -8,7 +8,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { dataStore } from '@/data';
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
-import { colors, radius, spacing, type } from '@/theme';
+import { colors, inputReset, radius, spacing, type } from '@/theme';
 
 /** Deletes the user and all their data. Requires typing the username. */
 export default function DeleteAccountScreen() {
@@ -34,7 +34,7 @@ export default function DeleteAccountScreen() {
             placeholder={me.username}
             placeholderTextColor={colors.textDim}
             selectionColor={colors.danger}
-            style={[type.bodyBold, styles.input]}
+            style={[type.bodyBold, styles.input, inputReset]}
           />
         </View>
       ) : null}

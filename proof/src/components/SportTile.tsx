@@ -14,10 +14,12 @@ interface SportTileProps {
   onPress: () => void;
   /** Small text under the name, e.g. "Kommt in Schritt 1". */
   note?: string;
+  /** Low tile with the icon beside the name, so all sports fit on one screen. */
+  compact?: boolean;
 }
 
 /** Big square tile, two per row. */
-export function SportTile({ sport, selected = false, onPress, note }: SportTileProps) {
+export function SportTile({ sport, selected = false, onPress, note, compact = false }: SportTileProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -27,18 +29,28 @@ export function SportTile({ sport, selected = false, onPress, note }: SportTileP
         if (Platform.OS !== 'web') void Haptics.selectionAsync();
         onPress();
       }}
-      style={({ pressed }) => [styles.tile, selected && styles.selected, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.tile,
+        compact && styles.compact,
+        selected && styles.selected,
+        pressed && styles.pressed,
+      ]}
     >
-      <View style={styles.icon}>
-        <SportIcon sport={sport} size={30} color={colors.text} />
+      <View style={[styles.icon, compact && styles.iconCompact]}>
+        <SportIcon sport={sport} size={compact ? 18 : 30} color={colors.text} />
+        {selected && compact ? (
+          <View style={styles.checkCompact}>
+            <Ionicons name="checkmark" size={12} color={colors.onPrimary} />
+          </View>
+        ) : null}
       </View>
-      <View>
-        <Text style={[type.heading, styles.name]} numberOfLines={1}>
+      <View style={compact && styles.nameCompact}>
+        <Text style={[compact ? [type.bodyBold, styles.nameSmall] : type.heading, styles.name]} numberOfLines={1}>
           {t.sportsTile[sport]}
         </Text>
         {note ? <Text style={[type.caption, styles.note]}>{note}</Text> : null}
       </View>
-      {selected ? (
+      {selected && !compact ? (
         <View style={styles.check}>
           <Ionicons name="checkmark" size={16} color={colors.onPrimary} />
         </View>
@@ -65,6 +77,16 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     justifyContent: 'space-between',
   },
+  compact: {
+    aspectRatio: undefined,
+    height: 68,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: spacing.sm,
+    paddingVertical: 0,
+    paddingHorizontal: spacing.sm,
+  },
   selected: { borderColor: colors.primary },
   pressed: { transform: [{ scale: 0.97 }] },
   icon: {
@@ -75,7 +97,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surfaceAlt,
   },
+  iconCompact: { width: 32, height: 32, borderRadius: 16 },
   name: { color: colors.text },
+  // "Schwimmen" fits a two-column tile down to a 375-point-wide phone.
+  nameSmall: { fontSize: 15 },
+  nameCompact: { flex: 1, minWidth: 0 },
   note: { color: colors.textMuted, marginTop: 2 },
   check: {
     position: 'absolute',
@@ -84,6 +110,21 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Vertically centred in the 68 px tile (64 inside the border).
+  // A small badge on the icon, so the name keeps the whole width.
+  checkCompact: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: colors.surface,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',

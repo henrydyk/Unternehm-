@@ -27,7 +27,7 @@ import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n';
 import { COMMENT_MAX, commentLength, normalizeComment } from '@/lib/comment';
 import { formatTimeAgo } from '@/lib/format';
-import { colors, radius, spacing, type } from '@/theme';
+import { colors, inputReset, radius, spacing, type } from '@/theme';
 
 async function loadComments(postId: string): Promise<{ post: FeedItem | null; comments: CommentItem[] }> {
   const post = await dataStore.getPost(postId);
@@ -138,7 +138,7 @@ export default function CommentsScreen() {
               onChangeText={setText}
               placeholder={t.comments.placeholder}
               placeholderTextColor={colors.textDim}
-              style={[type.body, styles.input]}
+              style={[type.body, styles.input, inputReset]}
               multiline
               maxLength={COMMENT_MAX}
               keyboardAppearance="dark"

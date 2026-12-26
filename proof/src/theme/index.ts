@@ -88,3 +88,10 @@ export const type = {
     textTransform: 'uppercase',
   },
 } satisfies Record<string, TextStyle>;
+
+/**
+ * For every TextInput: the browser preview draws its own white focus ring
+ * inside the field, on top of ours. Phones have none.
+ */
+// Chrome ignores a width of 0 for its "auto" ring; only the style "none" (web only, not in RN's types) removes it.
+export const inputReset: TextStyle = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : {};

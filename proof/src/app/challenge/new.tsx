@@ -13,7 +13,7 @@ import { CHALLENGE_METRICS, CHALLENGE_NAME_MAX, type ChallengeMetric } from '@/d
 import { useFocusData } from '@/hooks/useFocusData';
 import { t } from '@/i18n';
 import { formatWeekRange } from '@/lib/format';
-import { colors, radius, spacing, type } from '@/theme';
+import { colors, inputReset, radius, spacing, type } from '@/theme';
 import { addDays, berlinDate, weekStartOf } from '@/verification/time';
 
 /** Name, what counts, this or next week, and which friends to invite. */
@@ -82,7 +82,7 @@ export default function NewChallengeScreen() {
         onChangeText={setName}
         placeholder={t.challenges.namePlaceholder}
         placeholderTextColor={colors.textDim}
-        style={[type.body, styles.input]}
+        style={[type.body, styles.input, inputReset]}
         maxLength={CHALLENGE_NAME_MAX * 2}
         returnKeyType="done"
         keyboardAppearance="dark"

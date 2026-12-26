@@ -65,7 +65,13 @@ export default function SportsScreen() {
     >
       <View style={styles.grid}>
         {SPORTS.map((sport) => (
-          <SportTile key={sport} sport={sport} selected={selected.includes(sport)} onPress={() => toggle(sport)} />
+          <SportTile
+            key={sport}
+            sport={sport}
+            compact
+            selected={selected.includes(sport)}
+            onPress={() => toggle(sport)}
+          />
         ))}
         <TileSpacer count={SPORTS.length} />
       </View>

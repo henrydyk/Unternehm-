@@ -7,7 +7,7 @@ import { OnboardingStep } from '@/components/OnboardingStep';
 import { useOnboardingDraft } from '@/hooks/onboardingDraft';
 import { t } from '@/i18n';
 import { blockAgeGate } from '@/services/ageGate';
-import { colors, radius, spacing, type } from '@/theme';
+import { colors, inputReset, radius, spacing, type } from '@/theme';
 import { checkBirthdate } from '@/verification/age';
 import { berlinDate } from '@/verification/time';
 
@@ -111,7 +111,7 @@ function DateField({ ref, value, placeholder, maxLength, wide, autoFocus, onChan
       maxLength={maxLength}
       autoFocus={autoFocus}
       selectionColor={colors.primary}
-      style={[type.number, styles.field, wide && styles.wide]}
+      style={[type.number, styles.field, wide && styles.wide, inputReset]}
       accessibilityLabel={placeholder}
     />
   );

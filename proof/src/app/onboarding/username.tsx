@@ -8,7 +8,7 @@ import { dataStore } from '@/data';
 import { useOnboardingDraft } from '@/hooks/onboardingDraft';
 import { t } from '@/i18n';
 import { normalizeUsername, USERNAME_MAX, validateUsername } from '@/lib/username';
-import { colors, radius, spacing, type } from '@/theme';
+import { colors, inputReset, radius, spacing, type } from '@/theme';
 
 export default function UsernameScreen() {
   const router = useRouter();
@@ -55,7 +55,7 @@ export default function UsernameScreen() {
           autoFocus
           maxLength={USERNAME_MAX}
           selectionColor={colors.primary}
-          style={[type.numberSm, styles.input]}
+          style={[type.numberSm, styles.input, inputReset]}
           returnKeyType="next"
           onSubmitEditing={() => {
             if (!formatError && value.length > 0) void submit();
