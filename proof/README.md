@@ -302,6 +302,15 @@ Person blockieren.
   Umstellen unter Profil → ⚙️ → „Sprache“ (Wie das Handy, Deutsch, English), gilt nur auf diesem
   Handy. Auch Zahlen und Daten passen sich an („5,23 km“ / „5.23 km“). Was Leute schreiben
   (Kommentare, Challenge-Namen, die Beispiel-Inhalte im Prototyp) bleibt, wie es ist.
+- **Große Schrift:** Proof folgt der Textgröße des Handys (iPhone: Einstellungen → Anzeige &
+  Helligkeit → Textgröße, oder Bedienungshilfen → Anzeige & Textgröße → Größerer Text). Fließtext
+  wächst bis aufs Doppelte. Wo der Platz fest ist (Leiste unten, Buttons, Sport-Kacheln,
+  Abzeichen, Zahlen auf dem Foto), wächst die Schrift höchstens um 30 %, große Zahlen kaum, damit
+  nichts überlappt. Die Story- und Rückblick-Bilder bleiben immer gleich, sie sind ja Bilder.
+- **Arabisch, Hebräisch & Co.:** Die App gibt es auf Deutsch und Englisch. Auf einem Handy mit
+  einer Sprache, die von rechts nach links läuft, zeigt sie Englisch und bleibt links nach rechts
+  (sonst stünden Zurück-Pfeil und Leiste spiegelverkehrt). Das gilt in der echten App aus dem
+  Store; Expo Go entscheidet das selbst.
 
 ## Umgebungsvariablen
 
@@ -323,6 +332,7 @@ npm run check     # Typecheck + Lint + Unit-Tests + Kopie für die Edge Function
 npm test          # nur Unit-Tests (Vitest)
 npx expo-doctor   # prüft Paketversionen
 npm run preview:web  # baut die Browser-Vorschau nach dist/preview (relative Pfade, Dev-Schalter sichtbar)
+EXPO_PUBLIC_FONT_SCALE_PREVIEW=2 npm run preview:web  # Vorschau mit doppelter Schrift (wie ein Handy mit großer Textgröße)
 
 # Lokaler Supabase-Server (braucht Docker)
 npx supabase start          # Datenbank, Auth, Storage, Realtime, Edge Functions auf 127.0.0.1:54321
@@ -396,6 +406,12 @@ Zurück zum Prototyp: `EXPO_PUBLIC_DATA_BACKEND=local` setzen und neu starten.
 - **Meldungen** bearbeitest du in der App unter Einstellungen → „Moderation“, sobald du
   Moderator bist (siehe unten, `moderator.sql`).
 - **Neuigkeiten** holt die App beim Öffnen des Feeds. Push-Nachrichten kommen mit Schritt 6.
+- **Schlechtes Netz:** Antwortet der Server nicht, gibt die App nach 15 Sekunden auf (Fotos
+  hochladen 60 s, Prüfung der Aktivität 45 s) und zeigt oben „Keine Verbindung“. Statt
+  „Etwas ist schiefgelaufen“ steht dann „Keine Verbindung. Prüf dein Netz …“. Screens laden
+  von selbst neu, sobald das Netz zurück ist. Ein Proof oder eine Aktivität geht dabei nicht
+  verloren: „Posten“ bzw. „Beenden“ einfach nochmal tippen. Im Prototyp gibt es das nicht, er
+  braucht kein Netz.
 
 ### Free Tier: gut zu wissen
 
