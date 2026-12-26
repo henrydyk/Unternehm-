@@ -85,21 +85,11 @@ p {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 900;
-  font-size: 22px;
-  text-decoration: none;
+  min-height: 44px;
 }
-.logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--volt);
-  color: #000;
-  display: grid;
-  place-items: center;
-  font-size: 21px;
-  font-weight: 900;
+.brand img {
+  height: 30px;
+  width: auto;
 }
 .pill {
   display: inline-flex;
@@ -483,7 +473,7 @@ footer a {
   padding: 0 4px;
   border-radius: 4px;
 }
-.todo-note {
+.legal .todo-note {
   background: #ffe066;
   color: #000;
   border-radius: 16px;
